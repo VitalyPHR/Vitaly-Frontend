@@ -1,5 +1,7 @@
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import { ROUTE_PATHS } from './routePaths';
+import { TestPage } from '../features/tests/pages/TestPage';
+import { ThemeTest } from '../features/tests/pages/ThemeTest';
 
 // Importe as páginas que você já tem (exemplo com placeholders)
 // Quando criar as páginas, é só importar aqui
@@ -13,6 +15,14 @@ const router = createBrowserRouter([
   {
     path: ROUTE_PATHS.LOGIN,
     element: <LoginPage />,
+  },
+  {
+    path: "/test",
+    element: <TestPage />
+  },
+  {
+    path: "/test/theme-toggle",
+    element: <ThemeTest />
   },
   {
     path: ROUTE_PATHS.REGISTER,

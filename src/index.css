@@ -16,7 +16,6 @@
   --color-success: #16a34a;             /* Dose Confirmada/Tomada */
 
   /* Modos Especiais */
-  --color-child-accent: #8b5cf6;        /* Destaque Lúdico (Modo Infantil) */
   --color-high-contrast: #000000;       /* Texto Alto Contraste (Modo Idoso) */
 
   /* Neutros e Superfícies (Mobile Layout) */
@@ -58,4 +57,28 @@
   --radius-card: 1rem;              /* 16px - Cards de Remédios/Exames */
   --radius-elderly: 1.25rem;        /* 20px - Elementos do Modo Idoso */
   --radius-full: 9999px;            /* Totalmente redondo (Badges, Avatar, SOS) */
+}
+
+.modo-idoso {
+  /* Sobrescreve as variáveis padrão com valores maiores */
+  --text-base: var(--text-elderly-body);
+  --text-lg: var(--text-elderly-title);
+  --spacing-touch-default: var(--spacing-touch-elderly);
+  --radius-button: var(--radius-elderly);
+  
+  /* Aumenta o contraste (opcional) */
+  --color-text-muted: var(--color-high-contrast);
+}
+
+/* ==========================================
+ * Modo Escuro
+ * ========================================== */
+.modo-escuro {
+  --color-surface-bg: #0f172a;
+  --color-surface-card: #1e293b;
+  --color-text-main: #f1f5f9;
+  --color-text-muted: #94a3b8;
+  --color-border-subtle: #334155;
+  --color-vitaly-light: #1a2e2c;
+  --color-vitaly-border: #2d5a54;
 }

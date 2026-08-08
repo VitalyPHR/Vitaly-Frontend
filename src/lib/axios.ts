@@ -8,5 +8,6 @@ export const api = axios.create({
   timeout,
   headers: {
     'Content-Type': 'application/json',
+    withCredentials: true,
   },
 });
