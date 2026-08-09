@@ -1,0 +1,84 @@
+@import "tailwindcss";
+
+@theme {
+  /* ==========================================
+   * 1. IDENTIDADE VISUAL E CORES (VITALY)
+   * ========================================== */
+  --color-vitaly-primary: #147d72;      /* Cor Base Oficial */
+  --color-vitaly-dark: #0e5951;         /* Hover e Pressionado */
+  --color-vitaly-light: #e8f4f3;        /* Fundo de Cards Ativos */
+  --color-vitaly-border: #a2d2cc;       /* Bordas de Destaque */
+
+  /* Cores Semânticas de Saúde */
+  --color-sos: #dc2626;                 /* Botão SOS / Alertas Críticos */
+  --color-sos-hover: #b91c1c;
+  --color-warning: #f59e0b;             /* Alerta de Estoque Baixo */
+  --color-success: #16a34a;             /* Dose Confirmada/Tomada */
+
+  /* Modos Especiais */
+  --color-high-contrast: #000000;       /* Texto Alto Contraste (Modo Idoso) */
+
+  /* Neutros e Superfícies (Mobile Layout) */
+  --color-surface-bg: #f8fafc;          /* Fundo da Tela */
+  --color-surface-card: #ffffff;        /* Fundo dos Cards */
+  --color-text-main: #0f172a;           /* Títulos e Textos Principais */
+  --color-text-muted: #64748b;          /* Horários, Subtítulos e Muted */
+  --color-border-subtle: #e2e8f0;       /* Linhas e Divisores */
+
+  /* ==========================================
+   * 2. TIPOGRAFIA E ESCALA DE TAMANHOS DE TEXTO
+   * ========================================== */
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+
+  /* Tamanhos Padrão (Mobile First) */
+  --text-xs: 0.75rem;     /* 12px - Subtextos, Badges, Horários secundários */
+  --text-sm: 0.875rem;    /* 14px - Descrições e Legendas */
+  --text-base: 1rem;      /* 16px - Texto do Corpo Padrão */
+  --text-lg: 1.125rem;    /* 18px - Subtítulos e Nomes de Medicamentos */
+  --text-xl: 1.25rem;     /* 20px - Títulos de Seção */
+  --text-2xl: 1.5rem;     /* 24px - Títulos de Tela */
+
+  /* Tamanhos Especiais para Acessibilidade (Modo Idoso) */
+  --text-elderly-body: 1.25rem;    /* 20px - Texto de Corpo Ampliado */
+  --text-elderly-title: 1.75rem;   /* 28px - Títulos Ampliados */
+  --text-elderly-button: 1.5rem;   /* 24px - Texto de Botões Grandes */
+
+  /* ==========================================
+   * 3. ALTURAS E ÁREAS DE TOQUE (TOUCH TARGETS)
+   * ========================================== */
+  --spacing-touch-default: 3rem;    /* 48px - Mínimo recomendado para área de toque */
+  --spacing-touch-elderly: 4rem;    /* 64px - Botões ampliados para o Modo Idoso */
+  --spacing-touch-sos: 5.5rem;      /* 88px - Botão SOS de Acesso Rápido */
+
+  /* ==========================================
+   * 4. ARREDONDAMENTO DE BORDAS (BORDER RADIUS)
+   * ========================================== */
+  --radius-button: 0.75rem;         /* 12px - Botões Padrão */
+  --radius-card: 1rem;              /* 16px - Cards de Remédios/Exames */
+  --radius-elderly: 1.25rem;        /* 20px - Elementos do Modo Idoso */
+  --radius-full: 9999px;            /* Totalmente redondo (Badges, Avatar, SOS) */
+}
+
+.modo-idoso {
+  /* Sobrescreve as variáveis padrão com valores maiores */
+  --text-base: var(--text-elderly-body);
+  --text-lg: var(--text-elderly-title);
+  --spacing-touch-default: var(--spacing-touch-elderly);
+  --radius-button: var(--radius-elderly);
+  
+  /* Aumenta o contraste (opcional) */
+  --color-text-muted: var(--color-high-contrast);
+}
+
+/* ==========================================
+ * Modo Escuro
+ * ========================================== */
+.modo-escuro {
+  --color-surface-bg: #0f172a;
+  --color-surface-card: #1e293b;
+  --color-text-main: #f1f5f9;
+  --color-text-muted: #94a3b8;
+  --color-border-subtle: #334155;
+  --color-vitaly-light: #1a2e2c;
+  --color-vitaly-border: #2d5a54;
+}

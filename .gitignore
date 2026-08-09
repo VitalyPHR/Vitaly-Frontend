@@ -1,0 +1,115 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Environment Variables
+*.env
+
+
+# ==========================================
+# 1. Arquivos de Ambiente e Segredos (CRÍTICO)
+# ==========================================
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+*.env
+!.env.example
+
+# ==========================================
+# 2. Dependências e Gerenciadores de Pacote
+# ==========================================
+node_modules/
+.pnpm-store/
+.yarn/
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/sdks
+!.yarn/versions
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+npm-debug.log*
+
+# ==========================================
+# 3. Builds e Compilações
+# ==========================================
+dist/
+dist-ssr/
+build/
+*.local
+.output/
+.vite/
+
+# ==========================================
+# 4. Logs, Cache e Arquivos Temporários
+# ==========================================
+logs
+*.log
+*.sys
+*.tmp
+*.bak
+*.swp
+.cache/
+.eslintcache
+.stylelintcache
+.prettiercache
+.tsbuildinfo
+
+# ==========================================
+# 5. Configurações de IDE e Editores
+# ==========================================
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/tasks.json
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+*.workspace
+
+# ==========================================
+# 6. Arquivos de Sistema Operacional
+# ==========================================
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+Desktop.ini
+
+# ==========================================
+# 7. Testes e Cobertura de Código
+# ==========================================
+coverage/
+.nyc_output/
+cypress/videos/
+cypress/screenshots/

@@ -1,0 +1,50 @@
+// src/services/authService.ts
+
+import api from '../lib/axios';
+
+export interface LoginResponse {
+  user: {
+    id: string;
+    email: string;
+    role: string;
+  };
+}
+
+export const authService = {
+  async login(email: string, password: string): Promise<LoginResponse> {
+    const response = await api.post<LoginResponse>('/auth/login/', { email, password });
+    // Retornamos apenas os dados do usuário.
+    console.log('Login successful:', response.data);
+    return response.data;
+  },
+
+  async register(data: {
+    email: string;
+    password1: string;
+    password2: string;
+    full_name: string;
+    cpf?: string;
+    gender_biologic: 'M' | 'F';
+    date_of_birth: string;
+    terms_accepted: boolean;
+    marketing_consent?: boolean;
+  }) {
+    const response = await api.post('/auth/register/', data);
+    console.log('Registration successful:', response.data);
+    return response.data;
+  },
+
+  async logout() {
+    // O cookie de refresh será invalidado no backend.
+    // Frontend apenas limpa estado local.
+    await api.post('/auth/logout/');
+    console.log('Logout successful');
+    // Remove dados do usuário do contexto/estado
+  },
+
+  async getProfile() {
+    const response = await api.get('/users/me/');
+    console.log('Profile retrieved:', response.data);
+    return response.data;
+  },
+};
