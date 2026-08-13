@@ -3,10 +3,10 @@ import { ROUTE_PATHS } from './routePaths';
 import { TestPage } from '../features/tests/pages/TestPage';
 import { ThemeTest } from '../features/tests/pages/ThemeTest';
 import { TestAuthPage } from '../features/tests/pages/TestAuhtPage';
+import { LoginPage } from '../features/auth/pages/LoginPage';
 
 // Importe as páginas que você já tem (exemplo com placeholders)
 // Quando criar as páginas, é só importar aqui
-const LoginPage = () => <div>Login Page</div>;
 const RegisterPage = () => <div>Register Page</div>;
 const DashboardPage = () => <div>Dashboard Page</div>;
 const NotFoundPage = () => <div>404 - Página não encontrada</div>;
