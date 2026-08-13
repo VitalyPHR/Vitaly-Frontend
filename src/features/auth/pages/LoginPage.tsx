@@ -1,6 +1,7 @@
 import { type FormEvent, type MouseEvent, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { authService } from '../../../services/authService';
+import { authService } from '@/services/authService';
+import { useTheme } from '@/hooks/useTheme';
 
 type ToastType = 'success' | 'error';
 
@@ -15,6 +16,9 @@ type RegisterForm = {
   email: string;
   password: string;
   confirmPassword: string;
+  cpf: string;
+  gender: 'M' | 'F';
+  birthDate: string;
   terms: boolean;
 };
 
@@ -26,33 +30,23 @@ function isValidEmail(email: string) {
 
 function getPasswordStrength(password: string) {
   let score = 0;
-
   if (password.length >= 8) score += 1;
   if (/[A-Z]/.test(password)) score += 1;
   if (/[0-9]/.test(password)) score += 1;
   if (/[^A-Za-z0-9]/.test(password)) score += 1;
 
   if (!password) {
-    return { score: 0, label: 'Digite uma senha', percent: 0, color: '#a3b0ad' };
+    return { score: 0, label: 'Digite uma senha', percent: 0, color: 'var(--color-text-muted)' };
   }
-
-  if (score === 1) {
-    return { score, label: 'Senha fraca', percent: 25, color: '#d9534f' };
-  }
-
-  if (score === 2) {
-    return { score, label: 'Senha média', percent: 50, color: '#f59e0b' };
-  }
-
-  if (score === 3) {
-    return { score, label: 'Senha boa', percent: 75, color: '#2e9d6f' };
-  }
-
-  return { score, label: 'Senha forte', percent: 100, color: '#147d72' };
+  if (score === 1) return { score, label: 'Senha fraca', percent: 25, color: '#d9534f' };
+  if (score === 2) return { score, label: 'Senha média', percent: 50, color: '#f59e0b' };
+  if (score === 3) return { score, label: 'Senha boa', percent: 75, color: '#2e9d6f' };
+  return { score, label: 'Senha forte', percent: 100, color: 'var(--color-vitaly-primary)' };
 }
 
 export function LoginPage() {
   const navigate = useNavigate();
+  const { mode, isDark, isElderly } = useTheme();
 
   const [activeTab, setActiveTab] = useState<'login' | 'register'>('login');
   const [loginForm, setLoginForm] = useState<LoginForm>({
@@ -65,6 +59,9 @@ export function LoginPage() {
     email: '',
     password: '',
     confirmPassword: '',
+    cpf: '',
+    gender: 'M',
+    birthDate: '',
     terms: false,
   });
   const [showLoginPassword, setShowLoginPassword] = useState(false);
@@ -74,11 +71,7 @@ export function LoginPage() {
 
   useEffect(() => {
     if (!toast) return;
-
-    const timer = window.setTimeout(() => {
-      setToast(null);
-    }, 4000);
-
+    const timer = window.setTimeout(() => setToast(null), 4000);
     return () => window.clearTimeout(timer);
   }, [toast]);
 
@@ -87,9 +80,23 @@ export function LoginPage() {
     [registerForm.password]
   );
 
+  const applyCpfMask = (value: string) => {
+    const cleaned = value.replace(/\D/g, '');
+    if (cleaned.length <= 3) return cleaned;
+    if (cleaned.length <= 6) return cleaned.replace(/(\d{3})(\d{1,3})/, '$1.$2');
+    if (cleaned.length <= 9) return cleaned.replace(/(\d{3})(\d{3})(\d{1,3})/, '$1.$2.$3');
+    return cleaned.replace(/(\d{3})(\d{3})(\d{3})(\d{1,2})/, '$1.$2.$3-$4');
+  };
+
+  const handleCpfChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const raw = e.target.value.replace(/\D/g, '');
+    if (raw.length > 11) return;
+    const masked = applyCpfMask(raw);
+    setRegisterForm((prev) => ({ ...prev, cpf: masked }));
+  };
+
   const handleLoginSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-
     const { email, password } = loginForm;
 
     if (!email || !password) {
@@ -114,11 +121,10 @@ export function LoginPage() {
 
   const handleRegisterSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const { name, email, password, confirmPassword, cpf, gender, birthDate, terms } = registerForm;
 
-    const { name, email, password, confirmPassword, terms } = registerForm;
-
-    if (!name || !email || !password || !confirmPassword) {
-      setToast({ message: 'Preencha todos os campos.', type: 'error' });
+    if (!name || !email || !password || !confirmPassword || !birthDate) {
+      setToast({ message: 'Preencha todos os campos obrigatórios.', type: 'error' });
       return;
     }
 
@@ -127,8 +133,8 @@ export function LoginPage() {
       return;
     }
 
-    if (password.length < 8) {
-      setToast({ message: 'A senha precisa ter pelo menos 8 caracteres.', type: 'error' });
+    if (password.length < 14) {
+      setToast({ message: 'A senha precisa ter pelo menos 14 caracteres.', type: 'error' });
       return;
     }
 
@@ -137,11 +143,27 @@ export function LoginPage() {
       return;
     }
 
+    // Validação de CPF (obrigatório ou opcional)
+    const cleanCpf = cpf.replace(/\D/g, '');
+    if (cleanCpf.length === 0) {
+      setToast({ message: 'CPF é obrigatório.', type: 'error' });
+      return;
+    }
+    if (cleanCpf.length !== 11) {
+      setToast({ message: 'CPF deve ter 11 dígitos.', type: 'error' });
+      return;
+    }
+
+    // Idade mínima (opcional)
+    const birthDateObj = new Date(birthDate);
+    const age = new Date().getFullYear() - birthDateObj.getFullYear();
+    if (age < 16) {
+      setToast({ message: 'Você deve ter pelo menos 16 anos.', type: 'error' });
+      return;
+    }
+
     if (!terms) {
-      setToast({
-        message: 'Você precisa aceitar os termos e a política de privacidade.',
-        type: 'error',
-      });
+      setToast({ message: 'Você precisa aceitar os termos e a política de privacidade.', type: 'error' });
       return;
     }
 
@@ -151,9 +173,10 @@ export function LoginPage() {
         password1: password,
         password2: confirmPassword,
         full_name: name,
-        gender_biologic: 'M',
-        date_of_birth: '1990-01-01',
-        terms_accepted: true,
+        cpf: cleanCpf,                 // só números
+        gender_biologic: gender,
+        date_of_birth: birthDate,      // YYYY-MM-DD
+        terms_accepted: terms,
         marketing_consent: false,
       });
 
@@ -164,10 +187,15 @@ export function LoginPage() {
         email: '',
         password: '',
         confirmPassword: '',
+        cpf: '',
+        gender: 'M',
+        birthDate: '',
         terms: false,
       });
     } catch (error: any) {
-      const message = error?.response?.data?.detail || error?.response?.data?.message || 'Erro ao cadastrar.';
+      const message = error?.response?.data?.detail 
+        || error?.response?.data?.message 
+        || 'Erro ao cadastrar.';
       setToast({ message, type: 'error' });
     }
   };
@@ -178,671 +206,367 @@ export function LoginPage() {
   };
 
   return (
-    <>
-      <style>{`
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        :root {
-          --primary: #147d72;
-          --primary-dark: #0d5f57;
-          --primary-light: #e7f5f2;
-          --secondary: #42b883;
-          --background: #f4f8f7;
-          --white: #ffffff;
-          --text: #203330;
-          --text-light: #6d7c79;
-          --border: #d9e5e2;
-          --error: #d9534f;
-          --success: #2e9d6f;
-          --shadow: 0 20px 50px rgba(22, 67, 61, 0.10);
-          --radius: 18px;
-        }
-        body {
-          min-height: 100vh;
-          font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-          background: var(--background);
-          color: var(--text);
-        }
-        .auth-container {
-          min-height: 100vh;
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-        }
-        .welcome-section {
-          background: linear-gradient(145deg, #0e7168, #147d72 55%, #1e9384);
-          color: white;
-          padding: 48px 10%;
-          display: flex;
-          flex-direction: column;
-          justify-content: space-between;
-          position: relative;
-          overflow: hidden;
-        }
-        .welcome-section::before,
-        .welcome-section::after {
-          content: "";
-          position: absolute;
-          border-radius: 50%;
-          background: rgba(255, 255, 255, 0.05);
-        }
-        .welcome-section::before {
-          width: 400px;
-          height: 400px;
-          top: -150px;
-          right: -150px;
-        }
-        .welcome-section::after {
-          width: 300px;
-          height: 300px;
-          bottom: -120px;
-          left: -100px;
-          background: rgba(255, 255, 255, 0.04);
-        }
-        .brand {
-          display: flex;
-          align-items: center;
-          gap: 14px;
-          position: relative;
-          z-index: 2;
-        }
-        .brand-icon {
-          width: 48px;
-          height: 48px;
-          background: rgba(255, 255, 255, 0.18);
-          border-radius: 14px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-size: 25px;
-        }
-        .brand h1 {
-          font-size: 24px;
-          letter-spacing: 3px;
-        }
-        .brand span {
-          display: block;
-          font-size: 12px;
-          opacity: 0.75;
-          margin-top: 2px;
-        }
-        .welcome-content {
-          max-width: 520px;
-          position: relative;
-          z-index: 2;
-        }
-        .welcome-tag {
-          display: inline-block;
-          padding: 8px 14px;
-          background: rgba(255, 255, 255, 0.12);
-          border-radius: 50px;
-          font-size: 13px;
-          margin-bottom: 24px;
-        }
-        .welcome-content h2 {
-          font-size: clamp(32px, 4vw, 50px);
-          line-height: 1.1;
-          margin-bottom: 20px;
-          letter-spacing: -1px;
-        }
-        .welcome-content > p {
-          font-size: 17px;
-          line-height: 1.7;
-          opacity: 0.88;
-          max-width: 470px;
-        }
-        .benefits {
-          margin-top: 38px;
-          display: flex;
-          flex-direction: column;
-          gap: 20px;
-        }
-        .benefit {
-          display: flex;
-          gap: 14px;
-          align-items: flex-start;
-        }
-        .benefit-icon {
-          min-width: 36px;
-          height: 36px;
-          border-radius: 10px;
-          background: rgba(255, 255, 255, 0.14);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-weight: bold;
-        }
-        .benefit strong { display: block; margin-bottom: 4px; }
-        .benefit p { font-size: 13px; opacity: 0.72; }
-        .welcome-footer {
-          display: flex;
-          justify-content: space-between;
-          font-size: 12px;
-          opacity: 0.65;
-          position: relative;
-          z-index: 2;
-        }
-        .form-section {
-          background: var(--white);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          padding: 40px;
-        }
-        .form-wrapper {
-          width: 100%;
-          max-width: 440px;
-        }
-        .form-content {
-          display: none;
-        }
-        .form-content.active {
-          display: block;
-          animation: fadeIn 0.3s ease;
-        }
-        @keyframes fadeIn {
-          from { opacity: 0; transform: translateY(10px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-        .form-header { margin-bottom: 32px; }
-        .mobile-logo { display: none; }
-        .form-header h2 {
-          font-size: 30px;
-          margin-bottom: 8px;
-          color: var(--text);
-        }
-        .form-header p {
-          color: var(--text-light);
-          line-height: 1.6;
-          font-size: 14px;
-        }
-        .input-group { margin-bottom: 20px; }
-        .input-group label,
-        .label-row label {
-          display: block;
-          font-size: 14px;
-          font-weight: 600;
-          margin-bottom: 8px;
-        }
-        input[type='email'],
-        input[type='text'],
-        input[type='password'] {
-          width: 100%;
-          height: 52px;
-          border: 1px solid var(--border);
-          border-radius: 11px;
-          padding: 0 16px;
-          font-size: 15px;
-          color: var(--text);
-          background: #fcfdfd;
-          outline: none;
-          transition: 0.2s;
-        }
-        input:focus {
-          border-color: var(--primary);
-          box-shadow: 0 0 0 4px rgba(20, 125, 114, 0.10);
-          background: white;
-        }
-        input::placeholder { color: #a3b0ad; }
-        .label-row { display: flex; justify-content: space-between; align-items: center; }
-        .label-row a {
-          color: var(--primary);
-          font-size: 12px;
-          font-weight: 600;
-          text-decoration: none;
-        }
-        .label-row a:hover { text-decoration: underline; }
-        .password-wrapper { position: relative; }
-        .password-wrapper input { padding-right: 52px; }
-        .toggle-password {
-          position: absolute;
-          right: 12px;
-          top: 50%;
-          transform: translateY(-50%);
-          border: none;
-          background: transparent;
-          cursor: pointer;
-          color: var(--text-light);
-          font-size: 16px;
-          padding: 8px;
-        }
-        .remember-row { margin: -4px 0 22px; }
-        .checkbox-label {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          color: var(--text-light);
-          font-size: 13px;
-          cursor: pointer;
-        }
-        input[type='checkbox'] {
-          width: 17px;
-          height: 17px;
-          accent-color: var(--primary);
-        }
-        .primary-button {
-          width: 100%;
-          height: 52px;
-          border: none;
-          border-radius: 11px;
-          background: var(--primary);
-          color: white;
-          font-size: 15px;
-          font-weight: 700;
-          cursor: pointer;
-          transition: 0.2s;
-        }
-        .primary-button:hover {
-          background: var(--primary-dark);
-          transform: translateY(-1px);
-          box-shadow: 0 8px 20px rgba(20, 125, 114, 0.20);
-        }
-        .primary-button:active { transform: translateY(0); }
-        .divider {
-          display: flex;
-          align-items: center;
-          gap: 14px;
-          margin: 25px 0;
-          color: #a3b0ad;
-          font-size: 12px;
-        }
-        .divider::before,
-        .divider::after {
-          content: "";
-          height: 1px;
-          flex: 1;
-          background: var(--border);
-        }
-        .social-button {
-          width: 100%;
-          height: 50px;
-          border: 1px solid var(--border);
-          background: white;
-          border-radius: 11px;
-          cursor: pointer;
-          font-size: 14px;
-          font-weight: 600;
-          color: var(--text);
-          display: flex;
-          justify-content: center;
-          align-items: center;
-          gap: 10px;
-          transition: 0.2s;
-        }
-        .social-button:hover { background: var(--background); }
-        .social-button span {
-          font-size: 18px;
-          font-weight: bold;
-          color: #4285f4;
-        }
-        .switch-text {
-          text-align: center;
-          color: var(--text-light);
-          font-size: 13px;
-          margin-top: 28px;
-        }
-        .link-button {
-          border: none;
-          background: none;
-          color: var(--primary);
-          font-weight: 700;
-          cursor: pointer;
-          font-size: inherit;
-        }
-        .link-button:hover { text-decoration: underline; }
-        .password-strength { margin-top: 8px; }
-        .strength-bar {
-          width: 100%;
-          height: 4px;
-          background: #e8eeec;
-          border-radius: 10px;
-          overflow: hidden;
-        }
-        .strength-bar span {
-          display: block;
-          height: 100%;
-          width: 0%;
-          transition: 0.3s;
-          background: ${passwordStrength.color};
-        }
-        .password-strength small {
-          display: block;
-          margin-top: 5px;
-          font-size: 11px;
-          color: var(--text-light);
-        }
-        .terms-label {
-          display: flex;
-          align-items: flex-start;
-          gap: 10px;
-          margin: 10px 0 22px;
-          color: var(--text-light);
-          font-size: 12px;
-          line-height: 1.5;
-          cursor: pointer;
-        }
-        .terms-label a {
-          color: var(--primary);
-          font-weight: 600;
-          text-decoration: none;
-        }
-        .toast {
-          position: fixed;
-          right: 25px;
-          bottom: 25px;
-          background: var(--text);
-          color: white;
-          padding: 15px 20px;
-          border-radius: 10px;
-          font-size: 14px;
-          box-shadow: var(--shadow);
-          transform: translateY(100px);
-          opacity: 0;
-          pointer-events: none;
-          transition: 0.3s;
-          z-index: 100;
-        }
-        .toast.show {
-          transform: translateY(0);
-          opacity: 1;
-        }
-        .toast.success { background: var(--success); }
-        .toast.error { background: var(--error); }
-        @media (max-width: 900px) {
-          .auth-container { grid-template-columns: 1fr; }
-          .welcome-section { display: none; }
-          .form-section {
-            min-height: 100vh;
-            padding: 30px 20px;
-          }
-          .mobile-logo {
-            width: 46px;
-            height: 46px;
-            background: var(--primary-light);
-            color: var(--primary);
-            border-radius: 13px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin-bottom: 20px;
-            font-size: 22px;
-          }
-        }
-        @media (max-width: 480px) {
-          .form-section { padding: 25px 18px; align-items: flex-start; }
-          .form-wrapper { margin-top: 30px; }
-          .form-header h2 { font-size: 26px; }
-          .form-header { margin-bottom: 25px; }
-        }
-      `}</style>
+    <main className="min-h-screen grid grid-cols-1 lg:grid-cols-2 bg-[var(--color-surface-bg)] text-[var(--color-text-main)] font-sans">
+      {/* ============================================================ */}
+      {/* Seção de boas-vindas (esquerda) – esconde em mobile */}
+      {/* ============================================================ */}
+      <section className="hidden lg:flex flex-col justify-between p-12 bg-gradient-to-br from-[#0e7168] to-[#1e9384] text-white relative overflow-hidden">
+        {/* Efeitos decorativos */}
+        <div className="absolute w-[400px] h-[400px] rounded-full bg-white/5 -top-40 -right-40" />
+        <div className="absolute w-[300px] h-[300px] rounded-full bg-white/4 -bottom-40 -left-40" />
 
-      <main className="auth-container">
-        <section className="welcome-section">
-          <div className="brand">
-            <div className="brand-icon">♥</div>
+        <div className="relative z-10">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center text-2xl">
+              ♥
+            </div>
             <div>
-              <h1>VITALY</h1>
-              <span>Health Track</span>
+              <h1 className="text-2xl font-bold tracking-widest">VITALY</h1>
+              <span className="block text-xs opacity-75">Health Track</span>
             </div>
           </div>
+        </div>
 
-          <div className="welcome-content">
-            <span className="welcome-tag">Sua saúde. Suas informações. Seu cuidado.</span>
-            <h2>Cuidar da sua saúde ficou mais simples.</h2>
-            <p>
-              Organize seus medicamentos, tratamentos e informações importantes de saúde em
-              um único lugar, com segurança e praticidade.
-            </p>
+        <div className="relative z-10 max-w-md">
+          <span className="inline-block px-4 py-2 bg-white/15 rounded-full text-sm mb-6">
+            Sua saúde. Suas informações. Seu cuidado.
+          </span>
+          <h2 className="text-4xl lg:text-5xl font-bold leading-tight mb-5">
+            Cuidar da sua saúde ficou mais simples.
+          </h2>
+          <p className="text-lg opacity-90 max-w-md leading-relaxed">
+            Organize seus medicamentos, tratamentos e informações importantes de saúde em
+            um único lugar, com segurança e praticidade.
+          </p>
 
-            <div className="benefits">
-              <div className="benefit">
-                <span className="benefit-icon">✓</span>
+          <div className="mt-10 space-y-5">
+            {[
+              { icon: '✓', title: 'Informações organizadas', desc: 'Tenha seus dados de saúde sempre acessíveis.' },
+              { icon: '+', title: 'Cuidado preventivo', desc: 'Acompanhe tratamentos e medicamentos.' },
+              { icon: '♥', title: 'Emergência quando importa', desc: 'Acesse informações críticas rapidamente.' },
+            ].map((item, idx) => (
+              <div key={idx} className="flex gap-4">
+                <span className="min-w-[36px] h-9 rounded-xl bg-white/15 flex items-center justify-center font-bold">
+                  {item.icon}
+                </span>
                 <div>
-                  <strong>Informações organizadas</strong>
-                  <p>Tenha seus dados de saúde sempre acessíveis.</p>
+                  <strong className="block">{item.title}</strong>
+                  <p className="text-sm opacity-70">{item.desc}</p>
                 </div>
               </div>
+            ))}
+          </div>
+        </div>
 
-              <div className="benefit">
-                <span className="benefit-icon">+</span>
-                <div>
-                  <strong>Cuidado preventivo</strong>
-                  <p>Acompanhe tratamentos e medicamentos.</p>
-                </div>
-              </div>
+        <footer className="relative z-10 flex justify-between text-xs opacity-65">
+          <span>VITALY Health Track</span>
+          <span>© 2026</span>
+        </footer>
+      </section>
 
-              <div className="benefit">
-                <span className="benefit-icon">♥</span>
-                <div>
-                  <strong>Emergência quando importa</strong>
-                  <p>Acesse informações críticas rapidamente.</p>
-                </div>
-              </div>
-            </div>
+      {/* ============================================================ */}
+      {/* Seção do formulário (direita) */}
+      {/* ============================================================ */}
+      <section className="flex items-center justify-center p-6 md:p-10 bg-[var(--color-surface-card)]">
+        <div className="w-full max-w-md">
+          {/* Logo mobile (aparece só em telas pequenas) */}
+          <div className="lg:hidden mb-6 w-12 h-12 bg-[var(--color-vitaly-light)] text-[var(--color-vitaly-primary)] rounded-xl flex items-center justify-center text-2xl">
+            ♥
           </div>
 
-          <footer className="welcome-footer">
-            <span>VITALY Health Track</span>
-            <span>© 2026</span>
-          </footer>
-        </section>
+          {/* ==================== LOGIN ==================== */}
+          <div className={activeTab === 'login' ? 'block animate-fadeIn' : 'hidden'}>
+            <div className="mb-8">
+              <h2 className="text-3xl font-bold text-[var(--color-text-main)]">Bem-vindo de volta!</h2>
+              <p className="text-[var(--color-text-muted)] text-sm">Entre na sua conta para continuar cuidando da sua saúde.</p>
+            </div>
 
-        <section className="form-section">
-          <div className="form-wrapper">
-            <div className={`form-content ${activeTab === 'login' ? 'active' : ''}`}>
-              <div className="form-header">
-                <span className="mobile-logo">♥</span>
-                <h2>Bem-vindo de volta!</h2>
-                <p>Entre na sua conta para continuar cuidando da sua saúde.</p>
+            <form onSubmit={handleLoginSubmit} className="space-y-5">
+              <div>
+                <label htmlFor="loginEmail" className="block text-sm font-semibold mb-1.5">
+                  E-mail
+                </label>
+                <input
+                  type="email"
+                  id="loginEmail"
+                  className="w-full h-12 px-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-bg)] text-[var(--color-text-main)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-vitaly-primary)] focus:border-transparent transition"
+                  placeholder="seuemail@exemplo.com"
+                  value={loginForm.email}
+                  onChange={(e) => setLoginForm((prev) => ({ ...prev, email: e.target.value }))}
+                  required
+                />
               </div>
 
-              <form onSubmit={handleLoginSubmit}>
-                <div className="input-group">
-                  <label htmlFor="loginEmail">E-mail</label>
+              <div>
+                <div className="flex justify-between items-center mb-1.5">
+                  <label htmlFor="loginPassword" className="text-sm font-semibold">Senha</label>
+                  <a href="#" onClick={handleForgotPassword} className="text-xs font-semibold text-[var(--color-vitaly-primary)] hover:underline">
+                    Esqueci minha senha
+                  </a>
+                </div>
+                <div className="relative">
                   <input
-                    type="email"
-                    id="loginEmail"
-                    name="email"
-                    placeholder="seuemail@exemplo.com"
-                    autoComplete="email"
-                    value={loginForm.email}
-                    onChange={(e) => setLoginForm((prev) => ({ ...prev, email: e.target.value }))}
+                    type={showLoginPassword ? 'text' : 'password'}
+                    id="loginPassword"
+                    className="w-full h-12 px-4 pr-12 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-bg)] text-[var(--color-text-main)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-vitaly-primary)] focus:border-transparent transition"
+                    placeholder="Digite sua senha"
+                    value={loginForm.password}
+                    onChange={(e) => setLoginForm((prev) => ({ ...prev, password: e.target.value }))}
                     required
                   />
+                  <button
+                    type="button"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)] hover:text-[var(--color-text-main)] p-1"
+                    onClick={() => setShowLoginPassword((prev) => !prev)}
+                  >
+                    {showLoginPassword ? '👁️' : '👁️‍🗨️'}
+                  </button>
                 </div>
+              </div>
 
-                <div className="input-group">
-                  <div className="label-row">
-                    <label htmlFor="loginPassword">Senha</label>
-                    <a href="#" onClick={handleForgotPassword}>Esqueci minha senha</a>
-                  </div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  id="remember"
+                  checked={loginForm.remember}
+                  onChange={(e) => setLoginForm((prev) => ({ ...prev, remember: e.target.checked }))}
+                  className="w-4 h-4 accent-[var(--color-vitaly-primary)]"
+                />
+                <label htmlFor="remember" className="text-sm text-[var(--color-text-muted)]">Lembrar de mim</label>
+              </div>
 
-                  <div className="password-wrapper">
-                    <input
-                      type={showLoginPassword ? 'text' : 'password'}
-                      id="loginPassword"
-                      name="password"
-                      placeholder="Digite sua senha"
-                      autoComplete="current-password"
-                      value={loginForm.password}
-                      onChange={(e) => setLoginForm((prev) => ({ ...prev, password: e.target.value }))}
-                      required
-                    />
-                    <button
-                      type="button"
-                      className="toggle-password"
-                      aria-label={showLoginPassword ? 'Ocultar senha' : 'Mostrar senha'}
-                      onClick={() => setShowLoginPassword((prev) => !prev)}
-                    >
-                      ◉
-                    </button>
-                  </div>
+              <button
+                type="submit"
+                className="w-full h-12 rounded-xl bg-[var(--color-vitaly-primary)] text-white font-bold hover:bg-[var(--color-vitaly-dark)] transition shadow-lg hover:shadow-[var(--color-vitaly-primary)]/20 active:scale-[0.98]"
+              >
+                Entrar
+              </button>
+            </form>
+
+            <div className="flex items-center gap-4 my-6 text-xs text-[var(--color-text-muted)]">
+              <hr className="flex-1 border-[var(--color-border-subtle)]" />
+              <span>ou</span>
+              <hr className="flex-1 border-[var(--color-border-subtle)]" />
+            </div>
+
+            <button className="w-full h-12 rounded-xl border border-[var(--color-border-subtle)] bg-white hover:bg-[var(--color-surface-bg)] transition flex items-center justify-center gap-2 font-semibold text-[var(--color-text-main)]">
+              <span className="text-lg font-bold text-[#4285f4]">G</span>
+              Continuar com Google
+            </button>
+
+            <p className="text-center text-sm text-[var(--color-text-muted)] mt-8">
+              Ainda não possui uma conta?{' '}
+              <button type="button" className="text-[var(--color-vitaly-primary)] font-bold hover:underline" onClick={() => setActiveTab('register')}>
+                Criar minha conta
+              </button>
+            </p>
+          </div>
+
+          {/* ==================== REGISTRO ==================== */}
+          <div className={activeTab === 'register' ? 'block animate-fadeIn' : 'hidden'}>
+            <div className="mb-8">
+              <h2 className="text-3xl font-bold text-[var(--color-text-main)]">Crie sua conta</h2>
+              <p className="text-[var(--color-text-muted)] text-sm">Comece a cuidar melhor da sua saúde com o VITALY.</p>
+            </div>
+
+            <form onSubmit={handleRegisterSubmit} className="space-y-5">
+              <div>
+                <label htmlFor="registerName" className="block text-sm font-semibold mb-1.5">
+                  Nome completo
+                </label>
+                <input
+                  type="text"
+                  id="registerName"
+                  className="w-full h-12 px-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-bg)] text-[var(--color-text-main)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-vitaly-primary)] focus:border-transparent transition"
+                  placeholder="Digite seu nome completo"
+                  value={registerForm.name}
+                  onChange={(e) => setRegisterForm((prev) => ({ ...prev, name: e.target.value }))}
+                  required
+                />
+              </div>
+
+              <div>
+                <label htmlFor="registerEmail" className="block text-sm font-semibold mb-1.5">
+                  E-mail <span className="text-xs text-[var(--color-text-muted)]">(obrigatório)</span>
+                </label>
+                <input
+                  type="email"
+                  id="registerEmail"
+                  className="w-full h-12 px-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-bg)] text-[var(--color-text-main)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-vitaly-primary)] focus:border-transparent transition"
+                  placeholder="seuemail@exemplo.com"
+                  value={registerForm.email}
+                  onChange={(e) => setRegisterForm((prev) => ({ ...prev, email: e.target.value }))}
+                  required
+                />
+              </div>
+
+              <div>
+                <label htmlFor="registerPassword" className="block text-sm font-semibold mb-1.5">
+                  Crie uma senha
+                </label>
+                <div className="relative">
+                  <input
+                    type={showRegisterPassword ? 'text' : 'password'}
+                    id="registerPassword"
+                    className="w-full h-12 px-4 pr-12 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-bg)] text-[var(--color-text-main)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-vitaly-primary)] focus:border-transparent transition"
+                    placeholder="Crie uma senha segura"
+                    value={registerForm.password}
+                    onChange={(e) => setRegisterForm((prev) => ({ ...prev, password: e.target.value }))}
+                    required
+                  />
+                  <button
+                    type="button"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)] hover:text-[var(--color-text-main)] p-1"
+                    onClick={() => setShowRegisterPassword((prev) => !prev)}
+                  >
+                    {showRegisterPassword ? '👁️' : '👁️‍🗨️'}
+                  </button>
                 </div>
-
-                <div className="remember-row">
-                  <label className="checkbox-label">
-                    <input
-                      type="checkbox"
-                      checked={loginForm.remember}
-                      onChange={(e) =>
-                        setLoginForm((prev) => ({ ...prev, remember: e.target.checked }))
-                      }
+                <div className="mt-2">
+                  <div className="w-full h-1 bg-[var(--color-border-subtle)] rounded-full overflow-hidden">
+                    <div
+                      className="h-full transition-all duration-300"
+                      style={{
+                        width: `${passwordStrength.percent}%`,
+                        backgroundColor: passwordStrength.color,
+                      }}
                     />
-                    <span>Lembrar de mim</span>
+                  </div>
+                  <small className="text-xs text-[var(--color-text-muted)]">{passwordStrength.label}</small>
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="confirmPassword" className="block text-sm font-semibold mb-1.5">
+                  Confirme sua senha
+                </label>
+                <div className="relative">
+                  <input
+                    type={showConfirmPassword ? 'text' : 'password'}
+                    id="confirmPassword"
+                    className="w-full h-12 px-4 pr-12 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-bg)] text-[var(--color-text-main)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-vitaly-primary)] focus:border-transparent transition"
+                    placeholder="Digite a senha novamente"
+                    value={registerForm.confirmPassword}
+                    onChange={(e) => setRegisterForm((prev) => ({ ...prev, confirmPassword: e.target.value }))}
+                    required
+                  />
+                  <button
+                    type="button"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)] hover:text-[var(--color-text-main)] p-1"
+                    onClick={() => setShowConfirmPassword((prev) => !prev)}
+                  >
+                    {showConfirmPassword ? '👁️' : '👁️‍🗨️'}
+                  </button>
+                </div>
+              </div>
+
+              {/* CPF */}
+              <div>
+                <label htmlFor="cpf" className="block text-sm font-semibold mb-1.5">
+                  CPF <span className="text-xs text-[var(--color-text-muted)]">(obrigatório)</span>
+                </label>
+                <input
+                  type="text"
+                  id="cpf"
+                  className="w-full h-12 px-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-bg)] text-[var(--color-text-main)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-vitaly-primary)] focus:border-transparent transition"
+                  placeholder="000.000.000-00"
+                  value={registerForm.cpf}
+                  onChange={handleCpfChange}
+                  maxLength={14}
+                />
+              </div>
+
+              {/* Gênero */}
+              <div>
+                <label className="block text-sm font-semibold mb-1.5">Gênero</label>
+                <div className="flex gap-6">
+                  <label className="flex items-center gap-2 text-sm">
+                    <input
+                      type="radio"
+                      name="gender"
+                      value="M"
+                      checked={registerForm.gender === 'M'}
+                      onChange={() => setRegisterForm((prev) => ({ ...prev, gender: 'M' }))}
+                      className="accent-[var(--color-vitaly-primary)] w-4 h-4"
+                    />
+                    Masculino
+                  </label>
+                  <label className="flex items-center gap-2 text-sm">
+                    <input
+                      type="radio"
+                      name="gender"
+                      value="F"
+                      checked={registerForm.gender === 'F'}
+                      onChange={() => setRegisterForm((prev) => ({ ...prev, gender: 'F' }))}
+                      className="accent-[var(--color-vitaly-primary)] w-4 h-4"
+                    />
+                    Feminino
                   </label>
                 </div>
-
-                <button type="submit" className="primary-button">Entrar</button>
-              </form>
-
-              <div className="divider">
-                <span>ou</span>
               </div>
 
-              <button type="button" className="social-button">
-                <span>G</span>
-                Continuar com Google
-              </button>
-
-              <p className="switch-text">
-                Ainda não possui uma conta?{' '}
-                <button type="button" className="link-button" onClick={() => setActiveTab('register')}>
-                  Criar minha conta
-                </button>
-              </p>
-            </div>
-
-            <div className={`form-content ${activeTab === 'register' ? 'active' : ''}`}>
-              <div className="form-header">
-                <span className="mobile-logo">♥</span>
-                <h2>Crie sua conta</h2>
-                <p>Comece a cuidar melhor da sua saúde com o VITALY.</p>
-              </div>
-
-              <form onSubmit={handleRegisterSubmit}>
-                <div className="input-group">
-                  <label htmlFor="registerName">Nome completo</label>
-                  <input
-                    type="text"
-                    id="registerName"
-                    name="name"
-                    placeholder="Digite seu nome completo"
-                    autoComplete="name"
-                    value={registerForm.name}
-                    onChange={(e) =>
-                      setRegisterForm((prev) => ({ ...prev, name: e.target.value }))
-                    }
-                    required
-                  />
-                </div>
-
-                <div className="input-group">
-                  <label htmlFor="registerEmail">E-mail</label>
-                  <input
-                    type="email"
-                    id="registerEmail"
-                    name="email"
-                    placeholder="seuemail@exemplo.com"
-                    autoComplete="email"
-                    value={registerForm.email}
-                    onChange={(e) =>
-                      setRegisterForm((prev) => ({ ...prev, email: e.target.value }))
-                    }
-                    required
-                  />
-                </div>
-
-                <div className="input-group">
-                  <label htmlFor="registerPassword">Crie uma senha</label>
-                  <div className="password-wrapper">
-                    <input
-                      type={showRegisterPassword ? 'text' : 'password'}
-                      id="registerPassword"
-                      name="password"
-                      placeholder="Crie uma senha segura"
-                      autoComplete="new-password"
-                      value={registerForm.password}
-                      onChange={(e) =>
-                        setRegisterForm((prev) => ({ ...prev, password: e.target.value }))
-                      }
-                      required
-                    />
-                    <button
-                      type="button"
-                      className="toggle-password"
-                      aria-label={showRegisterPassword ? 'Ocultar senha' : 'Mostrar senha'}
-                      onClick={() => setShowRegisterPassword((prev) => !prev)}
-                    >
-                      ◉
-                    </button>
-                  </div>
-
-                  <div className="password-strength">
-                    <div className="strength-bar">
-                      <span style={{ width: `${passwordStrength.percent}%` }} />
-                    </div>
-                    <small>{passwordStrength.label}</small>
-                  </div>
-                </div>
-
-                <div className="input-group">
-                  <label htmlFor="confirmPassword">Confirme sua senha</label>
-                  <div className="password-wrapper">
-                    <input
-                      type={showConfirmPassword ? 'text' : 'password'}
-                      id="confirmPassword"
-                      name="confirmPassword"
-                      placeholder="Digite a senha novamente"
-                      autoComplete="new-password"
-                      value={registerForm.confirmPassword}
-                      onChange={(e) =>
-                        setRegisterForm((prev) => ({ ...prev, confirmPassword: e.target.value }))
-                      }
-                      required
-                    />
-                    <button
-                      type="button"
-                      className="toggle-password"
-                      aria-label={showConfirmPassword ? 'Ocultar senha' : 'Mostrar senha'}
-                      onClick={() => setShowConfirmPassword((prev) => !prev)}
-                    >
-                      ◉
-                    </button>
-                  </div>
-                </div>
-
-                <label className="terms-label">
-                  <input
-                    type="checkbox"
-                    checked={registerForm.terms}
-                    onChange={(e) =>
-                      setRegisterForm((prev) => ({ ...prev, terms: e.target.checked }))
-                    }
-                    required
-                  />
-                  <span>
-                    Li e concordo com os <a href="#">Termos de Uso</a> e com a{' '}
-                    <a href="#">Política de Privacidade</a> do VITALY.
-                  </span>
+              {/* Data de Nascimento */}
+              <div>
+                <label htmlFor="birthDate" className="block text-sm font-semibold mb-1.5">
+                  Data de Nascimento
                 </label>
+                <input
+                  type="date"
+                  id="birthDate"
+                  className="w-full h-12 px-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-bg)] text-[var(--color-text-main)] focus:outline-none focus:ring-2 focus:ring-[var(--color-vitaly-primary)] focus:border-transparent transition"
+                  value={registerForm.birthDate}
+                  onChange={(e) => setRegisterForm((prev) => ({ ...prev, birthDate: e.target.value }))}
+                  required
+                />
+              </div>
 
-                <button type="submit" className="primary-button">Criar minha conta</button>
-              </form>
+              <div className="flex items-start gap-2">
+                <input
+                  type="checkbox"
+                  id="terms"
+                  checked={registerForm.terms}
+                  onChange={(e) => setRegisterForm((prev) => ({ ...prev, terms: e.target.checked }))}
+                  className="w-4 h-4 mt-1 accent-[var(--color-vitaly-primary)]"
+                  required
+                />
+                <label htmlFor="terms" className="text-xs text-[var(--color-text-muted)] leading-relaxed">
+                  Li e concordo com os <a href="#" className="text-[var(--color-vitaly-primary)] font-semibold hover:underline">Termos de Uso</a> e com a{' '}
+                  <a href="#" className="text-[var(--color-vitaly-primary)] font-semibold hover:underline">Política de Privacidade</a> do VITALY.
+                </label>
+              </div>
 
-              <p className="switch-text">
-                Já possui uma conta?{' '}
-                <button type="button" className="link-button" onClick={() => setActiveTab('login')}>
-                  Fazer login
-                </button>
-              </p>
-            </div>
+              <button
+                type="submit"
+                className="w-full h-12 rounded-xl bg-[var(--color-vitaly-primary)] text-white font-bold hover:bg-[var(--color-vitaly-dark)] transition shadow-lg hover:shadow-[var(--color-vitaly-primary)]/20 active:scale-[0.98]"
+              >
+                Criar minha conta
+              </button>
+            </form>
+
+            <p className="text-center text-sm text-[var(--color-text-muted)] mt-8">
+              Já possui uma conta?{' '}
+              <button type="button" className="text-[var(--color-vitaly-primary)] font-bold hover:underline" onClick={() => setActiveTab('login')}>
+                Fazer login
+              </button>
+            </p>
           </div>
-        </section>
-      </main>
+        </div>
+      </section>
 
+      {/* ============================================================ */}
+      {/* Toast */}
+      {/* ============================================================ */}
       {toast && (
-        <div className={`toast show ${toast.type}`} role="alert" aria-live="polite">
+        <div
+          className={`fixed bottom-6 right-6 px-5 py-4 rounded-xl text-white shadow-2xl transition-all duration-300 ${
+            toast.type === 'success' ? 'bg-[var(--color-success)]' : 'bg-[var(--color-sos)]'
+          }`}
+          role="alert"
+          aria-live="polite"
+        >
           {toast.message}
         </div>
       )}
-    </>
+    </main>
   );
 }
