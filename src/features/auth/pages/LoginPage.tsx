@@ -2,6 +2,7 @@ import { type FormEvent, type MouseEvent, useEffect, useMemo, useState } from 'r
 import { useNavigate } from 'react-router-dom';
 import { ROUTE_PATHS } from '@/routes/routePaths';
 import { authService } from '@/services/authService';
+import { useAuth } from '@/hooks/useAuth';
 import { useTheme } from '@/hooks/useTheme';
 import logoVitaly from '@/assets/logo-vitaly.png';
 
@@ -48,7 +49,8 @@ function getPasswordStrength(password: string) {
 
 export function LoginPage() {
   const navigate = useNavigate();
-  useTheme();
+  const { mode, isDark, isElderly } = useTheme();
+  const { login, register, isLoading: authLoading } = useAuth();
 
   const [activeTab, setActiveTab] = useState<'login' | 'register'>('login');
   const [registerStep, setRegisterStep] = useState<1 | 2>(1);
@@ -122,7 +124,7 @@ export function LoginPage() {
     }
 
     try {
-      await authService.login(email, password);
+      await login(email, password);
       setToast({ message: 'Login realizado com sucesso!', type: 'success' });
       navigate(ROUTE_PATHS.DASHBOARD);
     } catch (error: any) {
@@ -190,7 +192,7 @@ export function LoginPage() {
     }
 
     try {
-      await authService.register({
+      await register({
         email,
         password1: password,
         password2: confirmPassword,
