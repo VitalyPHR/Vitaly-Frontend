@@ -1,11 +1,14 @@
 import { type FormEvent, type MouseEvent, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { ROUTE_PATHS } from '@/routes/routePaths';
 import { authService } from '@/services/authService';
 import { useTheme } from '@/hooks/useTheme';
+import logoVitaly from '@/assets/logo-vitaly.png';
 
 type ToastType = 'success' | 'error';
 
 type LoginForm = {
+  
   email: string;
   password: string;
 };
@@ -45,7 +48,7 @@ function getPasswordStrength(password: string) {
 
 export function LoginPage() {
   const navigate = useNavigate();
-  const { mode, isDark, isElderly } = useTheme();
+  useTheme();
 
   const [activeTab, setActiveTab] = useState<'login' | 'register'>('login');
   const [registerStep, setRegisterStep] = useState<1 | 2>(1);
@@ -121,7 +124,7 @@ export function LoginPage() {
     try {
       await authService.login(email, password);
       setToast({ message: 'Login realizado com sucesso!', type: 'success' });
-      navigate('/');
+      navigate(ROUTE_PATHS.DASHBOARD);
     } catch (error: any) {
       const message = error?.response?.data?.detail || error?.message || 'Erro ao fazer login.';
       setToast({ message, type: 'error' });
@@ -142,8 +145,8 @@ export function LoginPage() {
       return;
     }
 
-    if (password.length < 14) {
-      setToast({ message: 'A senha precisa ter pelo menos 14 caracteres.', type: 'error' });
+    if (password.length < 12) {
+      setToast({ message: 'A senha precisa ter pelo menos 12 caracteres.', type: 'error' });
       return;
     }
 
@@ -152,7 +155,6 @@ export function LoginPage() {
       return;
     }
 
-    // Passa para a próxima etapa se a validação inicial estiver OK
     setRegisterStep(2);
   };
 
@@ -213,36 +215,36 @@ export function LoginPage() {
         terms: false,
       });
     } catch (error: any) {
-      const message = error?.response?.data?.detail 
-        || error?.response?.data?.message 
-        || 'Erro ao cadastrar.';
+      const message =
+        error?.response?.data?.detail ||
+        error?.response?.data?.message ||
+        'Erro ao cadastrar.';
       setToast({ message, type: 'error' });
     }
   };
 
   const handleForgotPassword = (event: MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
-    setToast({ message: 'A recuperação de senha será integrada ao backend.', type: 'success' });
+    navigate(ROUTE_PATHS.FORGOT_PASSWORD);
   };
 
   return (
     <main className="min-h-screen grid grid-cols-1 lg:grid-cols-2 bg-surface-bg text-text-main font-sans">
-      {/* ============================================================ */}
       {/* Seção de boas-vindas (esquerda) – esconde em mobile */}
-      {/* ============================================================ */}
       <section className="hidden lg:flex flex-col justify-between p-12 bg-linear-to-br from-[#0e7168] to-[#1e9384] text-white relative overflow-hidden">
         <div className="absolute w-100 h-100 rounded-full bg-white/5 -top-40 -right-40" />
         <div className="absolute w-75 h-75 rounded-full bg-white/4 -bottom-40 -left-40" />
 
         <div className="relative z-10">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center text-2xl">
-              ♥
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold tracking-widest">VITALY</h1>
-              <span className="block text-xs opacity-75">Prontuário Pessoal Digital</span>
-            </div>
+          <div className="flex items-center gap-5">
+            <img 
+              src={logoVitaly} 
+              alt="Vitaly" 
+              className="h-28 w-auto brightness-0 invert object-contain" 
+            />
+            <span className="text-sm opacity-80 border-l border-white/25 pl-5 py-1 leading-snug">
+              Prontuário Pessoal<br />Digital
+            </span>
           </div>
         </div>
 
@@ -280,20 +282,18 @@ export function LoginPage() {
         </footer>
       </section>
 
-      {/* ============================================================ */}
       {/* Seção do formulário (direita) */}
-      {/* ============================================================ */}
       <section className="flex items-center justify-center p-4 sm:p-8 md:p-12 overflow-y-auto min-h-screen lg:min-h-0 bg-surface-card">
         <div className="w-full max-w-md my-auto py-6">
-          {/* Logo mobile */}
-          <div className="lg:hidden mb-6 flex items-center gap-3">
-            <div className="w-10 h-10 bg-vitaly-light text-vitaly-primary rounded-xl flex items-center justify-center text-xl font-bold">
-              ♥
-            </div>
-            <span className="text-xl font-bold tracking-wider text-vitaly-primary">VITALY</span>
+          <div className="lg:hidden mb-6 flex items-center">
+            <img 
+              src={logoVitaly} 
+              alt="Vitaly" 
+              className="h-20 w-auto object-contain" 
+            />
           </div>
 
-          {/* ==================== LOGIN ==================== */}
+          {/* LOGIN */}
           <div className={activeTab === 'login' ? 'block animate-fadeIn' : 'hidden'}>
             <div className="mb-8">
               <h2 className="text-2xl sm:text-3xl font-bold text-text-main">Bem-vindo de volta!</h2>
@@ -371,10 +371,8 @@ export function LoginPage() {
             </p>
           </div>
 
-          {/* ==================== REGISTRO ==================== */}
+          {/* REGISTRO */}
           <div className={activeTab === 'register' ? 'block animate-fadeIn' : 'hidden'}>
-            
-            {/* Header com Indicador de Passos */}
             <div className="mb-6">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-xs font-semibold uppercase tracking-wider text-vitaly-primary">
@@ -391,7 +389,6 @@ export function LoginPage() {
                 )}
               </div>
 
-              {/* Barra de progresso */}
               <div className="w-full h-1.5 bg-border-subtle rounded-full overflow-hidden mb-4">
                 <div
                   className="h-full bg-vitaly-primary transition-all duration-300"
@@ -409,7 +406,6 @@ export function LoginPage() {
               </p>
             </div>
 
-            {/* ETAPA 1: Dados da Conta */}
             {registerStep === 1 && (
               <form onSubmit={handleRegisterStep1Next} className="space-y-4 sm:space-y-5 animate-fadeIn">
                 <div>
@@ -514,10 +510,8 @@ export function LoginPage() {
               </form>
             )}
 
-            {/* ETAPA 2: Dados Pessoais / Perfil */}
             {registerStep === 2 && (
               <form onSubmit={handleRegisterSubmit} className="space-y-4 sm:space-y-5 animate-fadeIn">
-                {/* CPF */}
                 <div>
                   <label htmlFor="cpf" className="block text-sm font-semibold mb-1.5">
                     CPF
@@ -534,7 +528,6 @@ export function LoginPage() {
                   />
                 </div>
 
-                {/* Gênero */}
                 <div>
                   <label className="block text-sm font-semibold mb-1.5">Gênero Biológico</label>
                   <div className="flex gap-6 pt-1">
@@ -563,7 +556,6 @@ export function LoginPage() {
                   </div>
                 </div>
 
-                {/* Data de Nascimento */}
                 <div>
                   <label htmlFor="birthDate" className="block text-sm font-semibold mb-1.5">
                     Data de Nascimento
@@ -578,7 +570,6 @@ export function LoginPage() {
                   />
                 </div>
 
-                {/* Termos e Condições */}
                 <div className="flex items-start gap-2 pt-2">
                   <input
                     type="checkbox"
@@ -614,9 +605,7 @@ export function LoginPage() {
         </div>
       </section>
 
-      {/* ============================================================ */}
-      {/* Toast Responsivo */}
-      {/* ============================================================ */}
+      {/* Toast */}
       {toast && (
         <div
           className={`fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-md px-5 py-4 rounded-xl text-white shadow-2xl transition-all duration-300 z-50 ${
