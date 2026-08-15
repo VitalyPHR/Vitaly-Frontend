@@ -4,7 +4,7 @@ import { ROUTE_PATHS } from '@/routes/routePaths';
 import { authService } from '@/services/authService';
 import { useAuth } from '@/hooks/useAuth';
 import { useTheme } from '@/hooks/useTheme';
-import logoVitaly from '@/assets/logo-vitaly.png';
+import logoVitaly from '@/assets/logo-vitaly.svg';
 
 type ToastType = 'success' | 'error';
 
@@ -278,7 +278,7 @@ export function LoginPage() {
           </div>
         </div>
 
-        <footer className="relative z-10 flex justify-between text-xs opacity-65">
+        <footer className="relative z-10 flex justify-between mt-2 text-xs opacity-65">
           <span>VITALY</span>
           <span>© 2026</span>
         </footer>
