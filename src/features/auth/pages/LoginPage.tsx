@@ -1,11 +1,13 @@
 import { type FormEvent, type MouseEvent, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ROUTE_PATHS } from '@/routes/routePaths';
-import { authService } from '@/services/authService';
 import { useAuth } from '@/hooks/useAuth';
 import { useTheme } from '@/hooks/useTheme';
 import logoVitaly from '@/assets/logo-vitaly.svg';
 import { Icon } from '@/components/Icons';
+import { Input } from '@/components/ui/Input';
+import { PasswordInput } from '@/components/ui/PasswordInput';
+import { Button } from '@/components/ui/Button';
 
 type ToastType = 'success' | 'error';
 
@@ -305,14 +307,11 @@ export function LoginPage() {
 
             <form onSubmit={handleLoginSubmit} className="space-y-4 sm:space-y-5">
               <div>
-                <label htmlFor="loginEmail" className="block text-sm font-semibold mb-1.5">
-                  E-mail
-                </label>
-                <input
-                  type="email"
-                  id="loginEmail"
-                  className="w-full h-12 px-4 rounded-xl border border-border-subtle bg-surface-bg text-text-main placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-vitaly-primary focus:border-transparent transition"
-                  placeholder="seuemail@exemplo.com"
+                <Input 
+                  label='E-mail'
+                  type='email'
+                  id='loginEmail'
+                  placeholder='seuemail@exemplo.com'
                   value={loginForm.email}
                   onChange={(e) => setLoginForm((prev) => ({ ...prev, email: e.target.value }))}
                   required
@@ -347,12 +346,9 @@ export function LoginPage() {
                 </div>
               </div>
               
-              <button
-                type="submit"
-                className="w-full h-12 rounded-xl bg-vitaly-primary text-white font-bold hover:bg-vitaly-dark transition shadow-md hover:shadow-vitaly-primary/20 active:scale-[0.99] cursor-pointer"
-              >
+              <Button type='submit'>
                 Entrar
-              </button>
+              </Button>
             </form>
 
             <div className="flex items-center gap-4 my-6 text-xs text-text-muted">
@@ -362,7 +358,7 @@ export function LoginPage() {
             </div>
 
             <button className="w-full h-12 rounded-xl border border-border-subtle bg-white hover:bg-surface-bg transition flex items-center justify-center gap-2 font-semibold text-text-main cursor-pointer">
-              <span className="text-lg font-bold text-[#4285f4]">G</span>
+              <span className="text-base font-bold text-[#4285f4]"><Icon name='google' /></span>
               Continuar com Google
             </button>
 
@@ -412,32 +408,26 @@ export function LoginPage() {
             {registerStep === 1 && (
               <form onSubmit={handleRegisterStep1Next} className="space-y-4 sm:space-y-5 animate-fadeIn">
                 <div>
-                  <label htmlFor="registerName" className="block text-sm font-semibold mb-1.5">
-                    Nome completo
-                  </label>
-                  <input
-                    type="text"
-                    id="registerName"
-                    className="w-full h-12 px-4 rounded-xl border border-border-subtle bg-surface-bg text-text-main placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-vitaly-primary focus:border-transparent transition"
-                    placeholder="Digite seu nome completo"
-                    value={registerForm.name}
-                    onChange={(e) => setRegisterForm((prev) => ({ ...prev, name: e.target.value }))}
-                    required
+                  <Input 
+                  label='Nome Completo'
+                  type='text'
+                  id='registerName'
+                  placeholder='Digite seu nome completo'
+                  value={registerForm.name}
+                  onChange={(e) => setRegisterForm((prev) => ({ ...prev, name: e.target.value }))}
+                  required
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="registerEmail" className="block text-sm font-semibold mb-1.5">
-                    E-mail
-                  </label>
-                  <input
-                    type="email"
-                    id="registerEmail"
-                    className="w-full h-12 px-4 rounded-xl border border-border-subtle bg-surface-bg text-text-main placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-vitaly-primary focus:border-transparent transition"
-                    placeholder="seuemail@exemplo.com"
-                    value={registerForm.email}
-                    onChange={(e) => setRegisterForm((prev) => ({ ...prev, email: e.target.value }))}
-                    required
+                  <Input 
+                  type='email'
+                  id='registerEmail'
+                  label='E-mail'
+                  placeholder='seuemail@exemplo.com'
+                  value={registerForm.email}
+                  onChange={(e) => setRegisterForm((prev) => ({ ...prev, email: e.target.value }))}
+                  required
                   />
                 </div>
 
@@ -503,33 +493,23 @@ export function LoginPage() {
                   </div>
                 </div>
 
-                <button
-                  type="submit"
-                  className="w-full h-12 mt-2 rounded-xl bg-vitaly-primary text-white font-bold hover:bg-vitaly-dark transition shadow-md hover:shadow-vitaly-primary/20 active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2"
-                >
-                  Continuar
-                  <span>→</span>
-                </button>
+                <Button type='submit'>Continuar<Icon name='arrowRight' /></Button>
               </form>
             )}
 
             {registerStep === 2 && (
               <form onSubmit={handleRegisterSubmit} className="space-y-4 sm:space-y-5 animate-fadeIn">
-                <div>
-                  <label htmlFor="cpf" className="block text-sm font-semibold mb-1.5">
-                    CPF
-                  </label>
-                  <input
-                    type="text"
-                    id="cpf"
-                    className="w-full h-12 px-4 rounded-xl border border-border-subtle bg-surface-bg text-text-main placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-vitaly-primary focus:border-transparent transition"
-                    placeholder="000.000.000-00"
-                    value={registerForm.cpf}
-                    onChange={handleCpfChange}
-                    maxLength={14}
-                    required
-                  />
-                </div>
+
+                <Input
+                label='CPF'
+                type='text'
+                id='cpf'
+                placeholder='000.000.000-00'
+                value={registerForm.cpf}
+                onChange={handleCpfChange}
+                maxLength={14}
+                required
+                />
 
                 <div>
                   <label className="block text-sm font-semibold mb-1.5">Gênero Biológico</label>
@@ -589,12 +569,9 @@ export function LoginPage() {
                   </label>
                 </div>
 
-                <button
-                  type="submit"
-                  className="w-full h-12 mt-2 rounded-xl bg-vitaly-primary text-white font-bold hover:bg-vitaly-dark transition shadow-md hover:shadow-vitaly-primary/20 active:scale-[0.99] cursor-pointer"
-                >
+                <Button className='text-lg' type='submit'>
                   Finalizar Cadastro
-                </button>
+                </Button>
               </form>
             )}
 
