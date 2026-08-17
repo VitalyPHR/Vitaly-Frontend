@@ -2,7 +2,10 @@ import { type FormEvent, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ROUTE_PATHS } from '@/routes/routePaths';
 import { useTheme } from '@/hooks/useTheme';
-import logoVitaly from '@/assets/logo-vitaly.png';
+import logoVitaly from '@/assets/logo-vitaly.svg';
+import { Icon } from '@/components/Icons';
+import { Input } from '@/components/ui/Input';
+import { Button } from '@/components/ui/Button';
 
 type ToastType = 'success' | 'error';
 
@@ -90,8 +93,8 @@ export function ForgotPasswordPage() {
 
           <div className="mt-10 space-y-5">
             {[
-              { icon: '🔒', title: 'Segurança garantida', desc: 'Seus dados continuam protegidos e encriptados.' },
-              { icon: '✉️', title: 'Link de verificação', desc: 'Receba as instruções rapidamente no seu e-mail.' },
+              { icon: <Icon name='shieldHalved' />, title: 'Segurança garantida', desc: 'Seus dados continuam protegidos e encriptados.' },
+              { icon: <Icon name='envelope' />, title: 'Link de verificação', desc: 'Receba as instruções rapidamente no seu e-mail.' },
             ].map((item, idx) => (
               <div key={idx} className="flex gap-4">
                 <span className="min-w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center font-bold">
@@ -142,33 +145,26 @@ export function ForgotPasswordPage() {
 
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div>
-                  <label htmlFor="recoveryEmail" className="block text-sm font-semibold mb-1.5">
-                    E-mail cadastrado
-                  </label>
-                  <input
-                    type="email"
-                    id="recoveryEmail"
-                    className="w-full h-12 px-4 rounded-xl border border-border-subtle bg-surface-bg text-text-main placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-vitaly-primary focus:border-transparent transition"
-                    placeholder="seuemail@exemplo.com"
+                  <Input 
+                    type='email'
+                    id='recoveryEmail'
+                    label='E-mail cadastrado'
+                    placeholder='seuemail@exemplo.com'
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
                   />
                 </div>
 
-                <button
-                  type="submit"
-                  disabled={isLoading}
-                  className="w-full h-12 rounded-xl bg-vitaly-primary text-white font-bold hover:bg-vitaly-dark transition shadow-md hover:shadow-vitaly-primary/20 active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
-                >
-                  {isLoading ? 'Enviando...' : 'Enviar instruções'}
-                </button>
+                <Button type="submit" isLoading={isLoading} loadingText="Enviando...">
+                  Enviar instruções
+                </Button>
               </form>
             </div>
           ) : (
             <div className="animate-fadeIn text-center py-4">
               <div className="w-16 h-16 bg-vitaly-light text-vitaly-primary rounded-full flex items-center justify-center text-2xl font-bold mx-auto mb-4">
-                ✓
+                <Icon name='check' />
               </div>
               <h2 className="text-2xl font-bold text-text-main mb-2">Verifique seu e-mail</h2>
               <p className="text-text-muted text-sm leading-relaxed mb-6">

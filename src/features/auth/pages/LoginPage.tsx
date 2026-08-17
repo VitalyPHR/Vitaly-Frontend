@@ -5,6 +5,7 @@ import { authService } from '@/services/authService';
 import { useAuth } from '@/hooks/useAuth';
 import { useTheme } from '@/hooks/useTheme';
 import logoVitaly from '@/assets/logo-vitaly.svg';
+import { Icon } from '@/components/Icons';
 
 type ToastType = 'success' | 'error';
 
@@ -261,9 +262,9 @@ export function LoginPage() {
 
           <div className="mt-10 space-y-5">
             {[
-              { icon: '✓', title: 'Informações organizadas', desc: 'Tenha seus dados de saúde sempre acessíveis.' },
-              { icon: '+', title: 'Cuidado preventivo', desc: 'Acompanhe tratamentos e medicamentos.' },
-              { icon: '♥', title: 'Emergência quando importa', desc: 'Acesse informações críticas rapidamente.' },
+              { icon: <Icon name='laptopMedical' />, title: 'Informações organizadas', desc: 'Tenha seus dados de saúde sempre acessíveis.' },
+              { icon: <Icon name='stethoscope' />, title: 'Cuidado preventivo', desc: 'Acompanhe tratamentos e medicamentos.' },
+              { icon: <Icon name='heartPulse' />, title: 'Emergência quando importa', desc: 'Acesse informações críticas rapidamente.' },
             ].map((item, idx) => (
               <div key={idx} className="flex gap-4">
                 <span className="min-w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center font-bold">
@@ -341,7 +342,7 @@ export function LoginPage() {
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-main p-2"
                     onClick={() => setShowLoginPassword((prev) => !prev)}
                   >
-                    {showLoginPassword ? '👁️' : '👁️‍🗨️'}
+                    {(showLoginPassword) ? <Icon name='eye' /> : <Icon name='eyeSlash'/>}
                   </button>
                 </div>
               </div>
@@ -460,7 +461,7 @@ export function LoginPage() {
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-main p-2"
                       onClick={() => setShowRegisterPassword((prev) => !prev)}
                     >
-                      {showRegisterPassword ? '👁️' : '👁️‍🗨️'}
+                      {showRegisterPassword ? <Icon name='eye'/> : <Icon name='eyeSlash'/>}
                     </button>
                   </div>
                   <div className="mt-2">
@@ -497,7 +498,7 @@ export function LoginPage() {
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-main p-2"
                       onClick={() => setShowConfirmPassword((prev) => !prev)}
                     >
-                      {showConfirmPassword ? '👁️' : '👁️‍🗨️'}
+                      {showConfirmPassword ? <Icon name='eye' /> : <Icon name='eyeSlash' />}
                     </button>
                   </div>
                 </div>
