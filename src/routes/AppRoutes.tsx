@@ -3,10 +3,10 @@ import { ROUTE_PATHS } from './routePaths';
 import { TestPage } from '../features/tests/pages/TestPage';
 import { ThemeTest } from '../features/tests/pages/ThemeTest';
 import { TestAuthPage } from '../features/tests/pages/TestAuhtPage';
+import { LoginPage } from '../features/auth/pages/LoginPage';
+import { ForgotPasswordPage } from '../features/auth/pages/ForgotPasswordPage';
 
 // Importe as páginas que você já tem (exemplo com placeholders)
-// Quando criar as páginas, é só importar aqui
-const LoginPage = () => <div>Login Page</div>;
 const RegisterPage = () => <div>Register Page</div>;
 const DashboardPage = () => <div>Dashboard Page</div>;
 const NotFoundPage = () => <div>404 - Página não encontrada</div>;
@@ -18,16 +18,16 @@ const router = createBrowserRouter([
     element: <LoginPage />,
   },
   {
-    path: "/test",
-    element: <TestPage />
+    path: '/test',
+    element: <TestPage />,
   },
   {
-    path: "/test/theme-toggle",
-    element: <ThemeTest />
+    path: '/test/theme-toggle',
+    element: <ThemeTest />,
   },
   {
-    path: "/test/auth",
-    element: <TestAuthPage />
+    path: '/test/auth',
+    element: <TestAuthPage />,
   },
   {
     path: ROUTE_PATHS.REGISTER,
@@ -35,10 +35,10 @@ const router = createBrowserRouter([
   },
   {
     path: ROUTE_PATHS.FORGOT_PASSWORD,
-    element: <div>Forgot Password Page</div>,
+    element: <ForgotPasswordPage />,
   },
 
-  // Rotas Privadas (com autenticação - será implementado depois)
+  // Rotas Privadas (com autenticação)
   {
     path: ROUTE_PATHS.DASHBOARD,
     element: <DashboardPage />,
