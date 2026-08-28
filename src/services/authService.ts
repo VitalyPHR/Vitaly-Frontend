@@ -43,7 +43,7 @@ export const authService = {
   },
 
   async getProfile() {
-    const response = await api.get('/users/me/');
+    const response = await api.get('/auth/user/');
     console.log('Profile retrieved:', response.data);
     return response.data;
   },
