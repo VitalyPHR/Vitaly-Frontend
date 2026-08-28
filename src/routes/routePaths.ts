@@ -3,6 +3,8 @@ export const ROUTE_PATHS = {
   LOGIN: '/login',
   REGISTER: '/register',
   FORGOT_PASSWORD: '/forgot-password',
+  TERMS: '/termos-de-uso',                    // ⬅️ NOVO
+  PRIVACY: '/politica-de-privacidade',         // ⬅️ NOVO
 
   // Privadas
   DASHBOARD: '/',

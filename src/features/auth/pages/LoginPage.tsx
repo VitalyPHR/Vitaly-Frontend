@@ -1,18 +1,15 @@
 import { type FormEvent, type MouseEvent, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { ROUTE_PATHS } from '@/routes/routePaths';
 import { useAuth } from '@/hooks/useAuth';
-import { useTheme } from '@/hooks/useTheme';
 import logoVitaly from '@/assets/logo-vitaly.svg';
 import { Icon } from '@/components/Icons';
 import { Input } from '@/components/ui/Input';
-import { PasswordInput } from '@/components/ui/PasswordInput';
 import { Button } from '@/components/ui/Button';
 
 type ToastType = 'success' | 'error';
 
 type LoginForm = {
-  
   email: string;
   password: string;
 };
@@ -26,6 +23,8 @@ type RegisterForm = {
   gender: 'M' | 'F';
   birthDate: string;
   terms: boolean;
+  privacy: boolean;
+  marketingConsent: boolean;
 };
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -36,7 +35,7 @@ function isValidEmail(email: string) {
 
 function getPasswordStrength(password: string) {
   let score = 0;
-  if (password.length >= 8) score += 1;
+  if (password.length >= 12) score += 1;
   if (/[A-Z]/.test(password)) score += 1;
   if (/[0-9]/.test(password)) score += 1;
   if (/[^A-Za-z0-9]/.test(password)) score += 1;
@@ -44,7 +43,7 @@ function getPasswordStrength(password: string) {
   if (!password) {
     return { score: 0, label: 'Digite uma senha', percent: 0, color: 'var(--color-text-muted)' };
   }
-  if (score === 1) return { score, label: 'Senha fraca', percent: 25, color: '#d9534f' };
+  if (score <= 1) return { score, label: 'Senha fraca', percent: 25, color: '#d9534f' };
   if (score === 2) return { score, label: 'Senha média', percent: 50, color: '#f59e0b' };
   if (score === 3) return { score, label: 'Senha boa', percent: 75, color: '#2e9d6f' };
   return { score, label: 'Senha forte', percent: 100, color: 'var(--color-vitaly-primary)' };
@@ -52,7 +51,6 @@ function getPasswordStrength(password: string) {
 
 export function LoginPage() {
   const navigate = useNavigate();
-  const { mode, isDark, isElderly } = useTheme();
   const { login, register, isLoading: authLoading } = useAuth();
 
   const [activeTab, setActiveTab] = useState<'login' | 'register'>('login');
@@ -72,6 +70,8 @@ export function LoginPage() {
     gender: 'M',
     birthDate: '',
     terms: false,
+    privacy: false,
+    marketingConsent: false,
   });
 
   const [showLoginPassword, setShowLoginPassword] = useState(false);
@@ -165,7 +165,7 @@ export function LoginPage() {
 
   const handleRegisterSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const { name, email, password, confirmPassword, cpf, gender, birthDate, terms } = registerForm;
+    const { name, email, password, confirmPassword, cpf, gender, birthDate, terms, privacy, marketingConsent } = registerForm;
 
     if (!birthDate) {
       setToast({ message: 'A data de nascimento é obrigatória.', type: 'error' });
@@ -173,24 +173,20 @@ export function LoginPage() {
     }
 
     const cleanCpf = cpf.replace(/\D/g, '');
-    if (cleanCpf.length === 0) {
-      setToast({ message: 'CPF é obrigatório.', type: 'error' });
-      return;
-    }
     if (cleanCpf.length !== 11) {
-      setToast({ message: 'CPF deve ter 11 dígitos.', type: 'error' });
+      setToast({ message: 'CPF deve conter exatamente 11 dígitos.', type: 'error' });
       return;
     }
 
     const birthDateObj = new Date(birthDate);
     const age = new Date().getFullYear() - birthDateObj.getFullYear();
     if (age < 16) {
-      setToast({ message: 'Você deve ter pelo menos 16 anos.', type: 'error' });
+      setToast({ message: 'Você deve ter pelo menos 16 anos para se cadastrar.', type: 'error' });
       return;
     }
 
-    if (!terms) {
-      setToast({ message: 'Você precisa aceitar os termos e a política de privacidade.', type: 'error' });
+    if (!terms || !privacy) {
+      setToast({ message: 'Você precisa aceitar os Termos de Uso e a Política de Privacidade.', type: 'error' });
       return;
     }
 
@@ -203,8 +199,8 @@ export function LoginPage() {
         cpf: cleanCpf,
         gender_biologic: gender,
         date_of_birth: birthDate,
-        terms_accepted: terms,
-        marketing_consent: false,
+        terms_accepted: terms && privacy,
+        marketing_consent: marketingConsent,
       });
 
       setToast({ message: 'Cadastro realizado com sucesso!', type: 'success' });
@@ -218,6 +214,8 @@ export function LoginPage() {
         gender: 'M',
         birthDate: '',
         terms: false,
+        privacy: false,
+        marketingConsent: false,
       });
     } catch (error: any) {
       const message =
@@ -235,7 +233,6 @@ export function LoginPage() {
 
   return (
     <main className="min-h-screen grid grid-cols-1 lg:grid-cols-2 bg-surface-bg text-text-main font-sans">
-      {/* Seção de boas-vindas (esquerda) – esconde em mobile */}
       <section className="hidden lg:flex flex-col justify-between p-12 bg-linear-to-br from-[#0e7168] to-[#1e9384] text-white relative overflow-hidden">
         <div className="absolute w-100 h-100 rounded-full bg-white/5 -top-40 -right-40" />
         <div className="absolute w-75 h-75 rounded-full bg-white/4 -bottom-40 -left-40" />
@@ -264,9 +261,9 @@ export function LoginPage() {
 
           <div className="mt-10 space-y-5">
             {[
-              { icon: <Icon name='laptopMedical' />, title: 'Informações organizadas', desc: 'Tenha seus dados de saúde sempre acessíveis.' },
-              { icon: <Icon name='stethoscope' />, title: 'Cuidado preventivo', desc: 'Acompanhe tratamentos e medicamentos.' },
-              { icon: <Icon name='heartPulse' />, title: 'Emergência quando importa', desc: 'Acesse informações críticas rapidamente.' },
+              { icon: <Icon name="laptopMedical" />, title: 'Informações organizadas', desc: 'Tenha seus dados de saúde sempre acessíveis.' },
+              { icon: <Icon name="stethoscope" />, title: 'Cuidado preventivo', desc: 'Acompanhe tratamentos e medicamentos.' },
+              { icon: <Icon name="heartPulse" />, title: 'Emergência quando importa', desc: 'Acesse informações críticas rapidamente.' },
             ].map((item, idx) => (
               <div key={idx} className="flex gap-4">
                 <span className="min-w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center font-bold">
@@ -287,7 +284,6 @@ export function LoginPage() {
         </footer>
       </section>
 
-      {/* Seção do formulário (direita) */}
       <section className="flex items-center justify-center p-4 sm:p-8 md:p-12 overflow-y-auto min-h-screen lg:min-h-0 bg-surface-card">
         <div className="w-full max-w-md my-auto py-6">
           <div className="lg:hidden mb-6 flex items-center">
@@ -298,7 +294,6 @@ export function LoginPage() {
             />
           </div>
 
-          {/* LOGIN */}
           <div className={activeTab === 'login' ? 'block animate-fadeIn' : 'hidden'}>
             <div className="mb-8">
               <h2 className="text-2xl sm:text-3xl font-bold text-text-main">Bem-vindo de volta!</h2>
@@ -308,10 +303,10 @@ export function LoginPage() {
             <form onSubmit={handleLoginSubmit} className="space-y-4 sm:space-y-5">
               <div>
                 <Input 
-                  label='E-mail'
-                  type='email'
-                  id='loginEmail'
-                  placeholder='seuemail@exemplo.com'
+                  label="E-mail"
+                  type="email"
+                  id="loginEmail"
+                  placeholder="seuemail@exemplo.com"
                   value={loginForm.email}
                   onChange={(e) => setLoginForm((prev) => ({ ...prev, email: e.target.value }))}
                   required
@@ -338,16 +333,16 @@ export function LoginPage() {
                   <button
                     type="button"
                     aria-label="Mostrar ou ocultar senha"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-main p-2"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-main p-2 cursor-pointer"
                     onClick={() => setShowLoginPassword((prev) => !prev)}
                   >
-                    {(showLoginPassword) ? <Icon name='eye' /> : <Icon name='eyeSlash'/>}
+                    {showLoginPassword ? <Icon name="eye" /> : <Icon name="eyeSlash" />}
                   </button>
                 </div>
               </div>
               
-              <Button type='submit'>
-                Entrar
+              <Button type="submit" disabled={authLoading}>
+                {authLoading ? 'Entrando...' : 'Entrar'}
               </Button>
             </form>
 
@@ -358,7 +353,7 @@ export function LoginPage() {
             </div>
 
             <button className="w-full h-12 rounded-xl border border-border-subtle bg-white hover:bg-surface-bg transition flex items-center justify-center gap-2 font-semibold text-text-main cursor-pointer">
-              <span className="text-base font-bold text-[#4285f4]"><Icon name='google' /></span>
+              <span className="text-base font-bold text-[#4285f4]"><Icon name="google" /></span>
               Continuar com Google
             </button>
 
@@ -370,7 +365,6 @@ export function LoginPage() {
             </p>
           </div>
 
-          {/* REGISTRO */}
           <div className={activeTab === 'register' ? 'block animate-fadeIn' : 'hidden'}>
             <div className="mb-6">
               <div className="flex items-center justify-between mb-2">
@@ -409,25 +403,25 @@ export function LoginPage() {
               <form onSubmit={handleRegisterStep1Next} className="space-y-4 sm:space-y-5 animate-fadeIn">
                 <div>
                   <Input 
-                  label='Nome Completo'
-                  type='text'
-                  id='registerName'
-                  placeholder='Digite seu nome completo'
-                  value={registerForm.name}
-                  onChange={(e) => setRegisterForm((prev) => ({ ...prev, name: e.target.value }))}
-                  required
+                    label="Nome Completo"
+                    type="text"
+                    id="registerName"
+                    placeholder="Digite seu nome completo"
+                    value={registerForm.name}
+                    onChange={(e) => setRegisterForm((prev) => ({ ...prev, name: e.target.value }))}
+                    required
                   />
                 </div>
 
                 <div>
                   <Input 
-                  type='email'
-                  id='registerEmail'
-                  label='E-mail'
-                  placeholder='seuemail@exemplo.com'
-                  value={registerForm.email}
-                  onChange={(e) => setRegisterForm((prev) => ({ ...prev, email: e.target.value }))}
-                  required
+                    type="email"
+                    id="registerEmail"
+                    label="E-mail"
+                    placeholder="seuemail@exemplo.com"
+                    value={registerForm.email}
+                    onChange={(e) => setRegisterForm((prev) => ({ ...prev, email: e.target.value }))}
+                    required
                   />
                 </div>
 
@@ -440,7 +434,7 @@ export function LoginPage() {
                       type={showRegisterPassword ? 'text' : 'password'}
                       id="registerPassword"
                       className="w-full h-12 px-4 pr-12 rounded-xl border border-border-subtle bg-surface-bg text-text-main placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-vitaly-primary focus:border-transparent transition"
-                      placeholder="Mínimo de 14 caracteres"
+                      placeholder="Mínimo de 12 caracteres"
                       value={registerForm.password}
                       onChange={(e) => setRegisterForm((prev) => ({ ...prev, password: e.target.value }))}
                       required
@@ -448,10 +442,10 @@ export function LoginPage() {
                     <button
                       type="button"
                       aria-label="Mostrar ou ocultar senha"
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-main p-2"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-main p-2 cursor-pointer"
                       onClick={() => setShowRegisterPassword((prev) => !prev)}
                     >
-                      {showRegisterPassword ? <Icon name='eye'/> : <Icon name='eyeSlash'/>}
+                      {showRegisterPassword ? <Icon name="eye"/> : <Icon name="eyeSlash"/>}
                     </button>
                   </div>
                   <div className="mt-2">
@@ -485,30 +479,29 @@ export function LoginPage() {
                     <button
                       type="button"
                       aria-label="Mostrar ou ocultar senha"
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-main p-2"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-main p-2 cursor-pointer"
                       onClick={() => setShowConfirmPassword((prev) => !prev)}
                     >
-                      {showConfirmPassword ? <Icon name='eye' /> : <Icon name='eyeSlash' />}
+                      {showConfirmPassword ? <Icon name="eye" /> : <Icon name="eyeSlash" />}
                     </button>
                   </div>
                 </div>
 
-                <Button type='submit'>Continuar<Icon name='arrowRight' /></Button>
+                <Button type="submit">Continuar <Icon name="arrowRight" /></Button>
               </form>
             )}
 
             {registerStep === 2 && (
               <form onSubmit={handleRegisterSubmit} className="space-y-4 sm:space-y-5 animate-fadeIn">
-
                 <Input
-                label='CPF'
-                type='text'
-                id='cpf'
-                placeholder='000.000.000-00'
-                value={registerForm.cpf}
-                onChange={handleCpfChange}
-                maxLength={14}
-                required
+                  label="CPF"
+                  type="text"
+                  id="cpf"
+                  placeholder="000.000.000-00"
+                  value={registerForm.cpf}
+                  onChange={handleCpfChange}
+                  maxLength={14}
+                  required
                 />
 
                 <div>
@@ -553,6 +546,7 @@ export function LoginPage() {
                   />
                 </div>
 
+                {/* 1. Checkbox - Termos de Uso */}
                 <div className="flex items-start gap-2 pt-2">
                   <input
                     type="checkbox"
@@ -563,14 +557,65 @@ export function LoginPage() {
                     required
                   />
                   <label htmlFor="terms" className="text-xs text-text-muted leading-relaxed cursor-pointer select-none">
-                    Li e concordo com os{' '}
-                    <a href="#" className="text-vitaly-primary font-semibold hover:underline">Termos de Uso</a> e com a{' '}
-                    <a href="#" className="text-vitaly-primary font-semibold hover:underline">Política de Privacidade</a> do VITALY.
+                    Li e aceito os{' '}
+                    <Link 
+                      to={ROUTE_PATHS.TERMS} 
+                      target="_blank" 
+                      rel="noopener noreferrer" 
+                      className="text-vitaly-primary font-semibold hover:underline"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      Termos de Uso
+                    </Link>{' '}
+                    do VITALY.
                   </label>
                 </div>
 
-                <Button className='text-lg' type='submit'>
-                  Finalizar Cadastro
+                {/* 2. Checkbox - Política de Privacidade */}
+                <div className="flex items-start gap-2">
+                  <input
+                    type="checkbox"
+                    id="privacy"
+                    checked={registerForm.privacy}
+                    onChange={(e) => setRegisterForm((prev) => ({ ...prev, privacy: e.target.checked }))}
+                    className="w-4 h-4 mt-0.5 rounded accent-vitaly-primary cursor-pointer"
+                    required
+                  />
+                  <label htmlFor="privacy" className="text-xs text-text-muted leading-relaxed cursor-pointer select-none">
+                    Li e aceito a{' '}
+                    <Link 
+                      to={ROUTE_PATHS.PRIVACY} 
+                      target="_blank" 
+                      rel="noopener noreferrer" 
+                      className="text-vitaly-primary font-semibold hover:underline"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      Política de Privacidade
+                    </Link>{' '}
+                    do VITALY.
+                  </label>
+                </div>
+
+                {/* 3. Checkbox - Consentimento de Marketing (Opcional) */}
+                <div className="flex items-start gap-2">
+                  <input
+                    type="checkbox"
+                    id="marketingConsent"
+                    checked={registerForm.marketingConsent}
+                    onChange={(e) => setRegisterForm((prev) => ({ ...prev, marketingConsent: e.target.checked }))}
+                    className="w-4 h-4 mt-0.5 rounded accent-vitaly-primary cursor-pointer"
+                  />
+                  <label htmlFor="marketingConsent" className="text-xs text-text-muted leading-relaxed cursor-pointer select-none">
+                    Aceito receber novidades, lembretes de saúde e comunicações operacionais por e-mail (opcional).
+                  </label>
+                </div>
+
+                <Button 
+                  className="text-lg disabled:opacity-50 disabled:cursor-not-allowed" 
+                  type="submit" 
+                  disabled={!registerForm.terms || !registerForm.privacy || authLoading}
+                >
+                  {authLoading ? 'Cadastrando...' : 'Finalizar Cadastro'}
                 </Button>
               </form>
             )}
@@ -585,7 +630,6 @@ export function LoginPage() {
         </div>
       </section>
 
-      {/* Toast */}
       {toast && (
         <div
           className={`fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-md px-5 py-4 rounded-xl text-white shadow-2xl transition-all duration-300 z-50 ${
