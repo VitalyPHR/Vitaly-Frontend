@@ -4,9 +4,10 @@ import { type ComponentProps } from 'react';
 interface ButtonProps extends ComponentProps<'button'> {
   variant?: 'primary' | 'outline';
   isLoading?: boolean;
+  loadingText?: string;
 }
 
-export function Button({ variant = 'primary', isLoading, children, className = '', disabled, ...props }: ButtonProps) {
+export function Button({ variant = 'primary', isLoading, loadingText = 'Enviando...', children, className = '', disabled, ...props }: ButtonProps) {
   const baseStyles = 'w-full h-12 rounded-xl font-bold transition flex items-center justify-center gap-2 cursor-pointer text-sm disabled:opacity-50';
   const variants = {
     primary: 'bg-vitaly-primary text-white hover:bg-vitaly-dark shadow-md hover:shadow-vitaly-primary/20 active:scale-[0.99]',
@@ -15,7 +16,7 @@ export function Button({ variant = 'primary', isLoading, children, className = '
 
   return (
     <button className={`${baseStyles} ${variants[variant]} ${className}`} disabled={disabled || isLoading} {...props}>
-      {isLoading ? 'Enviando...' : children}
+      {isLoading ? loadingText : children}
     </button>
   );
 }

@@ -18,7 +18,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
     data: user,
     refetch: refetchProfile,
     isFetching,
-    error,
   } = useQuery({
     queryKey: ['profile'],
     queryFn: async () => {
@@ -51,15 +50,27 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // 3. Funções de autenticação
   // ============================================================
   const login = useCallback(
-    async (email: string, password: string): Promise<User> => {
+    async (email: string, password: string): Promise<User | null> => {
       const response = await authService.login(email, password);
-      // Após login, recarrega o perfil para atualizar o cache
       console.log("DADOS APÓS LOGIN: ", response);
       
       const { data } = await refetchProfile();
       console.log("DADOS DO PERFIL APÓS LOGIN: ", data);
       
-      return data as User;
+      return (data ?? null) as User | null;
+    },
+    [refetchProfile]
+  );
+
+  const loginWithGoogle = useCallback(
+    async (accessToken: string, idToken?: string): Promise<User | null> => {
+      const response = await authService.socialLogin('google', accessToken, idToken);
+      console.log('DADOS APÓS LOGIN SOCIAL: ', response);
+
+      const { data } = await refetchProfile();
+      console.log('DADOS DO PERFIL APÓS LOGIN SOCIAL: ', data);
+
+      return (data ?? null) as User | null;
     },
     [refetchProfile]
   );
@@ -76,12 +87,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
     try {
       await authService.logout();
     } finally {
-      // Limpa o cache do perfil e reseta o estado
       queryClient.setQueryData(['profile'], null);
-      // Opcional: invalidar outras queries que dependem do usuário
       queryClient.invalidateQueries();
     }
   }, [queryClient]);
+
+  const fetchProfile = useCallback(async (): Promise<User | null> => {
+    const { data } = await refetchProfile();
+    return (data ?? null) as User | null;
+  }, [refetchProfile]);
 
   // ============================================================
   // 4. Valor do contexto
@@ -92,9 +106,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
     isLoading,
     isAuthenticated,
     login,
+    loginWithGoogle,
     register,
     logout,
-    fetchProfile: refetchProfile,
+    fetchProfile,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
