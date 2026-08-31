@@ -6,7 +6,6 @@ import { useTheme } from '@/hooks/useTheme';
 import logoVitaly from '@/assets/logo-vitaly.svg';
 import { Icon } from '@/components/Icons';
 import { Input } from '@/components/ui/Input';
-import { PasswordInput } from '@/components/ui/PasswordInput';
 import { Button } from '@/components/ui/Button';
 
 type ToastType = 'success' | 'error';
@@ -52,8 +51,8 @@ function getPasswordStrength(password: string) {
 
 export function LoginPage() {
   const navigate = useNavigate();
-  const { mode, isDark, isElderly } = useTheme();
-  const { login, register, isLoading: authLoading } = useAuth();
+  useTheme();
+  const { login, loginWithGoogle, register, isLoading: authLoading } = useAuth();
 
   const [activeTab, setActiveTab] = useState<'login' | 'register'>('login');
   const [registerStep, setRegisterStep] = useState<1 | 2>(1);
@@ -233,6 +232,60 @@ export function LoginPage() {
     navigate(ROUTE_PATHS.FORGOT_PASSWORD);
   };
 
+  const handleGoogleLogin = async () => {
+    const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+    const googleApi = (window as Window & {
+      google?: {
+        accounts?: {
+          oauth2?: {
+            initTokenClient: (config: {
+              client_id: string;
+              scope: string;
+              callback: (response: { access_token?: string; error?: string }) => void;
+            }) => {
+              requestAccessToken: (options?: { prompt?: string }) => void;
+            };
+          };
+        };
+      };
+    }).google;
+
+    if (!clientId) {
+      setToast({ message: 'Google Client ID não configurado no frontend.', type: 'error' });
+      return;
+    }
+
+    if (!googleApi?.accounts?.oauth2) {
+      setToast({ message: 'Google Identity Services ainda não carregou. Tente novamente.', type: 'error' });
+      return;
+    }
+
+    try {
+      const tokenClient = googleApi.accounts.oauth2.initTokenClient({
+        client_id: clientId,
+        scope: 'openid email profile',
+        callback: async (response) => {
+          if (response.error) {
+            throw new Error(response.error);
+          }
+
+          if (!response.access_token) {
+            throw new Error('Token de acesso do Google não foi retornado.');
+          }
+
+          await loginWithGoogle(response.access_token, undefined);
+          setToast({ message: 'Login com Vitaly realizado com sucesso!', type: 'success' });
+          navigate(ROUTE_PATHS.DASHBOARD);
+        },
+      });
+
+      tokenClient.requestAccessToken({ prompt: 'consent' });
+    } catch (error: any) {
+      const message = error?.message || 'Erro ao autenticar com Google.';
+      setToast({ message, type: 'error' });
+    }
+  };
+
   return (
     <main className="min-h-screen grid grid-cols-1 lg:grid-cols-2 bg-surface-bg text-text-main font-sans">
       {/* Seção de boas-vindas (esquerda) – esconde em mobile */}
@@ -357,9 +410,16 @@ export function LoginPage() {
               <hr className="flex-1 border-border-subtle" />
             </div>
 
-            <button className="w-full h-12 rounded-xl border border-border-subtle bg-white hover:bg-surface-bg transition flex items-center justify-center gap-2 font-semibold text-text-main cursor-pointer">
-              <span className="text-base font-bold text-[#4285f4]"><Icon name='google' /></span>
-              Continuar com Google
+            <button
+              type="button"
+              onClick={handleGoogleLogin}
+              disabled={authLoading}
+              className="w-full h-12 rounded-xl border border-[#dfe7f0] bg-[linear-gradient(135deg,#ffffff_0%,#f4fbfa_100%)] hover:bg-[linear-gradient(135deg,#f4fbfa_0%,#eaf9f7_100%)] transition-all duration-200 flex items-center justify-center gap-3 font-semibold text-text-main cursor-pointer shadow-sm hover:shadow-md disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#edf4ff] text-base font-bold text-[#4285f4]">
+                <Icon name='google' />
+              </span>
+              <span>Continuar com Vitaly</span>
             </button>
 
             <p className="text-center text-sm text-text-muted mt-8">
