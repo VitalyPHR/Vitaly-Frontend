@@ -17,7 +17,7 @@ export const authService = {
     return response.data;
   },
 
-  async socialLogin(provider: 'google' | 'facebook', accessToken: string, idToken?: string): Promise<LoginResponse> {
+  async socialLogin(provider: 'google' | 'facebook' | 'apple', accessToken: string, idToken?: string): Promise<LoginResponse> {
     const payload: Record<string, string> = {
       provider,
       access_token: accessToken,
@@ -27,7 +27,7 @@ export const authService = {
       payload.id_token = idToken;
     }
 
-    const response = await api.post<LoginResponse>('/auth/vitaly/login/', payload);
+    const response = await api.post<LoginResponse>('/auth/social/login/', payload);
     console.log('Vitaly login successful:', response.data);
     return response.data;
   },

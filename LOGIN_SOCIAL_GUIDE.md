@@ -148,12 +148,6 @@ Resultado verificado: build concluído com sucesso e sem erros de compilação.
 
 ## Próximos passos
 
-1. Criar o arquivo `.env` no frontend com `VITE_GOOGLE_CLIENT_ID`
-2. Configurar o `SocialApp` do Google no Django admin
-3. Testar o fluxo real com uma conta Google autenticada
-4. Adicionar rota de logout social, se necessário
-5. Opcionalmente, criar fluxo de callback para providers com redirect mais avançado
-
 ## Arquivos principais alterados
 
 - `src/features/auth/pages/LoginPage.tsx`
