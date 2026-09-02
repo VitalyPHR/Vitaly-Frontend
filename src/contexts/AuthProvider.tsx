@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, type ReactNode } from 'react';
+import { useCallback, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AuthContext, type User, type RegisterData } from './AuthContext';
 import { authService } from '@/services/authService';
@@ -9,16 +9,13 @@ interface AuthProviderProps {
 
 export function AuthProvider({ children }: AuthProviderProps) {
   const queryClient = useQueryClient();
-  const [isLoading, setIsLoading] = useState(true);
-
   // ============================================================
   // 1. Buscar perfil do usuário usando React Query
   // ============================================================
   const {
     data: user,
     refetch: refetchProfile,
-    isFetching,
-    error,
+    isPending,
   } = useQuery({
     queryKey: ['profile'],
     queryFn: async () => {
@@ -27,7 +24,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         console.log("DADOS DO PERFIL: ",data);
         // Ajuste conforme a resposta do backend
         return data as User;
-      } catch (err) {
+      } catch {
         // Se der 401, significa que não está autenticado
         return null;
       }
@@ -37,18 +34,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
     enabled: true, // sempre tenta buscar ao montar
   });
 
-  // ============================================================
-  // 2. Controlar estado de loading
-  // ============================================================
-  useEffect(() => {
-    // Quando a query terminar (sucesso ou erro), paramos o loading
-    if (!isFetching) {
-      setIsLoading(false);
-    }
-  }, [isFetching]);
+  const isLoading = isPending;
 
   // ============================================================
-  // 3. Funções de autenticação
+  // 2. Funções de autenticação
   // ============================================================
   const login = useCallback(
     async (email: string, password: string): Promise<User> => {
@@ -84,9 +73,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, [queryClient]);
 
   // ============================================================
-  // 4. Valor do contexto
+  // 3. Valor do contexto
   // ============================================================
   const isAuthenticated = !!user;
+  const fetchProfile = useCallback(async (): Promise<User | null> => {
+    const { data } = await refetchProfile();
+    return data ?? null;
+  }, [refetchProfile]);
+
   const value = {
     user: user ?? null,
     isLoading,
@@ -94,7 +88,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     login,
     register,
     logout,
-    fetchProfile: refetchProfile,
+    fetchProfile,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -2,12 +2,11 @@ import { type FormEvent, type MouseEvent, useEffect, useMemo, useState } from 'r
 import { useNavigate } from 'react-router-dom';
 import { ROUTE_PATHS } from '@/routes/routePaths';
 import { useAuth } from '@/hooks/useAuth';
-import { useTheme } from '@/hooks/useTheme';
 import logoVitaly from '@/assets/logo-vitaly.svg';
 import { Icon } from '@/components/Icons';
 import { Input } from '@/components/ui/Input';
-import { PasswordInput } from '@/components/ui/PasswordInput';
 import { Button } from '@/components/ui/Button';
+import { InteractiveBackground3D } from '@/components/InteractiveBackground3D';
 
 type ToastType = 'success' | 'error';
 
@@ -34,6 +33,21 @@ function isValidEmail(email: string) {
   return emailRegex.test(email);
 }
 
+function getErrorMessage(error: unknown, fallback: string) {
+  if (error instanceof Error) return error.message;
+  if (typeof error === 'object' && error !== null && 'response' in error) {
+    const response = error.response;
+    if (typeof response === 'object' && response !== null && 'data' in response) {
+      const data = response.data;
+      if (typeof data === 'object' && data !== null) {
+        if ('detail' in data && typeof data.detail === 'string') return data.detail;
+        if ('message' in data && typeof data.message === 'string') return data.message;
+      }
+    }
+  }
+  return fallback;
+}
+
 function getPasswordStrength(password: string) {
   let score = 0;
   if (password.length >= 8) score += 1;
@@ -52,7 +66,6 @@ function getPasswordStrength(password: string) {
 
 export function LoginPage() {
   const navigate = useNavigate();
-  const { mode, isDark, isElderly } = useTheme();
   const { login, register, isLoading: authLoading } = useAuth();
 
   const [activeTab, setActiveTab] = useState<'login' | 'register'>('login');
@@ -130,9 +143,8 @@ export function LoginPage() {
       await login(email, password);
       setToast({ message: 'Login realizado com sucesso!', type: 'success' });
       navigate(ROUTE_PATHS.DASHBOARD);
-    } catch (error: any) {
-      const message = error?.response?.data?.detail || error?.message || 'Erro ao fazer login.';
-      setToast({ message, type: 'error' });
+    } catch (error: unknown) {
+      setToast({ message: getErrorMessage(error, 'Erro ao fazer login.'), type: 'error' });
     }
   };
 
@@ -219,12 +231,8 @@ export function LoginPage() {
         birthDate: '',
         terms: false,
       });
-    } catch (error: any) {
-      const message =
-        error?.response?.data?.detail ||
-        error?.response?.data?.message ||
-        'Erro ao cadastrar.';
-      setToast({ message, type: 'error' });
+    } catch (error: unknown) {
+      setToast({ message: getErrorMessage(error, 'Erro ao cadastrar.'), type: 'error' });
     }
   };
 
@@ -234,9 +242,10 @@ export function LoginPage() {
   };
 
   return (
-    <main className="min-h-screen grid grid-cols-1 lg:grid-cols-2 bg-surface-bg text-text-main font-sans">
+    <main className="relative min-h-screen grid grid-cols-1 lg:grid-cols-2 bg-surface-bg text-text-main font-sans">
+      <InteractiveBackground3D />
       {/* Seção de boas-vindas (esquerda) – esconde em mobile */}
-      <section className="hidden lg:flex flex-col justify-between p-12 bg-linear-to-br from-[#0e7168] to-[#1e9384] text-white relative overflow-hidden">
+      <section className="relative z-10 hidden lg:flex flex-col justify-between p-12 bg-linear-to-br from-[#0e7168] to-[#1e9384] text-white overflow-hidden">
         <div className="absolute w-100 h-100 rounded-full bg-white/5 -top-40 -right-40" />
         <div className="absolute w-75 h-75 rounded-full bg-white/4 -bottom-40 -left-40" />
 
@@ -288,7 +297,7 @@ export function LoginPage() {
       </section>
 
       {/* Seção do formulário (direita) */}
-      <section className="flex items-center justify-center p-4 sm:p-8 md:p-12 overflow-y-auto min-h-screen lg:min-h-0 bg-surface-card">
+      <section className="relative z-10 flex items-center justify-center p-4 sm:p-8 md:p-12 overflow-y-auto min-h-screen lg:min-h-0 bg-surface-card">
         <div className="w-full max-w-md my-auto py-6">
           <div className="lg:hidden mb-6 flex items-center">
             <img 
@@ -346,7 +355,7 @@ export function LoginPage() {
                 </div>
               </div>
               
-              <Button type='submit'>
+              <Button type='submit' isLoading={authLoading}>
                 Entrar
               </Button>
             </form>

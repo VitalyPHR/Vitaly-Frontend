@@ -11,9 +11,9 @@ export interface AuthContextData {
   isLoading: boolean; // true enquanto verifica autenticação inicial
   isAuthenticated: boolean;
   login: (email: string, password: string) => Promise<User>;
-  register: (data: RegisterData) => Promise<any>;
+  register: (data: RegisterData) => Promise<unknown>;
   logout: () => Promise<void>;
-  fetchProfile: () => Promise<User>;
+  fetchProfile: () => Promise<User | null>;
 }
 
 export interface RegisterData {

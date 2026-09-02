@@ -15,6 +15,10 @@ function isValidEmail(email: string) {
   return emailRegex.test(email);
 }
 
+function getErrorMessage(error: unknown) {
+  return error instanceof Error ? error.message : 'Erro ao enviar e-mail de recuperação.';
+}
+
 export function ForgotPasswordPage() {
   const navigate = useNavigate();
   useTheme();
@@ -54,9 +58,8 @@ export function ForgotPasswordPage() {
         message: 'Instruções enviadas para o seu e-mail!',
         type: 'success',
       });
-    } catch (error: any) {
-      const message = error?.response?.data?.detail || 'Erro ao enviar e-mail de recuperação.';
-      setToast({ message, type: 'error' });
+    } catch (error: unknown) {
+      setToast({ message: getErrorMessage(error), type: 'error' });
     } finally {
       setIsLoading(false);
     }
@@ -156,7 +159,7 @@ export function ForgotPasswordPage() {
                   />
                 </div>
 
-                <Button type="submit" isLoading={isLoading} loadingText="Enviando...">
+                <Button type="submit" isLoading={isLoading}>
                   Enviar instruções
                 </Button>
               </form>
