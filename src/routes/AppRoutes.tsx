@@ -1,17 +1,23 @@
-import { createBrowserRouter, RouterProvider } from 'react-router-dom';
+import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom';
 import { ROUTE_PATHS } from './routePaths';
 import { TestPage } from '../features/tests/pages/TestPage';
 import { ThemeTest } from '../features/tests/pages/ThemeTest';
 import { TestAuthPage } from '../features/tests/pages/TestAuhtPage';
 import { LoginPage } from '../features/auth/pages/LoginPage';
 import { ForgotPasswordPage } from '../features/auth/pages/ForgotPasswordPage';
+import { HomePage } from '../features/auth/pages/HomePage';
 
 // Importe as páginas que você já tem (exemplo com placeholders)
 const RegisterPage = () => <div>Register Page</div>;
-const DashboardPage = () => <div>Dashboard Page</div>;
 const NotFoundPage = () => <div>404 - Página não encontrada</div>;
 
 const router = createBrowserRouter([
+  // Redirecionamento da raiz ('/') para a Dashboard ou Login
+  {
+    path: '/',
+    element: <Navigate to={ROUTE_PATHS.DASHBOARD} replace />,
+  },
+
   // Rotas Públicas (sem autenticação)
   {
     path: ROUTE_PATHS.LOGIN,
@@ -41,7 +47,7 @@ const router = createBrowserRouter([
   // Rotas Privadas (com autenticação)
   {
     path: ROUTE_PATHS.DASHBOARD,
-    element: <DashboardPage />,
+    element: <HomePage />,
   },
   {
     path: ROUTE_PATHS.PROFILE,

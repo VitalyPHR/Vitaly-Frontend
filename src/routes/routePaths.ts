@@ -5,7 +5,7 @@ export const ROUTE_PATHS = {
   FORGOT_PASSWORD: '/forgot-password',
 
   // Privadas
-  DASHBOARD: '/',
+  DASHBOARD: '/dashboard',
   PROFILE: '/profile',
   SETTINGS: '/settings',
 
