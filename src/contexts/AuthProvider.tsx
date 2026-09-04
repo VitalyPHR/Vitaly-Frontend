@@ -82,11 +82,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   }, [queryClient]);
 
-  const fetchProfile = useCallback(async (): Promise<User | null> => {
-    const { data } = await refetchProfile();
-    return (data ?? null) as User | null;
-  }, [refetchProfile]);
-
   // ============================================================
   // 3. Valor do contexto
   // ============================================================
