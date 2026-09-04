@@ -10,8 +10,9 @@ export interface AuthContextData {
   user: User | null;
   isLoading: boolean; // true enquanto verifica autenticação inicial
   isAuthenticated: boolean;
-  login: (email: string, password: string) => Promise<User>;
-  register: (data: RegisterData) => Promise<unknown>;
+  login: (email: string, password: string) => Promise<User | null>;
+  loginWithGoogle: (accessToken: string, idToken?: string) => Promise<User | null>;
+  register: (data: RegisterData) => Promise<any>;
   logout: () => Promise<void>;
   fetchProfile: () => Promise<User | null>;
 }
