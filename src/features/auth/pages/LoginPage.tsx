@@ -195,8 +195,7 @@ function getPasswordStrength(password: string) {
 export function LoginPage() {
   const navigate = useNavigate();
   useTheme();
-  const { login, loginWithGoogle, register, isLoading: authLoading } = useAuth();
-  const { mode, isDark, isElderly } = useTheme();
+
   const { login, register, loginWithGoogle, isLoading: authLoading } = useAuth();
 
   const [activeTab, setActiveTab] = useState<'login' | 'register'>('login');
@@ -280,20 +279,6 @@ export function LoginPage() {
     }
   };
 
-  const handleGoogleLogin = async () => {
-    try {
-      if (loginWithGoogle) {
-        await loginWithGoogle();
-        setToast({ message: 'Login com Google realizado com sucesso!', type: 'success' });
-        navigate(ROUTE_PATHS.DASHBOARD);
-      } else {
-        setToast({ message: 'Login via Google indisponível no momento.', type: 'error' });
-      }
-    } catch (error: any) {
-      const message = error?.response?.data?.detail || error?.message || 'Erro ao fazer login com Google.';
-      setToast({ message, type: 'error' });
-    }
-  };
 
   const handleRegisterStep1Next = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -576,7 +561,7 @@ export function LoginPage() {
                   </div>
                 </div>
 
-                <Button type='submit' className="w-full h-12 bg-white text-[#0e7168] hover:bg-white/90 font-bold transition rounded-xl cursor-pointer">
+                <Button type='submit' className="w-full h-12 bg-blue text-[#0e7168] hover:bg-black/90 font-bold transition rounded-xl cursor-pointer">
                   Entrar
                 </Button>
               </form>
@@ -728,7 +713,7 @@ export function LoginPage() {
                     </div>
                   </div>
 
-                  <Button type='submit' className="w-full h-12 bg-white text-[#0e7168] hover:bg-white/90 font-bold transition rounded-xl flex items-center justify-center gap-2 cursor-pointer">
+                  <Button type='submit' className="w-full h-12 bg-blue text-[#0e7168] hover:bg-black/90 font-bold transition rounded-xl flex items-center justify-center gap-2 cursor-pointer">
                     Continuar <Icon name='arrowRight' />
                   </Button>
                 </form>
