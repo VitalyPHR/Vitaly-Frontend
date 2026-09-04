@@ -194,6 +194,8 @@ function getPasswordStrength(password: string) {
 // --- COMPONENTE PRINCIPAL ---
 export function LoginPage() {
   const navigate = useNavigate();
+  useTheme();
+  const { login, loginWithGoogle, register, isLoading: authLoading } = useAuth();
   const { mode, isDark, isElderly } = useTheme();
   const { login, register, loginWithGoogle, isLoading: authLoading } = useAuth();
 
@@ -388,6 +390,60 @@ export function LoginPage() {
   const handleForgotPassword = (event: MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
     navigate(ROUTE_PATHS.FORGOT_PASSWORD);
+  };
+
+  const handleGoogleLogin = async () => {
+    const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+    const googleApi = (window as Window & {
+      google?: {
+        accounts?: {
+          oauth2?: {
+            initTokenClient: (config: {
+              client_id: string;
+              scope: string;
+              callback: (response: { access_token?: string; error?: string }) => void;
+            }) => {
+              requestAccessToken: (options?: { prompt?: string }) => void;
+            };
+          };
+        };
+      };
+    }).google;
+
+    if (!clientId) {
+      setToast({ message: 'Google Client ID não configurado no frontend.', type: 'error' });
+      return;
+    }
+
+    if (!googleApi?.accounts?.oauth2) {
+      setToast({ message: 'Google Identity Services ainda não carregou. Tente novamente.', type: 'error' });
+      return;
+    }
+
+    try {
+      const tokenClient = googleApi.accounts.oauth2.initTokenClient({
+        client_id: clientId,
+        scope: 'openid email profile',
+        callback: async (response) => {
+          if (response.error) {
+            throw new Error(response.error);
+          }
+
+          if (!response.access_token) {
+            throw new Error('Token de acesso do Google não foi retornado.');
+          }
+
+          await loginWithGoogle(response.access_token, undefined);
+          setToast({ message: 'Login com Vitaly realizado com sucesso!', type: 'success' });
+          navigate(ROUTE_PATHS.DASHBOARD);
+        },
+      });
+
+      tokenClient.requestAccessToken({ prompt: 'consent' });
+    } catch (error: any) {
+      const message = error?.message || 'Erro ao autenticar com Google.';
+      setToast({ message, type: 'error' });
+    }
   };
 
   return (

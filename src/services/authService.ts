@@ -13,8 +13,22 @@ export interface LoginResponse {
 export const authService = {
   async login(email: string, password: string): Promise<LoginResponse> {
     const response = await api.post<LoginResponse>('/auth/login/', { email, password });
-    // Retornamos apenas os dados do usuário.
     console.log('Login successful:', response.data);
+    return response.data;
+  },
+
+  async socialLogin(provider: 'google' | 'facebook' | 'apple', accessToken: string, idToken?: string): Promise<LoginResponse> {
+    const payload: Record<string, string> = {
+      provider,
+      access_token: accessToken,
+    };
+
+    if (idToken) {
+      payload.id_token = idToken;
+    }
+
+    const response = await api.post<LoginResponse>('/auth/social/login/', payload);
+    console.log('Vitaly login successful:', response.data);
     return response.data;
   },
 
