@@ -1,5 +1,6 @@
 export const ROUTE_PATHS = {
   // Públicas
+  HOMEPAGE: '/homepage',
   LOGIN: '/login',
   REGISTER: '/register',
   FORGOT_PASSWORD: '/forgot-password',
