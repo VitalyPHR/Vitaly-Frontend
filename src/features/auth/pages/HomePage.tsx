@@ -13,32 +13,31 @@ export function HomePage() {
   const [userName] = useState('Dra. Ana');
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-[#f8fafc] via-[#f1f7f5] to-[#e6f4f1] text-emerald-950 font-sans overflow-x-hidden">
+    <main className="min-h-screen bg-[#f6f9f8] text-slate-900 font-sans antialiased pb-16">
       
-      <div className="max-w-7xl mx-auto px-4 sm:px-8 py-6 space-y-10">
-        
-        {/* HEADER TEMA CLARO */}
-        <header className="flex items-center justify-between p-4 px-6 rounded-full bg-white/80 backdrop-blur-md border border-emerald-900/10 shadow-sm">
+        <header className="w-full bg-[#0e5951] text-white px-4 sm:px-8 py-2.5 shadow-xs flex items-center justify-between sticky top-0 z-40">
           <div className="flex items-center gap-3">
             <img 
               src={logoVitaly} 
               alt="Vitaly" 
-              className="h-25 w-auto object-contain" 
+              className="h-25 w-auto object-contain brightness-0 invert" 
             />
             <span className="hidden md:inline-block text-xs font-medium text-emerald-800/60 border-l border-emerald-900/10 pl-3">
               Prontuário Digital
             </span>
           </div>
 
-          <nav className="hidden lg:flex items-center gap-8 text-sm font-medium">
-            <a href="#dashboard" className="text-[#0e7168] font-bold border-b-2 border-[#0e7168] pb-0.5">Dashboard</a>
-            <a href="#prontuarios" className="text-emerald-800/80 hover:text-[#0e7168] transition">Prontuários</a>
-            <a href="#ia-assist" className="text-emerald-800/80 hover:text-[#0e7168] transition flex items-center gap-1.5">
-              <span>IA Diagnóstico</span>
-              <span className="text-[10px] bg-emerald-100 text-[#0e7168] px-2 py-0.5 rounded-full border border-emerald-200 font-semibold">PRO</span>
-            </a>
-            <a href="#timeline" className="text-emerald-800/80 hover:text-[#0e7168] transition">Linha do Tempo</a>
-          </nav>
+         <nav className="hidden xl:flex items-center gap-6 text-xs font-medium">
+          <a href="#dashboard" className="text-white font-bold border-b-2 border-emerald-300 pb-0.5">Homepage</a>
+          <a href="#prontuarios" className="text-emerald-100/80 hover:text-white transition">Prontuários</a>
+          <a href="#ia-diagnostico" className="text-emerald-100/80 hover:text-white transition flex items-center gap-1">
+            <span>IA Diagnóstico</span>
+            <span className="text-[9px] bg-emerald-800 text-emerald-200 px-1.5 py-0.2 rounded font-bold border border-emerald-600">PRO</span>
+          </a>
+          <a href="#prescricoes" className="text-emerald-100/80 hover:text-white transition">Prescrições</a>
+          <a href="#sinais-vitais" className="text-emerald-100/80 hover:text-white transition">Sinais Vitais</a>
+          <a href="#timeline" className="text-emerald-100/80 hover:text-white transition">Linha do Tempo</a>
+        </nav>
 
           <div className="flex items-center gap-3">
             <button 
@@ -57,6 +56,11 @@ export function HomePage() {
             </button>
           </div>
         </header>
+        
+      <div className="max-w-7xl mx-auto px-4 sm:px-8 py-6 space-y-10">
+        
+        {/* HEADER TEMA CLARO */}
+       
 
         {/* HERO SECTION - TEMA CLARO */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pt-2 pb-4">
