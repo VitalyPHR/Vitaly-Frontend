@@ -196,7 +196,7 @@ export function LoginPage() {
   const navigate = useNavigate();
   useTheme();
 
-  const { login, register, loginWithGoogle, isLoading: authLoading } = useAuth();
+  const { login, register, loginWithGoogle } = useAuth();
 
   const [activeTab, setActiveTab] = useState<'login' | 'register'>('login');
   const [registerStep, setRegisterStep] = useState<1 | 2>(1);

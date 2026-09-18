@@ -23,7 +23,7 @@ export function HomePage() {
             <img 
               src={logoVitaly} 
               alt="Vitaly" 
-              className="h-35 w-auto object-contain" 
+              className="h-25 w-auto object-contain" 
             />
             <span className="hidden md:inline-block text-xs font-medium text-emerald-800/60 border-l border-emerald-900/10 pl-3">
               Prontuário Digital
