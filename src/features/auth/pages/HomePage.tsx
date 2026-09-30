@@ -1,94 +1,182 @@
-import { useState } from 'react';
+import { useState, useMemo, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
+import { Canvas, useFrame } from '@react-three/fiber';
+import { Float } from '@react-three/drei';
+import * as THREE from 'three';
+
 import { ROUTE_PATHS } from '@/routes/routePaths';
 import logoVitaly from '@/assets/logo-vitaly.svg';
 import { Icon } from '@/components/Icons';
+import { Footer } from '@/components/Footer';
+import Header from '@/components/Header';
 
-// Importação do vídeo local
-import videoMedication from '@/assets/idosa.mp4';
+// --- COMPONENTES 3D DO BACKGROUND ---
+
+type CapsuleProps = {
+  position: [number, number, number];
+  rotation: [number, number, number];
+  scale: number;
+  speed: number;
+  color: string;
+};
+
+function CapsuleMesh({ position, rotation, scale, speed, color }: CapsuleProps) {
+  return (
+    <Float speed={speed} rotationIntensity={1.2} floatIntensity={1.5}>
+      <mesh position={position} rotation={rotation} scale={scale}>
+        <capsuleGeometry args={[0.4, 0.8, 16, 16]} />
+        <meshStandardMaterial
+          color={color}
+          transparent
+          opacity={0.45}
+          roughness={0.2}
+          metalness={0.1}
+        />
+      </mesh>
+    </Float>
+  );
+}
+
+type OrganicBlobProps = {
+  position: [number, number, number];
+  scale: number;
+  speed: number;
+  color: string;
+};
+
+function OrganicBlob({ position, scale, speed, color }: OrganicBlobProps) {
+  const meshRef = useRef<THREE.Mesh>(null);
+  const geometry = useMemo(() => {
+    const geom = new THREE.IcosahedronGeometry(1, 2);
+    const positions = geom.attributes.position;
+
+    for (let index = 0; index < positions.count; index += 1) {
+      const x = positions.getX(index);
+      const y = positions.getY(index);
+      const z = positions.getZ(index);
+      const noise = Math.sin(x * 2) * Math.cos(y * 2) * 0.15;
+      positions.setXYZ(index, x + noise, y + noise, z + noise);
+    }
+
+    geom.computeVertexNormals();
+    return geom;
+  }, []);
+
+  useFrame((state) => {
+    if (!meshRef.current) return;
+    const elapsed = state.clock.getElapsedTime();
+    meshRef.current.rotation.x = elapsed * 0.2 * speed;
+    meshRef.current.rotation.y = elapsed * 0.15 * speed;
+  });
+
+  return (
+    <Float speed={speed * 0.8} rotationIntensity={0.5} floatIntensity={1}>
+      <mesh ref={meshRef} geometry={geometry} position={position} scale={scale}>
+        <meshStandardMaterial color={color} transparent opacity={0.3} roughness={0.4} />
+      </mesh>
+    </Float>
+  );
+}
+
+function HealthEnvironment() {
+  const groupRef = useRef<THREE.Group>(null);
+  const capsules = useMemo<CapsuleProps[]>(
+    () => [
+      { position: [-3.5, 1.8, -1], rotation: [0.5, 0.8, 0.4], scale: 0.9, speed: 1.1, color: '#48cae4' },
+      { position: [-2.8, -2.0, -0.5], rotation: [1.2, -0.5, 0.2], scale: 0.8, speed: 1.3, color: '#0e7168' },
+      { position: [-1.8, 0.2, -1.8], rotation: [-0.8, 0.4, 0.6], scale: 0.6, speed: 0.9, color: '#1e9384' },
+      { position: [0, -1.8, -2.2], rotation: [0.2, 1.1, -0.5], scale: 0.7, speed: 1, color: '#48cae4' },
+      { position: [-0.5, 2.2, -2], rotation: [1, -0.2, 0.8], scale: 0.65, speed: 1.2, color: '#0e7168' },
+      { position: [3.2, -1.2, -1.5], rotation: [-0.4, 0.2, 1.1], scale: 1.1, speed: 0.9, color: '#1e9384' },
+      { position: [2.5, 1.5, -1], rotation: [0.8, -0.6, -0.3], scale: 0.85, speed: 1.4, color: '#48cae4' },
+      { position: [3.8, 0.3, -2.5], rotation: [-1.1, 0.5, 0.2], scale: 0.75, speed: 0.8, color: '#0e7168' },
+    ],
+    []
+  );
+  const blobs = useMemo<OrganicBlobProps[]>(
+    () => [
+      { position: [2.8, 2.2, -3], scale: 1.5, speed: 0.7, color: '#1e9384' },
+      { position: [-3, -0.5, -2.8], scale: 1.2, speed: 0.8, color: '#48cae4' },
+    ],
+    []
+  );
+
+  useFrame((state) => {
+    if (!groupRef.current) return;
+    groupRef.current.rotation.x = THREE.MathUtils.lerp(groupRef.current.rotation.x, state.pointer.y * 0.06, 0.03);
+    groupRef.current.rotation.y = THREE.MathUtils.lerp(groupRef.current.rotation.y, state.pointer.x * 0.06, 0.03);
+  });
+
+  return (
+    <group ref={groupRef}>
+      {capsules.map((capsule, index) => <CapsuleMesh key={`capsule-${index}`} {...capsule} />)}
+      {blobs.map((blob, index) => <OrganicBlob key={`blob-${index}`} {...blob} />)}
+    </group>
+  );
+}
+
+export function InteractiveBackground3D() {
+  return (
+    <div className="pointer-events-none fixed inset-0 z-0 opacity-80" aria-hidden="true">
+      <Canvas
+        camera={{ position: [0, 0, 5], fov: 50 }}
+        dpr={[1, 1.5]}
+        gl={{ powerPreference: 'high-performance', antialias: false }}
+      >
+        <ambientLight intensity={1.2} />
+        <directionalLight position={[5, 5, 5]} intensity={1.5} />
+        <HealthEnvironment />
+      </Canvas>
+    </div>
+  );
+}
+
+// --- HOMEPAGE PRINCIPAL ---
 
 export function HomePage() {
   const navigate = useNavigate();
   const [userName] = useState('Dra. Ana');
 
   return (
-    <main className="min-h-screen bg-[#f6f9f8] text-slate-900 font-sans antialiased pb-16">
+    <main className="min-h-screen relative bg-gradient-to-br from-[#1e9384] via-[#] to-[#1e9384] text-white font-sans overflow-hidden flex flex-col justify-between">
       
-        <header className="w-full bg-[#0e5951] text-white px-4 sm:px-8 py-2.5 shadow-xs flex items-center justify-between sticky top-0 z-40">
-          <div className="flex items-center gap-3">
-            <img 
-              src={logoVitaly} 
-              alt="Vitaly" 
-              className="h-25 w-auto object-contain brightness-0 invert" 
-            />
-            <span className="hidden md:inline-block text-xs font-medium text-emerald-800/60 border-l border-emerald-900/10 pl-3">
-              Prontuário Digital
-            </span>
-          </div>
+      {/* BACKGROUND 3D INTERATIVO */}
+      <InteractiveBackground3D />
 
-         <nav className="hidden xl:flex items-center gap-6 text-xs font-medium">
-          <a href="#dashboard" className="text-white font-bold border-b-2 border-emerald-300 pb-0.5">Homepage</a>
-          <a href="#prontuarios" className="text-emerald-100/80 hover:text-white transition">Prontuários</a>
-          <a href="#ia-diagnostico" className="text-emerald-100/80 hover:text-white transition flex items-center gap-1">
-            <span>IA Diagnóstico</span>
-            <span className="text-[9px] bg-emerald-800 text-emerald-200 px-1.5 py-0.2 rounded font-bold border border-emerald-600">PRO</span>
-          </a>
-          <a href="#prescricoes" className="text-emerald-100/80 hover:text-white transition">Prescrições</a>
-          <a href="#sinais-vitais" className="text-emerald-100/80 hover:text-white transition">Sinais Vitais</a>
-          <a href="#timeline" className="text-emerald-100/80 hover:text-white transition">Linha do Tempo</a>
-        </nav>
+      {/* OVERLAY DE ILUMINAÇÃO/DESFOQUE IDÊNTICO ÀS OUTRAS TELAS */}
+      <div className="absolute inset-0 bg-black/15 backdrop-blur-[1px] z-1 pointer-events-none" />
 
-          <div className="flex items-center gap-3">
-            <button 
-              onClick={() => navigate(ROUTE_PATHS.EMERGENCY_SOS)}
-              className="flex items-center gap-2 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer shadow-sm"
-            >
-              <Icon name="heartPulse" />
-              <span>SOS Emergência</span>
-            </button>
+      <div className="relative z-10 flex flex-col justify-between min-h-screen">
+        {/* HEADER */}
+       <Header />
 
-            <button 
-              onClick={() => navigate(ROUTE_PATHS.PROFILE)}
-              className="w-9 h-9 rounded-full bg-emerald-100 border border-emerald-200 text-[#0e7168] flex items-center justify-center font-bold text-sm hover:scale-105 transition cursor-pointer shadow-sm"
-            >
-              {userName.charAt(0)}
-            </button>
-          </div>
-        </header>
-        
-      <div className="max-w-7xl mx-auto px-4 sm:px-8 py-6 space-y-10">
-        
-        {/* HEADER TEMA CLARO */}
-       
-
-        {/* HERO SECTION - TEMA CLARO */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pt-2 pb-4">
-          
-          {/* Coluna Esquerda: Texto */}
+        {/* HERO SECTION CENTRALIZADO */}
+        <div className="flex-1 flex flex-col justify-center items-center px-4 sm:px-8 py-24 text-center z-10 max-w-4xl mx-auto">
           <motion.div 
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
-            className="lg:col-span-7 space-y-6"
+            className="space-y-6 flex flex-col items-center"
           >
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-100/80 border border-emerald-200/60 text-xs font-semibold text-[#0e7168] shadow-xs">
-              <span className="w-2 h-2 rounded-full bg-[#0e7168]" />
-              Inteligência Artificial aplicada à saúde
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/20 border border-white/20 text-xs font-semibold text-white shadow-xs backdrop-blur-md">
+              <span className="w-2 h-2 rounded-full bg-cyan-300" />
+              Gestão Clínica Integrada
             </div>
 
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-emerald-950 leading-[1.15]">
-              Gestão Médica Inteligente & <span className="text-[#0e7168]">Prontuário Unificado.</span>
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-[1.15] drop-shadow-sm">
+              Gestão Unificada de <br />
+              <span className="text-cyan-200">Prontuários Eletrônicos</span>
             </h1>
 
-            <p className="text-base sm:text-lg text-emerald-800/80 max-w-xl font-normal leading-relaxed">
-              Monitore tratamentos, acompanhe a rotina de medicamentos e centralize o histórico clínico com total clareza e segurança.
+            <p className="text-base sm:text-lg text-white/90 max-w-2xl font-normal leading-relaxed">
+              Centralize o histórico clínico dos seus pacientes, consulte dados de exames em tempo real e otimize atendimentos com inteligência artificial.
             </p>
 
-            <div className="flex flex-wrap gap-4 pt-2">
+            <div className="flex flex-wrap justify-center gap-4 pt-4">
               <button 
                 onClick={() => navigate(ROUTE_PATHS.DOCUMENT_UPLOAD)}
-                className="bg-[#0e7168] text-white hover:bg-[#0a5851] px-7 py-3.5 rounded-2xl font-bold transition shadow-lg shadow-emerald-900/10 flex items-center gap-2.5 text-sm cursor-pointer"
+                className="bg-black/20 hover:bg-black/30 text-white px-7 py-3.5 rounded-2xl font-bold transition shadow-lg flex items-center gap-2.5 text-sm cursor-pointer border border-white/20 backdrop-blur-md"
               >
                 <Icon name="laptopMedical" />
                 Digitalizar Exame
@@ -96,116 +184,17 @@ export function HomePage() {
 
               <button 
                 onClick={() => navigate(ROUTE_PATHS.TIMELINE)}
-                className="bg-white hover:bg-emerald-50 text-[#0e7168] border border-emerald-200 px-6 py-3.5 rounded-2xl font-semibold transition shadow-xs text-sm cursor-pointer"
+                className="bg-white hover:bg-white/90 text-[#0e7168] border border-white/20 px-6 py-3.5 rounded-2xl font-bold transition shadow-xs text-sm cursor-pointer"
               >
                 Linha do Tempo
               </button>
             </div>
           </motion.div>
+        </div>
 
-          {/* Coluna Direita: Card Flutuante com Vídeo */}
-          <motion.div 
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.5, delay: 0.1 }}
-            className="lg:col-span-5 relative"
-          >
-            <div className="relative p-2.5 rounded-3xl bg-white/90 border border-emerald-900/10 shadow-xl overflow-hidden">
-              <div className="relative rounded-2xl overflow-hidden aspect-[4/3] bg-emerald-50">
-                <video
-                  autoPlay
-                  loop
-                  muted
-                  playsInline
-                  className="w-full h-full object-cover"
-                >
-                  <source src={videoMedication} type="video/mp4" />
-                  Seu navegador não suporta vídeos.
-                </video>
-
-                {/* Overlay e Notificação Interna */}
-                <div className="absolute inset-0 bg-gradient-to-t from-emerald-950/70 via-transparent to-transparent pointer-events-none" />
-                
-                <div className="absolute bottom-3 left-3 right-3 p-3 rounded-xl bg-white/90 backdrop-blur-md border border-white/40 shadow-md flex items-center justify-between text-xs text-emerald-950">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-lg bg-emerald-100 text-[#0e7168] flex items-center justify-center font-bold">
-                      <Icon name="stethoscope" />
-                    </div>
-                    <div>
-                      <strong className="block font-bold text-emerald-950">Próxima Dose</strong>
-                      <span className="text-emerald-800/80 text-[11px]">Dipirona 500mg — 18:00</span>
-                    </div>
-                  </div>
-                  <span className="bg-emerald-100 text-[#0e7168] border border-emerald-200 px-2 py-0.5 rounded text-[10px] font-bold">
-                    Agendado
-                  </span>
-                </div>
-              </div>
-            </div>
-          </motion.div>
-
-        </section>
-
-        {/* SEÇÃO DE MÓDULOS RÁPIDOS */}
-        <section className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
-          
-          {/* Card 1 */}
-          <motion.div 
-            whileHover={{ y: -4 }}
-            onClick={() => navigate(ROUTE_PATHS.TREATMENTS)}
-            className="p-6 rounded-3xl bg-white/80 hover:bg-white border border-emerald-900/10 shadow-md hover:shadow-lg cursor-pointer transition flex flex-col justify-between h-44"
-          >
-            <div className="flex justify-between items-start">
-              <span className="p-3 rounded-2xl bg-emerald-50 text-[#0e7168] border border-emerald-100">
-                <Icon name="stethoscope" />
-              </span>
-              <span className="text-xs text-emerald-800/50 font-medium">03 Ativos</span>
-            </div>
-            <div>
-              <h3 className="text-lg font-bold text-emerald-950">Tratamentos</h3>
-              <p className="text-xs text-emerald-800/70 mt-1">Gerencie posologias e receitas médicas continuadas.</p>
-            </div>
-          </motion.div>
-
-          {/* Card 2 */}
-          <motion.div 
-            whileHover={{ y: -4 }}
-            onClick={() => navigate(ROUTE_PATHS.DOCUMENTS)}
-            className="p-6 rounded-3xl bg-white/80 hover:bg-white border border-emerald-900/10 shadow-md hover:shadow-lg cursor-pointer transition flex flex-col justify-between h-44"
-          >
-            <div className="flex justify-between items-start">
-              <span className="p-3 rounded-2xl bg-emerald-50 text-[#0e7168] border border-emerald-100">
-                <Icon name="laptopMedical" />
-              </span>
-              <span className="text-xs text-[#0e7168] font-bold bg-emerald-100/60 px-2 py-0.5 rounded-full">OCR IA</span>
-            </div>
-            <div>
-              <h3 className="text-lg font-bold text-emerald-950">Exames e Documentos</h3>
-              <p className="text-xs text-emerald-800/70 mt-1">Leitura automática de laudos e histórico clínico.</p>
-            </div>
-          </motion.div>
-
-          {/* Card 3 */}
-          <motion.div 
-            whileHover={{ y: -4 }}
-            onClick={() => navigate(ROUTE_PATHS.EMERGENCY_PROFILE)}
-            className="p-6 rounded-3xl bg-white/80 hover:bg-white border border-emerald-900/10 shadow-md hover:shadow-lg cursor-pointer transition flex flex-col justify-between h-44"
-          >
-            <div className="flex justify-between items-start">
-              <span className="p-3 rounded-2xl bg-red-50 text-red-600 border border-red-100">
-                <Icon name="shieldHalved" />
-              </span>
-              <span className="text-xs text-red-600 font-bold bg-red-50 px-2 py-0.5 rounded-full">Ficha SOS</span>
-            </div>
-            <div>
-              <h3 className="text-lg font-bold text-emerald-950">Perfil de Emergência</h3>
-              <p className="text-xs text-emerald-800/70 mt-1">Dados de tipo sanguíneo, alergias e contatos via QR Code.</p>
-            </div>
-          </motion.div>
-
-        </section>
-
+        {/* FOOTER */}
+        <Footer />
       </div>
     </main>
-  );
+  ); 
 }

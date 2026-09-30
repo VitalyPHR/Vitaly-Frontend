@@ -1,29 +1,88 @@
-import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
-import { 
-  ResponsiveContainer, 
-  AreaChart, 
-  Area, 
-  XAxis, 
-  YAxis, 
-  Tooltip 
+/**
+ * VitalyDashboard v2 (substitui a versão anterior).
+ *
+ * Decisões de layout
+ * - Sem sidebar: o Header já tem a navegação (Prontuários, IA, Prescrições...), então os ícones duplicavam.
+ * - Conteúdo em linhas de 2 painéis com altura igual. Cada painel preenche a linha (sem "buracos"):
+ *   listas se distribuem, gráficos crescem e rodapés ficam ancorados na base.
+ *
+ * Ajustes fora deste arquivo
+ * - Fonte (opcional): <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet" />
+ * - Header sticky precisa de fundo opaco (ex.: `bg-white`), senão o conteúdo aparece por baixo dele ao rolar.
+ * - Footer: se tiver `bg-*` próprio, remova; a cor vem do wrapper abaixo.
+ */
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import {
+  ResponsiveContainer,
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
 } from 'recharts';
-import { ROUTE_PATHS } from '@/routes/routePaths';
-import logoVitaly from '@/assets/logo-vitaly.svg';
-import { Icon } from '@/components/Icons';
+import {
+  Pill,
+  Activity,
+  CalendarDays,
+  Clock,
+  Check,
+  Plus,
+  ChevronLeft,
+  ChevronRight,
+  TrendingUp,
+  TrendingDown,
+  Minus,
+  Droplet,
+  Wind,
+  Thermometer,
+  Stethoscope,
+  Sparkles,
+  FileText,
+  type LucideIcon,
+} from 'lucide-react';
+import { Footer } from '@/components/Footer';
+import Header from '@/components/Header';
 
-interface Medication {
+// ---------------------------------------------------------------------------
+// TIPOS E DADOS DE DEMONSTRAÇÃO
+// ---------------------------------------------------------------------------
+
+interface Dose {
   id: number;
   name: string;
   dosage: string;
-  time: string;
+  time: string; // 'HH:MM'
+  tomorrow?: boolean;
   taken: boolean;
-  isUrgent?: boolean;
+}
+type DoseState = 'taken' | 'overdue' | 'soon' | 'scheduled';
+
+interface Vital {
+  id: string;
+  label: string;
+  display: string;
+  unit: string;
+  value: number;
+  min: number;
+  max: number;
+  range: string;
+  trend: 'up' | 'down' | 'stable';
+  icon: LucideIcon;
+}
+interface Appointment {
+  day: number;
+  month: number; // 0-indexed
+  year: number;
+  time: string;
+  label: string;
 }
 
-const ADHESION_DATA = [
-  { day: 'Seg', rate: 100 },
+const IS_DEMO = true;
+const ALERT_BELOW = 80;
+
+const ADHERENCE = [
+  { day: 'Seg', rate: 88 },
   { day: 'Ter', rate: 75 },
   { day: 'Qua', rate: 100 },
   { day: 'Qui', rate: 100 },
@@ -32,516 +91,573 @@ const ADHESION_DATA = [
   { day: 'Dom', rate: 100 },
 ];
 
+// Faixas gerais para adultos; ajustar conforme o paciente.
+const VITALS: Vital[] = [
+  { id: 'bp', label: 'Pressão arterial', display: '120/80', unit: 'mmHg', value: 120, min: 90, max: 129, range: 'sistólica 90–129', trend: 'stable', icon: Stethoscope },
+  { id: 'hr', label: 'Frequência cardíaca', display: '72', unit: 'bpm', value: 72, min: 60, max: 100, range: '60–100', trend: 'down', icon: Activity },
+  { id: 'gl', label: 'Glicemia em jejum', display: '98', unit: 'mg/dL', value: 98, min: 70, max: 99, range: '70–99', trend: 'up', icon: Droplet },
+  { id: 'o2', label: 'Saturação de O₂', display: '98', unit: '%', value: 98, min: 95, max: 100, range: '95–100', trend: 'stable', icon: Wind },
+  { id: 'temp', label: 'Temperatura', display: '36,5', unit: '°C', value: 36.5, min: 36, max: 37.5, range: '36–37,5', trend: 'stable', icon: Thermometer },
+];
+
+const APPOINTMENTS: Appointment[] = [
+  { day: 18, month: 10, year: 2026, time: '09:00', label: 'Cardiologista' },
+  { day: 25, month: 10, year: 2026, time: '14:30', label: 'Exame de rotina' },
+];
+
+const TREND = { up: TrendingUp, down: TrendingDown, stable: Minus };
+const TREND_LABEL = { up: 'em alta', down: 'em queda', stable: 'estável' };
+
+const STATE: Record<DoseState, { label: string; dot: string; chip: string; bar: string }> = {
+  taken: { label: 'Tomada', dot: 'bg-emerald-500', chip: 'bg-emerald-50 text-emerald-800', bar: 'bg-[#0a5c53]' },
+  overdue: { label: 'Atrasada', dot: 'bg-red-500 motion-safe:animate-pulse', chip: 'bg-red-50 text-red-700', bar: 'bg-red-500' },
+  soon: { label: 'Em breve', dot: 'bg-amber-400', chip: 'bg-amber-50 text-amber-800', bar: 'bg-slate-400' },
+  scheduled: { label: 'Agendada', dot: 'bg-slate-300', chip: 'bg-slate-100 text-slate-600', bar: 'bg-slate-400' },
+};
+
+// Espaço reservado para o Header quando ele é `fixed` (fica por cima do conteúdo).
+// Use a mesma altura do Header: h-16 → pt-16, h-20 → pt-20, h-24 → pt-24.
+// Se o Header for `sticky` ou estiver no fluxo normal, troque por ''.
+const HEADER_OFFSET = 'pt-20';
+
+const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#147d72]';
+
+// ---------------------------------------------------------------------------
+// HELPERS
+// ---------------------------------------------------------------------------
+
+const toMin = (t: string) => {
+  const [h, m] = t.split(':').map(Number);
+  return h * 60 + m;
+};
+const span = (min: number) =>
+  min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ''}`;
+const doseState = (d: Dose, nowMin: number): DoseState => {
+  if (d.taken) return 'taken';
+  if (d.tomorrow) return 'scheduled';
+  const diff = toMin(d.time) - nowMin;
+  return diff < 0 ? 'overdue' : diff <= 60 ? 'soon' : 'scheduled';
+};
+const byTime = (a: Dose, b: Dose) =>
+  Number(!!a.tomorrow) - Number(!!b.tomorrow) || toMin(a.time) - toMin(b.time);
+const vitalStatus = (v: Vital) => (v.value < v.min ? 'Abaixo' : v.value > v.max ? 'Acima' : 'Normal');
+const greeting = (h: number) => (h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite');
+const initials = (name: string) =>
+  name.split(' ').filter((_, i, a) => i === 1 || i === a.length - 1).map((p) => p[0]).join('');
+
+// ---------------------------------------------------------------------------
+// COMPONENTES DE APOIO
+// ---------------------------------------------------------------------------
+
+function Panel({
+  icon: I,
+  title,
+  badge,
+  children,
+  className = '',
+}: {
+  icon: LucideIcon;
+  title: string;
+  badge?: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <section className={`flex flex-col rounded-2xl border border-slate-200 bg-white ${className}`}>
+      <header className="flex items-center justify-between gap-3 px-6 pt-5 pb-4">
+        <h2 className="flex items-center gap-2 text-base font-semibold">
+          <I className="h-[18px] w-[18px] text-[#147d72]" aria-hidden />
+          {title}
+        </h2>
+        {badge}
+      </header>
+      <div className="flex flex-1 flex-col px-6 pb-6">{children}</div>
+    </section>
+  );
+}
+
+function Tag({ tone = 'neutral', children }: { tone?: 'neutral' | 'good' | 'warn'; children: React.ReactNode }) {
+  const tones = {
+    neutral: 'bg-slate-100 text-slate-600',
+    good: 'bg-emerald-50 text-emerald-800',
+    warn: 'bg-amber-50 text-amber-800',
+  };
+  return <span className={`rounded-md px-2 py-0.5 text-xs font-medium ${tones[tone]}`}>{children}</span>;
+}
+
+function Dot(props: { cx?: number; cy?: number; payload?: { rate: number } }) {
+  const { cx, cy, payload } = props;
+  if (cx == null || cy == null || !payload) return null;
+  return (
+    <circle cx={cx} cy={cy} r={5} fill={payload.rate < ALERT_BELOW ? '#d97706' : '#147d72'} stroke="#fff" strokeWidth={2} />
+  );
+}
+
+// ---------------------------------------------------------------------------
+// TELA
+// ---------------------------------------------------------------------------
+
 export function VitalyDashboard() {
-  const navigate = useNavigate();
   const [userName] = useState('Dra. Ana');
   const [patientName] = useState('Dona Maria Silva');
 
-  // Estado dos Medicamentos
-  const [medications, setMedications] = useState<Medication[]>([
-    { id: 1, name: 'Dipirona', dosage: '500mg', time: '18:00', taken: false, isUrgent: true },
-    { id: 2, name: 'Losartana', dosage: '50mg', time: '20:00', taken: false, isUrgent: false },
-    { id: 3, name: 'Omeprazol', dosage: '20mg', time: '07:00 (Amanhã)', taken: false, isUrgent: false },
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(t);
+  }, []);
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const dayKey = now.toDateString();
+
+  // Doses
+  const [doses, setDoses] = useState<Dose[]>([
+    { id: 1, name: 'Dipirona', dosage: '500 mg', time: '18:00', taken: false },
+    { id: 2, name: 'Losartana', dosage: '50 mg', time: '20:00', taken: false },
+    { id: 3, name: 'Omeprazol', dosage: '20 mg', time: '07:00', tomorrow: true, taken: false },
   ]);
+  const items = useMemo(
+    () => [...doses].sort(byTime).map((dose) => ({ dose, state: doseState(dose, nowMin) })),
+    [doses, nowMin]
+  );
+  const next = items.find((x) => x.state !== 'taken');
+  const count = (s: DoseState[]) => items.filter((x) => s.includes(x.state)).length;
+  const taken = count(['taken']);
+  const overdue = count(['overdue']);
+  const upcomingDoses = count(['soon', 'scheduled']);
+  const toggle = (id: number) => setDoses((p) => p.map((d) => (d.id === id ? { ...d, taken: !d.taken } : d)));
 
-  const [showAddModal, setShowAddModal] = useState(false);
-  const [newMedName, setNewMedName] = useState('');
-  const [newMedDosage, setNewMedDosage] = useState('');
-  const [newMedTime, setNewMedTime] = useState('');
+  const nextText = next
+    ? next.dose.tomorrow
+      ? `Amanhã às ${next.dose.time}`
+      : next.state === 'overdue'
+      ? `Atrasada há ${span(nowMin - toMin(next.dose.time))} (era às ${next.dose.time})`
+      : `Às ${next.dose.time}, em ${span(toMin(next.dose.time) - nowMin)}`
+    : '';
 
-  // Calendário
-  const [currentDate, setCurrentDate] = useState(new Date(2026, 10, 1));
+  const avg = Math.round(ADHERENCE.reduce((s, d) => s + d.rate, 0) / ADHERENCE.length);
+  const outOfRange = VITALS.filter((v) => vitalStatus(v) !== 'Normal').length;
 
-  const handleToggleTaken = (id: number) => {
-    setMedications(prev => 
-      prev.map(med => med.id === id ? { ...med, taken: !med.taken } : med)
-    );
+  // Consultas e calendário
+  const upcoming = useMemo(() => {
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return APPOINTMENTS.map((a) => ({ ...a, date: new Date(a.year, a.month, a.day) }))
+      .filter((a) => a.date >= start)
+      .sort((a, b) => a.date.getTime() - b.date.getTime());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dayKey]);
+
+  const [view, setView] = useState(() => new Date(now.getFullYear(), now.getMonth(), 1));
+  const cells = useMemo(() => {
+    const y = view.getFullYear();
+    const m = view.getMonth();
+    const blanks: null[] = Array.from({ length: new Date(y, m, 1).getDay() }, () => null);
+    return [...blanks, ...Array.from({ length: new Date(y, m + 1, 0).getDate() }, (_, i) => i + 1)];
+  }, [view]);
+  const shift = (n: number) => setView((d) => new Date(d.getFullYear(), d.getMonth() + n, 1));
+  const monthLabel = (() => {
+    const s = view.toLocaleString('pt-BR', { month: 'long', year: 'numeric' });
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  })();
+
+  // Observações
+  const [note, setNote] = useState('');
+  const [notes, setNotes] = useState<{ text: string; at: string }[]>([]);
+  const saveNote = () => {
+    const text = note.trim();
+    if (!text) return;
+    const at = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    setNotes((p) => [{ text, at }, ...p]);
+    setNote('');
   };
 
-  const handleAddMedication = (e: React.FormEvent) => {
+  // Modal
+  const uid = useId();
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState({ name: '', dosage: '', time: '', day: 'today' });
+  const nameRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    nameRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+  const addDose = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newMedName || !newMedTime) return;
-
-    const newEntry: Medication = {
-      id: Date.now(),
-      name: newMedName,
-      dosage: newMedDosage || '1 cpr',
-      time: newMedTime,
-      taken: false,
-      isUrgent: false
-    };
-
-    setMedications([...medications, newEntry]);
-    setNewMedName('');
-    setNewMedDosage('');
-    setNewMedTime('');
-    setShowAddModal(false);
+    if (!form.name.trim() || !form.time) return;
+    setDoses((p) => [
+      ...p,
+      { id: Date.now(), name: form.name.trim(), dosage: form.dosage.trim() || '1 cpr', time: form.time, tomorrow: form.day === 'tomorrow', taken: false },
+    ]);
+    setForm({ name: '', dosage: '', time: '', day: 'today' });
+    setOpen(false);
   };
-
-  const getDaysInMonth = (date: Date) => {
-    const year = date.getFullYear();
-    const month = date.getMonth();
-    const daysCount = new Date(year, month + 1, 0).getDate();
-    return Array.from({ length: daysCount }, (_, i) => i + 1);
-  };
-
-  const hasUrgentAlert = medications.some(m => !m.taken && m.isUrgent);
+  const input = `w-full rounded-lg border border-slate-300 px-3 py-2 text-sm placeholder:text-slate-400 ${FOCUS}`;
+  const label = 'mb-1 block text-sm font-medium text-slate-700';
 
   return (
-    <div className="min-h-screen bg-[#f6f9f8] text-slate-900 font-sans antialiased flex flex-col justify-between">
-      
-      {/* CORPO PRINCIPAL DO DASHBOARD */}
-      <main className="pb-16">
-        
-        {/* TOP HEADER COMPACTO - FULL WIDTH */}
-        <header className="w-full bg-[#0e5951] text-white px-4 sm:px-8 py-2.5 shadow-xs flex items-center justify-between sticky top-0 z-40">
-          <div className="flex items-center gap-6">
-            <div className="flex items-center gap-2.5">
-              <img 
-                src={logoVitaly} 
-                alt="Vitaly" 
-                className="h-20 w-auto object-contain brightness-0 invert" 
-              />
-              <span className="hidden md:inline-block text-[11px] font-semibold text-emerald-100/70 border-l border-emerald-600/60 pl-2.5 uppercase tracking-wider">
-                Painel Clínico
+    <div
+      className="flex min-h-screen flex-col bg-[#f4f7fa] text-slate-900 antialiased"
+      style={{ fontFamily: "'Figtree', ui-sans-serif, system-ui, sans-serif" }}
+    >
+      <Header />
+
+      <main className={`flex-1 ${HEADER_OFFSET}`}>
+        <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-8 sm:px-8">
+          {/* Saudação e paciente */}
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+              {greeting(now.getHours())}, {userName}
+            </h1>
+            <div className="flex items-center gap-3">
+              <span aria-hidden className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-100 text-sm font-bold text-[#0a5c53]">
+                {initials(patientName)}
               </span>
-            </div>
-
-            {/* Seletor Rápido de Paciente no Header */}
-            <div className="hidden sm:flex items-center gap-2 bg-emerald-900/40 border border-emerald-600/40 px-3 py-1 rounded-lg text-xs">
-              <span className="w-2 h-2 rounded-full bg-emerald-400" />
-              <span className="text-emerald-100 font-medium">{patientName}</span>
-            </div>
-          </div>
-
-          {/* Abas Estendidas de Navegação */}
-          <nav className="hidden xl:flex items-center gap-6 text-xs font-medium">
-            <a href="#dashboard" className="text-white font-bold border-b-2 border-emerald-300 pb-0.5">Dashboard</a>
-            <a href="#prontuarios" className="text-emerald-100/80 hover:text-white transition">Prontuários</a>
-            <a href="#ia-diagnostico" className="text-emerald-100/80 hover:text-white transition flex items-center gap-1">
-              <span>IA Diagnóstico</span>
-              <span className="text-[9px] bg-emerald-800 text-emerald-200 px-1.5 py-0.2 rounded font-bold border border-emerald-600">PRO</span>
-            </a>
-            <a href="#prescricoes" className="text-emerald-100/80 hover:text-white transition">Prescrições</a>
-            <a href="#sinais-vitais" className="text-emerald-100/80 hover:text-white transition">Sinais Vitais</a>
-            <a href="#timeline" className="text-emerald-100/80 hover:text-white transition">Linha do Tempo</a>
-          </nav>
-
-          <div className="flex items-center gap-2.5">
-            <button 
-              onClick={() => navigate(ROUTE_PATHS.EMERGENCY_SOS)}
-              className="flex items-center gap-1.5 bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition shadow-xs cursor-pointer"
-            >
-              <Icon name="heartPulse" />
-              <span>SOS Emergência</span>
-            </button>
-
-            <button 
-              onClick={() => navigate(ROUTE_PATHS.PROFILE)}
-              className="w-8 h-8 rounded-lg bg-emerald-800 border border-emerald-600 text-white flex items-center justify-center font-bold text-xs hover:bg-emerald-700 transition cursor-pointer"
-            >
-              {userName.charAt(0)}
-            </button>
-          </div>
-        </header>
-
-        {/* CONTAINER PRINCIPAL EXPANDIDO PARA AS BORDAS */}
-        <div className="max-w-[1600px] mx-auto px-4 sm:px-8 pt-6 space-y-6">
-          
-          {/* HERO HEADER: BOAS-VINDAS E SUBTÍTULO DO PACIENTE */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-slate-200/80">
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
-                Bem-vinda de volta, <span className="text-[#147d72]">{userName}</span>
-              </h1>
-              <p className="text-sm text-slate-600 font-medium mt-0.5">
-                Paciente sob cuidados: <strong className="text-slate-900 font-semibold">{patientName}</strong> • 78 anos • Prontuário nº #8492
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2.5">
-              <button 
-                onClick={() => navigate(ROUTE_PATHS.DOCUMENT_UPLOAD)}
-                className="bg-[#147d72] hover:bg-[#147d72] text-white px-4 py-2 rounded-lg font-semibold transition text-xs flex items-center gap-2 cursor-pointer shadow-xs"
-              >
-                <Icon name="laptopMedical" />
-                Digitalizar Exame
-              </button>
-              <button 
-                onClick={() => navigate(ROUTE_PATHS.TIMELINE)}
-                className="bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-4 py-2 rounded-lg font-semibold transition text-xs cursor-pointer"
-              >
-                Histórico Clínico
-              </button>
-            </div>
-          </div>
-
-          {/* HERO SECTION: GRÁFICO FULL-WIDTH + SINAIS VITAIS VERTICAIS */}
-          <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-            
-            {/* GRÁFICO EXPANSIVO OCUPANDO 9 COLUNAS */}
-            <div className="lg:col-span-9 bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs flex flex-col justify-between">
-              <div className="flex flex-wrap justify-between items-center gap-4 mb-4 pb-3 border-b border-slate-100">
-                <div>
-                  <span className="text-[10px] font-bold text-[#e5951] uppercase tracking-wider bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded">
-                    Adesão Contínua
+              <div>
+                <p className="font-semibold leading-tight">{patientName}</p>
+                <p className="flex flex-wrap gap-x-3 text-sm text-slate-500">
+                  <span>78 anos</span>
+                  <span>Prontuário nº 8492</span>
+                  <span>
+                    Responsável: <strong className="font-semibold text-slate-700">{userName}</strong>
                   </span>
-                  <h2 className="text-lg font-bold text-slate-900 mt-1">Evolução do Tratamento Semanal</h2>
-                </div>
-
-                <div className="flex items-center gap-6">
-                  <div className="text-right">
-                    <span className="text-2xl font-black text-[#0a5c53]">94%</span>
-                    <span className="block text-[10px] text-slate-500 font-semibold uppercase">Índice Semanal</span>
-                  </div>
-                  <div className="h-7 w-[1px] bg-slate-200" />
-                  <div className="text-right">
-                    <span className="text-2xl font-black text-slate-800">26/28</span>
-                    <span className="block text-[10px] text-slate-500 font-semibold uppercase">Doses Cumpridas</span>
-                  </div>
-                </div>
+                </p>
               </div>
-
-              {/* Recharts */}
-              <div className="h-72 w-full pt-1">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={ADHESION_DATA} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                    <defs>
-                      <linearGradient id="colorEmeraldExpanded" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#0a5c53" stopOpacity={0.35}/>
-                        <stop offset="95%" stopColor="#0a5c53" stopOpacity={0.0}/>
-                      </linearGradient>
-                    </defs>
-                    <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#475569', fontWeight: 600 }} />
-                    <YAxis domain={[60, 100]} axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#475569' }} unit="%" />
-                    <Tooltip 
-                      contentStyle={{ 
-                        backgroundColor: '#FFFFFF', 
-                        borderRadius: '12px', 
-                        border: '1px solid #cbd5e1', 
-                        boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)',
-                        fontSize: '12px' 
-                      }}
-                      formatter={(value) => [`${value ?? 0}% De Doses Tomadas`, 'Adesão']}
-                    />
-                    <Area type="monotone" dataKey="rate" stroke="#0a5c53" strokeWidth={3} fillOpacity={1} fill="url(#colorEmeraldExpanded)" />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
+              {IS_DEMO && <Tag>Dados de demonstração</Tag>}
             </div>
+          </div>
 
-            {/* SINAIS VITAIS VERTICAIS OCUPANDO 3 COLUNAS */}
-            <div className="lg:col-span-3 bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs flex flex-col justify-between">
-              <h3 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2.5 flex items-center justify-between">
-                <span>Sinais Vitais</span>
-                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">Ao Vivo</span>
-              </h3>
-
-              <div className="space-y-3 my-auto py-2">
-                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between">
+          {/* HERO: próxima dose + indicadores */}
+          <section aria-labelledby="next-dose" className="grid overflow-hidden rounded-3xl bg-[#0a5c53] text-white lg:grid-cols-[1fr_17rem]">
+            <div className="flex flex-col justify-center gap-6 p-7 sm:p-9">
+              {next ? (
+                <>
                   <div>
-                    <span className="text-[11px] text-slate-500 font-medium block">Pressão Arterial</span>
-                    <strong className="text-base font-extrabold text-slate-900">120/80 <span className="text-[10px] text-slate-500 font-normal">mmHg</span></strong>
+                    <p id="next-dose" className="text-sm text-emerald-100">Próxima dose</p>
+                    <p className="mt-1 text-4xl font-bold tracking-tight sm:text-5xl">
+                      {next.dose.name} <span className="text-2xl font-medium text-emerald-100/90 sm:text-3xl">{next.dose.dosage}</span>
+                    </p>
+                    <p className={`mt-3 inline-flex items-center gap-1.5 text-base ${next.state === 'overdue' ? 'font-semibold text-amber-200' : 'text-emerald-50'}`}>
+                      <Clock className="h-4 w-4" aria-hidden />
+                      {nextText}
+                    </p>
                   </div>
-                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100/60 px-2 py-0.5 rounded">Normal</span>
+                  <button
+                    onClick={() => toggle(next.dose.id)}
+                    className={`inline-flex w-fit items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-[#0a5c53] transition-colors hover:bg-emerald-50 cursor-pointer ${FOCUS}`}
+                  >
+                    <Check className="h-4 w-4" aria-hidden />
+                    Marcar como tomada
+                  </button>
+                </>
+              ) : (
+                <div>
+                  <p id="next-dose" className="text-3xl font-bold">Todas as doses foram confirmadas</p>
+                  <p className="mt-2 text-emerald-100">Nenhuma dose pendente. Adicione um remédio na linha do cuidado para cadastrar outra.</p>
                 </div>
-
-                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between">
-                  <div>
-                    <span className="text-[11px] text-slate-500 font-medium block">Freq. Cardíaca</span>
-                    <strong className="text-base font-extrabold text-slate-900">72 <span className="text-[10px] text-slate-500 font-normal">bpm</span></strong>
-                  </div>
-                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100/60 px-2 py-0.5 rounded">Estável</span>
-                </div>
-
-                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between">
-                  <div>
-                    <span className="text-[11px] text-slate-500 font-medium block">Glicemia Jejum</span>
-                    <strong className="text-base font-extrabold text-slate-900">98 <span className="text-[10px] text-slate-500 font-normal">mg/dL</span></strong>
-                  </div>
-                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100/60 px-2 py-0.5 rounded">Ok</span>
-                </div>
-
-                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between">
-                  <div>
-                    <span className="text-[11px] text-slate-500 font-medium block">Saturação O₂</span>
-                    <strong className="text-base font-extrabold text-slate-900">98%</strong>
-                  </div>
-                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100/60 px-2 py-0.5 rounded">Ótimo</span>
-                </div>
-              </div>
-
-              <button className="w-full py-1.5 text-center text-xs font-bold text-[#0a5c53] bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/60 rounded-xl transition cursor-pointer">
-                Registrar Nova Medição
-              </button>
+              )}
             </div>
-
+            <dl className="grid grid-cols-3 divide-x divide-white/15 bg-black/10 lg:grid-cols-1 lg:divide-x-0 lg:divide-y">
+              {[
+                { l: 'Doses pendentes', v: String(overdue + upcomingDoses) },
+                { l: 'Atrasadas', v: String(overdue) },
+                { l: 'Adesão da semana', v: `${avg}%` },
+              ].map((s) => (
+                <div key={s.l} className="flex flex-col justify-center px-5 py-5 lg:px-7">
+                  <dt className="order-2 text-sm text-emerald-100">{s.l}</dt>
+                  <dd className="order-1 text-3xl font-bold tabular-nums">{s.v}</dd>
+                </div>
+              ))}
+            </dl>
           </section>
 
-          {/* SEGUNDA SEÇÃO: AVISOS E MEDICAMENTOS + AGENDA */}
-          <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            
-            {/* CARD DE MEDICAMENTOS & AVISOS (8 COLUNAS) */}
-            <div className="lg:col-span-8 bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-                <div className="flex items-center gap-3">
-                  <div className="relative">
-                    <div className="w-9 h-9 rounded-xl bg-red-50 text-red-600 border border-red-100 flex items-center justify-center font-bold text-sm">
-                      <Icon name="heartPulse" />
-                    </div>
-                    {hasUrgentAlert && (
-                      <span className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full border-2 border-white animate-pulse" />
-                    )}
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-slate-900 text-sm">Próximas Doses & Alertas Medicamentosos</h3>
-                    <p className="text-xs text-slate-500">Acompanhamento e confirmação em tempo real</p>
-                  </div>
-                </div>
-
-                <button 
-                  onClick={() => setShowAddModal(true)}
-                  className="bg-emerald-50 hover:bg-emerald-100 text-[#0a5c53] border border-emerald-200 px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer"
+          {/* Linha 1: linha do cuidado | sinais vitais */}
+          <div className="grid gap-6 lg:grid-cols-12">
+            <Panel
+              className="lg:col-span-7"
+              icon={Clock}
+              title="Linha do cuidado"
+              badge={
+                <button
+                  onClick={() => setOpen(true)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-sm font-semibold text-[#0a5c53] transition-colors hover:bg-emerald-100 cursor-pointer ${FOCUS}`}
                 >
-                  + Adicionar Remédio
+                  <Plus className="h-4 w-4" aria-hidden />
+                  Adicionar remédio
                 </button>
-              </div>
-
-              <div className="space-y-2.5">
-                {medications.map((med) => (
-                  <div 
-                    key={med.id} 
-                    className={`p-3 rounded-xl border transition-all flex items-center justify-between ${
-                      med.taken 
-                        ? 'bg-slate-50/80 border-slate-200 opacity-60' 
-                        : med.isUrgent 
-                        ? 'bg-red-50/30 border-red-200' 
-                        : 'bg-white border-slate-200'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className={`w-2.5 h-2.5 rounded-full ${med.taken ? 'bg-emerald-500' : med.isUrgent ? 'bg-red-500 animate-pulse' : 'bg-amber-400'}`} />
-                      <div>
-                        <strong className={`block text-xs font-bold ${med.taken ? 'line-through text-slate-500' : 'text-slate-900'}`}>
-                          {med.name} <span className="text-slate-500 font-normal">({med.dosage})</span>
-                        </strong>
-                        <span className="text-[11px] text-slate-500">Horário: {med.time}</span>
-                      </div>
+              }
+            >
+              <ol className="relative space-y-3 before:absolute before:bottom-2 before:left-[4.875rem] before:top-2 before:w-px before:bg-slate-200">
+                {items.map(({ dose, state }) => (
+                  <li key={dose.id} className="relative flex items-center gap-4">
+                    <div className="w-14 shrink-0 text-right">
+                      <p className="text-base font-bold tabular-nums">{dose.time}</p>
+                      {dose.tomorrow && <p className="text-xs text-slate-500">Amanhã</p>}
                     </div>
-
-                    <button
-                      onClick={() => handleToggleTaken(med.id)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                        med.taken
-                          ? 'bg-emerald-100 text-[#0a5c53] border border-emerald-200'
-                          : 'bg-[#0a5c53] text-white hover:bg-[#074740] shadow-xs'
-                      }`}
+                    <span className={`relative z-10 h-3 w-3 shrink-0 rounded-full ring-4 ring-white ${STATE[state].dot}`} aria-hidden />
+                    <div
+                      className={`flex flex-1 items-center justify-between gap-3 rounded-xl border px-4 py-3 ${
+                        state === 'overdue' ? 'border-red-200 bg-red-50/50' : 'border-slate-200 bg-slate-50/60'
+                      } ${state === 'taken' ? 'opacity-70' : ''}`}
                     >
-                      {med.taken ? '✓ Tomado' : 'Marcar Tomado'}
-                    </button>
-                  </div>
+                      <div className="min-w-0">
+                        <p className={`truncate text-sm font-semibold ${state === 'taken' ? 'text-slate-500 line-through' : ''}`}>
+                          {dose.name} <span className="font-normal text-slate-500">{dose.dosage}</span>
+                        </p>
+                        <span className={`mt-1 inline-block rounded px-1.5 py-0.5 text-xs font-medium ${STATE[state].chip}`}>
+                          {STATE[state].label}
+                        </span>
+                      </div>
+                      <button
+                        onClick={() => toggle(dose.id)}
+                        aria-pressed={dose.taken}
+                        className={`shrink-0 rounded-lg px-3 py-2 text-sm font-semibold transition-colors cursor-pointer ${FOCUS} ${
+                          dose.taken
+                            ? 'border border-emerald-200 bg-white text-[#0a5c53] hover:bg-emerald-50'
+                            : 'bg-[#0a5c53] text-white hover:bg-[#0d6d62]'
+                        }`}
+                      >
+                        {dose.taken ? 'Tomada ✓' : 'Marcar como tomada'}
+                      </button>
+                    </div>
+                  </li>
                 ))}
-              </div>
-            </div>
+              </ol>
 
-            {/* AGENDA DO PACIENTE (4 COLUNAS) */}
-            <div className="lg:col-span-4 bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs flex flex-col justify-between">
-              <div className="flex justify-between items-center mb-3">
-                <h3 className="text-sm font-bold text-slate-900">Agenda de Consultas</h3>
-                <div className="flex items-center gap-2">
-                  <button 
-                    onClick={() => setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1))}
-                    className="p-1 rounded hover:bg-slate-100 text-slate-600 text-xs font-bold"
-                  >
-                    &lt;
-                  </button>
-                  <span className="text-xs font-bold text-[#0a5c53] uppercase tracking-wider">
-                    {currentDate.toLocaleString('pt-BR', { month: 'short', year: 'numeric' })}
-                  </span>
-                  <button 
-                    onClick={() => setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1))}
-                    className="p-1 rounded hover:bg-slate-100 text-slate-600 text-xs font-bold"
-                  >
-                    &gt;
-                  </button>
+              {/* Progresso do dia, ancorado na base do painel */}
+              <div className="mt-auto pt-6">
+                <div className="mb-2 flex items-baseline justify-between text-sm">
+                  <span className="font-semibold">Progresso de hoje</span>
+                  <span className="tabular-nums text-slate-500">{taken} de {items.length} tomadas</span>
+                </div>
+                <div
+                  role="img"
+                  aria-label={`${taken} tomadas, ${upcomingDoses} agendadas, ${overdue} atrasadas`}
+                  className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-slate-100"
+                >
+                  {[
+                    { n: taken, c: STATE.taken.bar },
+                    { n: upcomingDoses, c: STATE.scheduled.bar },
+                    { n: overdue, c: STATE.overdue.bar },
+                  ].map((s, i) => s.n > 0 && <div key={i} className={s.c} style={{ width: `${(s.n / items.length) * 100}%` }} />)}
+                </div>
+                <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-500">
+                  <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-[#0a5c53]" />Tomadas {taken}</span>
+                  <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-slate-400" />Agendadas {upcomingDoses}</span>
+                  <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-red-500" />Atrasadas {overdue}</span>
                 </div>
               </div>
+            </Panel>
 
-              <div className="grid grid-cols-7 gap-1 text-center text-xs mb-2">
-                {['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((dayName, idx) => (
-                  <div key={idx} className="text-[10px] font-bold text-slate-400 pb-1">{dayName}</div>
-                ))}
-
-                {getDaysInMonth(currentDate).map((day) => {
-                  const isSelected = day === 9;
-                  const hasEvent = day === 12 || day === 18;
-
+            <Panel
+              className="lg:col-span-5"
+              icon={Activity}
+              title="Sinais vitais"
+              badge={<Tag tone={outOfRange ? 'warn' : 'good'}>{outOfRange ? `${outOfRange} fora da faixa` : 'Todos na faixa'}</Tag>}
+            >
+              <ul className="flex flex-1 flex-col justify-between divide-y divide-slate-100">
+                {VITALS.map((v) => {
+                  const status = vitalStatus(v);
+                  const T = TREND[v.trend];
                   return (
-                    <div 
-                      key={day} 
-                      className={`py-1.5 text-xs font-medium rounded-lg relative cursor-pointer transition-all ${
-                        isSelected 
-                          ? 'bg-[#0a5c53] text-white font-bold shadow-xs' 
-                          : 'text-slate-700 hover:bg-slate-100'
+                    <li key={v.id} className="flex items-center gap-3 py-3 first:pt-0">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100">
+                        <v.icon className="h-4 w-4 text-slate-600" aria-hidden />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium">{v.label}</p>
+                        <p className="text-xs text-slate-500">Referência {v.range} {v.unit}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="flex items-center justify-end gap-1.5 text-sm font-bold tabular-nums">
+                          {v.display} <span className="text-xs font-normal text-slate-500">{v.unit}</span>
+                          <T className="h-3.5 w-3.5 text-slate-400" aria-label={TREND_LABEL[v.trend]} />
+                        </p>
+                        <span className={`mt-0.5 inline-block rounded px-1.5 py-0.5 text-xs font-medium ${status === 'Normal' ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'}`}>
+                          {status === 'Normal' ? 'Normal' : `${status} da faixa`}
+                        </span>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="mt-4 text-xs text-slate-500">Faixas gerais para adultos; ajuste conforme o paciente.</p>
+            </Panel>
+          </div>
+
+          {/* Linha 2: adesão | agenda */}
+          <div className="grid gap-6 lg:grid-cols-12">
+            <Panel className="lg:col-span-7" icon={TrendingUp} title="Evolução da adesão" badge={<Tag>Últimos 7 dias</Tag>}>
+              <div className="relative min-h-64 flex-1">
+                <div className="absolute inset-0">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={ADHERENCE} margin={{ top: 12, right: 12, left: -16, bottom: 0 }}>
+                      <CartesianGrid vertical={false} stroke="#eef2f6" />
+                      <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#64748b' }} />
+                      <YAxis domain={[0, 100]} ticks={[0, 50, 100]} axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#64748b' }} unit="%" />
+                      <Tooltip contentStyle={{ borderRadius: 10, border: '1px solid #e2e8f0', fontSize: 12 }} formatter={(v) => [`${v}%`, 'Adesão']} />
+                      <Line type="monotone" dataKey="rate" stroke="#147d72" strokeWidth={2.5} dot={<Dot />} activeDot={{ r: 7 }} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+              <p className="mt-3 flex items-center gap-2 text-xs text-slate-500">
+                <span className="h-2.5 w-2.5 rounded-full bg-amber-600" aria-hidden />
+                Dias abaixo de {ALERT_BELOW}% aparecem em âmbar
+              </p>
+            </Panel>
+
+            <Panel
+              className="lg:col-span-5"
+              icon={CalendarDays}
+              title="Agenda de consultas"
+              badge={<Tag>{upcoming.length} agendada(s)</Tag>}
+            >
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-sm font-semibold">{monthLabel}</span>
+                <div className="flex gap-1">
+                  {[
+                    { n: -1, l: 'Mês anterior', I: ChevronLeft },
+                    { n: 1, l: 'Próximo mês', I: ChevronRight },
+                  ].map(({ n, l, I }) => (
+                    <button key={n} onClick={() => shift(n)} aria-label={l} className={`rounded-md p-1.5 text-slate-600 hover:bg-slate-100 cursor-pointer ${FOCUS}`}>
+                      <I className="h-4 w-4" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="grid grid-cols-7 gap-1 text-center">
+                {['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((d, i) => (
+                  <div key={i} aria-hidden className="pb-1 text-xs font-medium text-slate-500">{d}</div>
+                ))}
+                {cells.map((day, i) => {
+                  if (day === null) return <div key={`b-${i}`} />;
+                  const isToday = day === now.getDate() && view.getMonth() === now.getMonth() && view.getFullYear() === now.getFullYear();
+                  const ev = APPOINTMENTS.find((a) => a.day === day && a.month === view.getMonth() && a.year === view.getFullYear());
+                  return (
+                    <div
+                      key={day}
+                      title={ev ? `${ev.label} às ${ev.time}` : undefined}
+                      aria-label={`${day}${ev ? `, ${ev.label} às ${ev.time}` : ''}${isToday ? ', hoje' : ''}`}
+                      className={`rounded-lg py-1.5 text-sm tabular-nums ${
+                        isToday ? 'bg-[#0a5c53] font-bold text-white' : ev ? 'bg-emerald-50 font-semibold text-[#0a5c53] ring-1 ring-emerald-200' : 'text-slate-700'
                       }`}
                     >
                       {day}
-                      {hasEvent && !isSelected && (
-                        <span className="absolute bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 bg-[#147d72] rounded-full" />
-                      )}
                     </div>
                   );
                 })}
               </div>
-
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
-                <span className="font-semibold text-slate-800">Próxima Consulta:</span>
-                <span className="text-[11px] font-bold bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded text-[#147d72]">
-                  18 Nov • 09:00
-                </span>
+              <div className="mt-auto border-t border-slate-100 pt-4">
+                <h3 className="mb-1 text-sm font-semibold">Próximas consultas</h3>
+                {upcoming.length ? (
+                  <ul>
+                    {upcoming.map((a) => (
+                      <li key={`${a.year}-${a.month}-${a.day}`}>
+                        <button
+                          onClick={() => setView(new Date(a.year, a.month, 1))}
+                          className={`flex w-full items-center justify-between gap-3 rounded-lg px-2 py-2 text-left text-sm hover:bg-slate-50 cursor-pointer ${FOCUS}`}
+                        >
+                          <span className="font-medium">{a.label}</span>
+                          <span className="tabular-nums text-slate-500">
+                            {a.date.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}, {a.time}
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-sm text-slate-500">Nenhuma consulta futura agendada.</p>
+                )}
               </div>
-            </div>
+            </Panel>
+          </div>
 
-          </section>
-
-          {/* MÓDULOS INFORMATIVOS INFERIORES */}
-          <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2">
-            
-            <div className="lg:col-span-6 bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs">
-              <h3 className="text-sm font-bold text-slate-900 mb-2 flex items-center gap-2">
-                <Icon name="laptopMedical" /> Diagnóstico e Insights da IA Vitaly
-              </h3>
-              <p className="text-xs text-slate-600 leading-relaxed mb-3">
-                Análise baseada nos exames recentes e sintomas relatados: O quadro de pressão arterial apresentou excelente estabilidade durante a última semana após o ajuste da medicação diurna.
+          {/* Linha 3: IA | observações */}
+          <div className="grid gap-6 lg:grid-cols-12">
+            <Panel className="lg:col-span-5" icon={Sparkles} title="Insights da IA Vitaly">
+              <p className="text-sm leading-relaxed text-slate-700">
+                A pressão arterial ficou estável durante a última semana, após o ajuste da medicação diurna.
               </p>
-              <div className="p-3 bg-emerald-50/60 rounded-xl border border-emerald-200/60 text-xs text-[#147d72] font-medium">
-                <strong>Orientação do Sistema:</strong> Manter posologia atual e realizar retorno preventivo em 30 dias.
+              <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/60 px-4 py-3 text-sm text-[#0a5c53]">
+                <strong className="font-semibold">Sugestão:</strong> manter a posologia atual e agendar retorno preventivo em 30 dias.
               </div>
-            </div>
+              <p className="mt-auto pt-4 text-xs text-slate-500">Sugestão gerada automaticamente. Não substitui a avaliação clínica.</p>
+            </Panel>
 
-            <div className="lg:col-span-6 bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs">
-              <h3 className="text-sm font-bold text-slate-900 mb-2 flex items-center gap-2">
-                <Icon name="shieldHalved" /> Observações do Turno
-              </h3>
-              <textarea 
-                placeholder="Registre alterações comportamentais, apetite ou queixas do paciente..."
-                className="w-full h-20 p-2.5 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-[#147d72] resize-none"
+            <Panel className="lg:col-span-7" icon={FileText} title="Observações do turno">
+              <label htmlFor={`${uid}-note`} className="sr-only">Nova observação</label>
+              <textarea
+                id={`${uid}-note`}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="Registre mudanças de comportamento, apetite ou queixas do paciente"
+                className={`min-h-24 w-full flex-1 resize-none rounded-xl border border-slate-300 p-3 text-sm placeholder:text-slate-400 ${FOCUS}`}
               />
-              <div className="flex justify-end mt-2">
-                <button className="bg-[#147d72] hover:bg-[#147d72] text-white px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer">
-                  Salvar Anotação
+              <div className="mt-3 flex items-center justify-between gap-3">
+                <p className="truncate text-xs text-slate-500">
+                  {notes[0] ? `Última anotação às ${notes[0].at}: ${notes[0].text}` : 'Nenhuma anotação neste turno.'}
+                </p>
+                <button
+                  onClick={saveNote}
+                  disabled={!note.trim()}
+                  className={`shrink-0 rounded-lg bg-[#147d72] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#0d6d62] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer ${FOCUS}`}
+                >
+                  Salvar anotação
                 </button>
               </div>
-            </div>
-
-          </section>
-
+            </Panel>
+          </div>
         </div>
       </main>
 
-      {/* FOOTER NO FIM DA PÁGINA */}
-      <footer className="w-full bg-[#0e5951] text-slate-300 border-t border-emerald-900/60 py-8 px-4 sm:px-8">
-        <div className="max-w-[16000  px] mx-auto flex flex-col md:flex-row items-center justify-between gap-4 text-xs">
-          
-          <div className="flex items-center gap-3">
-            <img 
-              src={logoVitaly} 
-              alt="Vitaly Logo" 
-              className="h-20 w-auto object-contain brightness-0 invert opacity-90" 
-            />
-            <span className="text-emerald-300/60">|</span>
-            <span className="text-emerald-100/80 font-medium">
-              Plataforma de Gestão de Saúde e Cuidado Clínico
-            </span>
-          </div>
+      {/* Se o Footer tiver bg próprio, remova-o de dentro do componente */}
+      <div className="bg-[#0a5c53] text-emerald-50">
+        <Footer />
+      </div>
 
-          <div className="flex items-center gap-6 text-slate-300/80">
-            <a href="#termos" className="hover:text-white transition">Termos de Uso</a>
-            <a href="#privacidade" className="hover:text-white transition">Política de Privacidade</a>
-            <a href="#suporte" className="hover:text-white transition">Suporte Técnico</a>
-          </div>
-
-          <div className="text-slate-400 text-center md:text-right">
-            © {new Date().getFullYear()} Vitaly Health System. Todos os direitos reservados.
-          </div>
-
-        </div>
-      </footer>
-
-      {/* MODAL DE ADIÇÃO DE REMÉDIOS */}
-      <AnimatePresence>
-        {showAddModal && (
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 z-50"
-          >
-            <motion.div 
-              initial={{ scale: 0.95 }}
-              animate={{ scale: 1 }}
-              exit={{ scale: 0.95 }}
-              className="bg-white p-6 rounded-2xl shadow-xl w-full max-w-md border border-slate-200"
-            >
-              <h3 className="text-base font-bold text-slate-900 mb-4">Cadastrar Novo Medicamento</h3>
-              <form onSubmit={handleAddMedication} className="space-y-3.5">
+      {/* Modal: adicionar remédio */}
+      {open && (
+        <div
+          onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+        >
+          <div role="dialog" aria-modal="true" aria-labelledby={`${uid}-t`} className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+            <h2 id={`${uid}-t`} className="mb-4 text-lg font-bold">Adicionar remédio</h2>
+            <form onSubmit={addDose} className="space-y-4">
+              <div>
+                <label htmlFor={`${uid}-n`} className={label}>Nome do medicamento</label>
+                <input id={`${uid}-n`} ref={nameRef} required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Ex.: Paracetamol" className={input} />
+              </div>
+              <div>
+                <label htmlFor={`${uid}-d`} className={label}>Dosagem</label>
+                <input id={`${uid}-d`} value={form.dosage} onChange={(e) => setForm({ ...form, dosage: e.target.value })} placeholder="Ex.: 750 mg" className={input} />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Nome do Medicamento</label>
-                  <input 
-                    type="text" 
-                    required
-                    value={newMedName}
-                    onChange={(e) => setNewMedName(e.target.value)}
-                    placeholder="Ex: Paracetamol"
-                    className="w-full p-2 border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-[#147d72]"
-                  />
+                  <label htmlFor={`${uid}-h`} className={label}>Horário</label>
+                  <input id={`${uid}-h`} type="time" required value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} className={input} />
                 </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">Dosagem</label>
-                    <input 
-                      type="text" 
-                      value={newMedDosage}
-                      onChange={(e) => setNewMedDosage(e.target.value)}
-                      placeholder="Ex: 750mg"
-                      className="w-full p-2 border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-[#147d72]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">Horário</label>
-                    <input 
-                      type="text" 
-                      required
-                      value={newMedTime}
-                      onChange={(e) => setNewMedTime(e.target.value)}
-                      placeholder="Ex: 14:00"
-                      className="w-full p-2 border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-[#147d72]"
-                    />
-                  </div>
+                <div>
+                  <label htmlFor={`${uid}-w`} className={label}>Dia</label>
+                  <select id={`${uid}-w`} value={form.day} onChange={(e) => setForm({ ...form, day: e.target.value })} className={input}>
+                    <option value="today">Hoje</option>
+                    <option value="tomorrow">Amanhã</option>
+                  </select>
                 </div>
-
-                <div className="flex items-center justify-end gap-2 pt-3">
-                  <button 
-                    type="button"
-                    onClick={() => setShowAddModal(false)}
-                    className="px-3.5 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-lg"
-                  >
-                    Cancelar
-                  </button>
-                  <button 
-                    type="submit"
-                    className="px-3.5 py-1.5 text-xs font-bold bg-[#147d72] text-white rounded-lg hover:bg-[#074740]"
-                  >
-                    Salvar
-                  </button>
-                </div>
-              </form>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setOpen(false)} className={`rounded-lg px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer ${FOCUS}`}>
+                  Cancelar
+                </button>
+                <button type="submit" className={`rounded-lg bg-[#147d72] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0d6d62] cursor-pointer ${FOCUS}`}>
+                  Adicionar remédio
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

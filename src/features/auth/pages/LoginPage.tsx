@@ -432,7 +432,7 @@ export function LoginPage() {
   };
 
   return (
-    <main className="min-h-screen relative bg-linear-to-br from-[#0a4b45] via-[#0e7168] to-[#1e9384] text-white font-sans overflow-hidden flex flex-col justify-between">
+    <main className="min-h-screen relative bg-linear-to-br from-[#0a4b45] via-[#] to-[#1e9384] text-white font-sans overflow-hidden flex flex-col justify-between">
       <InteractiveBackground3D />
       <div className="absolute inset-0 bg-black/15 backdrop-blur-[1px] z-1 pointer-events-none" />
 
