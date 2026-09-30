@@ -6,6 +6,7 @@ import { TestAuthPage } from '../features/tests/pages/TestAuhtPage';
 import { LoginPage } from '../features/auth/pages/LoginPage';
 import { ForgotPasswordPage } from '../features/auth/pages/ForgotPasswordPage';
 import { HomePage } from '../features/auth/pages/HomePage';
+import ProfilePage from '../features/auth/pages/ProfilePage';
 
 // Importe as páginas que você já tem (exemplo com placeholders)
 const RegisterPage = () => <div>Register Page</div>;
@@ -23,6 +24,11 @@ const router = createBrowserRouter([
     path: ROUTE_PATHS.LOGIN,
     element: <LoginPage />,
   },
+ 
+{
+  path: '/perfil', 
+  element: <ProfilePage />,
+},
   {
     path: '/test',
     element: <TestPage />,
