@@ -1,5 +1,5 @@
 import { type FormEvent, type MouseEvent, useEffect, useMemo, useState, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Float } from '@react-three/drei';
@@ -194,6 +194,8 @@ function getPasswordStrength(password: string) {
 // --- COMPONENTE PRINCIPAL ---
 export function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const redirectTo = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname;
   useTheme();
 
   const { login, register, loginWithGoogle } = useAuth();
@@ -272,7 +274,7 @@ export function LoginPage() {
     try {
       await login(email, password);
       setToast({ message: 'Login realizado com sucesso!', type: 'success' });
-      navigate(ROUTE_PATHS.DASHBOARD);
+      navigate(redirectTo || ROUTE_PATHS.DASHBOARD, { replace: true });
     } catch (error: any) {
       const message = error?.response?.data?.detail || error?.message || 'Erro ao fazer login.';
       setToast({ message, type: 'error' });
@@ -420,7 +422,7 @@ export function LoginPage() {
 
           await loginWithGoogle(response.access_token, undefined);
           setToast({ message: 'Login com Vitaly realizado com sucesso!', type: 'success' });
-          navigate(ROUTE_PATHS.DASHBOARD);
+          navigate(redirectTo || ROUTE_PATHS.DASHBOARD, { replace: true });
         },
       });
 

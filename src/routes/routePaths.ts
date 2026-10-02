@@ -7,8 +7,11 @@ export const ROUTE_PATHS = {
 
   // Privadas
   DASHBOARD: '/dashboard',
+  PRONTUARIOS: '/prontuarios',
   PROFILE: '/profile',
   SETTINGS: '/settings',
+  AI_DIAGNOSIS: '/ia-diagnostico',
+  VITAL_SIGNS: '/sinais-vitais',
 
   // Health Record
   DOCUMENTS: '/documents',

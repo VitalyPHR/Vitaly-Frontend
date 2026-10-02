@@ -292,7 +292,7 @@ const CheckCircle = () => (
 // ---------------------------------------------------------------------------
 
 export function VitalyDashboard() {
-  const [userName] = useState('Dra. Ana');
+  const [userName] = useState('Dr. Otávio');
   const [patientName] = useState('Dona Maria Silva');
 
   const [now, setNow] = useState(() => new Date());
