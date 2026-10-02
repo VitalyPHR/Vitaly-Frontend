@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Icon } from "./Icons";
 import { ROUTE_PATHS } from "@/routes/routePaths";
 import logoVitaly from "@/assets/logo-vitaly.svg";
@@ -24,15 +24,15 @@ export default function Header({ userName = "Ana" }: HeaderProps) {
       </div>
 
       <nav className="hidden xl:flex items-center gap-6 text-xs font-medium">
-        <a href="#dashboard" className="text-white font-bold border-b-2 border-emerald-300 pb-0.5">Homepage</a>
-        <a href="#prontuarios" className="text-emerald-100/80 hover:text-white transition">Prontuários</a>
-        <a href="#ia-diagnostico" className="text-emerald-100/80 hover:text-white transition flex items-center gap-1">
+        <Link to={ROUTE_PATHS.DASHBOARD} className="text-white font-bold border-b-2 border-emerald-300 pb-0.5">Homepage</Link>
+        <Link to={ROUTE_PATHS.PRONTUARIOS} className="text-emerald-100/80 hover:text-white transition">Prontuários</Link>
+        <Link to={ROUTE_PATHS.AI_DIAGNOSIS} className="text-emerald-100/80 hover:text-white transition flex items-center gap-1">
           <span>IA Diagnóstico</span>
           <span className="text-[9px] bg-emerald-800 text-emerald-200 px-1.5 py-0.2 rounded font-bold border border-emerald-600">PRO</span>
-        </a>
-        <a href="#prescricoes" className="text-emerald-100/80 hover:text-white transition">Prescrições</a>
-        <a href="#sinais-vitais" className="text-emerald-100/80 hover:text-white transition">Sinais Vitais</a>
-        <a href="#timeline" className="text-emerald-100/80 hover:text-white transition">Linha do Tempo</a>
+        </Link>
+        <Link to={ROUTE_PATHS.TREATMENTS} className="text-emerald-100/80 hover:text-white transition">Prescrições</Link>
+        <Link to={ROUTE_PATHS.VITAL_SIGNS} className="text-emerald-100/80 hover:text-white transition">Sinais Vitais</Link>
+        <Link to={ROUTE_PATHS.TIMELINE} className="text-emerald-100/80 hover:text-white transition">Linha do Tempo</Link>
       </nav>
 
       <div className="flex items-center gap-3">
