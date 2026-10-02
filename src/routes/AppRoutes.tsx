@@ -10,6 +10,7 @@ import { VitalyDashboard } from '../features/auth/pages/DashboardPage';
 import { PrivateRoute } from './PrivateRoute';
 import { ProntuariosPage } from '../features/auth/pages/ProntuarioPage';
 import { ProfilePage } from '../features/auth/pages/ProfilePage';
+import { AgendaPage } from '@/features/auth/pages/AgendaPage';
 
 // Importe as páginas que você já tem (exemplo com placeholders)
 const RegisterPage = () => <div>Register Page</div>;
@@ -47,6 +48,12 @@ const router = createBrowserRouter([
     path: ROUTE_PATHS.REGISTER,
     element: <RegisterPage />,
   },
+
+  {
+    path: ROUTE_PATHS.AGENDA,
+    element: <AgendaPage />,
+  },
+
   {
     path: ROUTE_PATHS.FORGOT_PASSWORD,
     element: <ForgotPasswordPage />,
