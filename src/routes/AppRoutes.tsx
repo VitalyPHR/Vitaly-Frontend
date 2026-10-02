@@ -3,22 +3,28 @@ import { ROUTE_PATHS } from './routePaths';
 import { TestPage } from '../features/tests/pages/TestPage';
 import { ThemeTest } from '../features/tests/pages/ThemeTest';
 import { TestAuthPage } from '../features/tests/pages/TestAuhtPage';
+import { HomePage } from '../features/auth/pages/HomePage';
 import { LoginPage } from '../features/auth/pages/LoginPage';
 import { ForgotPasswordPage } from '../features/auth/pages/ForgotPasswordPage';
-import { HomePage } from '../features/auth/pages/HomePage';
+import { VitalyDashboard } from '../features/auth/pages/DashboardPage';
+import { PrivateRoute } from './PrivateRoute';
 
 // Importe as páginas que você já tem (exemplo com placeholders)
 const RegisterPage = () => <div>Register Page</div>;
 const NotFoundPage = () => <div>404 - Página não encontrada</div>;
 
 const router = createBrowserRouter([
-  // Redirecionamento da raiz ('/') para a Dashboard ou Login
+  // Redirecionamento da raiz para a homepage
   {
     path: '/',
-    element: <Navigate to={ROUTE_PATHS.DASHBOARD} replace />,
+    element: <Navigate to={ROUTE_PATHS.HOMEPAGE} replace />,
   },
 
   // Rotas Públicas (sem autenticação)
+  {
+    path: ROUTE_PATHS.HOMEPAGE,
+    element: <HomePage />,
+  },
   {
     path: ROUTE_PATHS.LOGIN,
     element: <LoginPage />,
@@ -43,71 +49,76 @@ const router = createBrowserRouter([
     path: ROUTE_PATHS.FORGOT_PASSWORD,
     element: <ForgotPasswordPage />,
   },
+  {
+    path: ROUTE_PATHS.DASHBOARD,
+    element: <VitalyDashboard />,
+  },
 
   // Rotas Privadas (com autenticação)
   {
-    path: ROUTE_PATHS.DASHBOARD,
-    element: <HomePage />,
-  },
-  {
-    path: ROUTE_PATHS.PROFILE,
-    element: <div>Profile Page</div>,
-  },
-  {
-    path: ROUTE_PATHS.SETTINGS,
-    element: <div>Settings Page</div>,
-  },
-  {
-    path: ROUTE_PATHS.DOCUMENTS,
-    element: <div>Documents Page</div>,
-  },
-  {
-    path: ROUTE_PATHS.DOCUMENT_UPLOAD,
-    element: <div>Upload Document Page</div>,
-  },
-  {
-    path: ROUTE_PATHS.DOCUMENT_DETAIL,
-    element: <div>Document Detail Page</div>,
-  },
-  {
-    path: ROUTE_PATHS.OCR_REVIEW,
-    element: <div>OCR Review Page</div>,
-  },
-  {
-    path: ROUTE_PATHS.TREATMENTS,
-    element: <div>Treatments Page</div>,
-  },
-  {
-    path: ROUTE_PATHS.TREATMENT_NEW,
-    element: <div>New Treatment Page</div>,
-  },
-  {
-    path: ROUTE_PATHS.TREATMENT_DETAIL,
-    element: <div>Treatment Detail Page</div>,
-  },
-  {
-    path: ROUTE_PATHS.TIMELINE,
-    element: <div>Timeline Page</div>,
-  },
-  {
-    path: ROUTE_PATHS.EMERGENCY_PROFILE,
-    element: <div>Emergency Profile Page</div>,
-  },
-  {
-    path: ROUTE_PATHS.EMERGENCY_QRCODE,
-    element: <div>QR Code Page</div>,
-  },
-  {
-    path: ROUTE_PATHS.EMERGENCY_SOS,
-    element: <div>SOS Page</div>,
-  },
-  {
-    path: ROUTE_PATHS.DEPENDENTS,
-    element: <div>Dependents Page</div>,
-  },
-  {
-    path: ROUTE_PATHS.CAREGIVER_DASHBOARD,
-    element: <div>Caregiver Dashboard Page</div>,
+    element: <PrivateRoute />,
+    children: [
+      {
+        path: ROUTE_PATHS.PROFILE,
+        element: <div>Profile Page</div>,
+      },
+      {
+        path: ROUTE_PATHS.SETTINGS,
+        element: <div>Settings Page</div>,
+      },
+      {
+        path: ROUTE_PATHS.DOCUMENTS,
+        element: <div>Documents Page</div>,
+      },
+      {
+        path: ROUTE_PATHS.DOCUMENT_UPLOAD,
+        element: <div>Upload Document Page</div>,
+      },
+      {
+        path: ROUTE_PATHS.DOCUMENT_DETAIL,
+        element: <div>Document Detail Page</div>,
+      },
+      {
+        path: ROUTE_PATHS.OCR_REVIEW,
+        element: <div>OCR Review Page</div>,
+      },
+      {
+        path: ROUTE_PATHS.TREATMENTS,
+        element: <div>Treatments Page</div>,
+      },
+      {
+        path: ROUTE_PATHS.TREATMENT_NEW,
+        element: <div>New Treatment Page</div>,
+      },
+      {
+        path: ROUTE_PATHS.TREATMENT_DETAIL,
+        element: <div>Treatment Detail Page</div>,
+      },
+      {
+        path: ROUTE_PATHS.TIMELINE,
+        element: <div>Timeline Page</div>,
+      },
+      {
+        path: ROUTE_PATHS.EMERGENCY_PROFILE,
+        element: <div>Emergency Profile Page</div>,
+      },
+      {
+        path: ROUTE_PATHS.EMERGENCY_QRCODE,
+        element: <div>QR Code Page</div>,
+      },
+      {
+        path: ROUTE_PATHS.EMERGENCY_SOS,
+        element: <div>SOS Page</div>,
+      },
+      {
+        path: ROUTE_PATHS.DEPENDENTS,
+        element: <div>Dependents Page</div>,
+      },
+      {
+        path: ROUTE_PATHS.CAREGIVER_DASHBOARD,
+        element: <div>Caregiver Dashboard Page</div>,
+      },
+    ],
   },
 
   // 404 - Sempre no final
