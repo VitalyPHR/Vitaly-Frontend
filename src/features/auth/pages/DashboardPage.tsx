@@ -1,48 +1,64 @@
 /**
- * VitalyDashboard v2 (substitui a versão anterior).
+ * VitalyDashboard v3 — layout do painel de referência, adaptado ao Vitaly.
  *
- * Decisões de layout
- * - Sem sidebar: o Header já tem a navegação (Prontuários, IA, Prescrições...), então os ícones duplicavam.
- * - Conteúdo em linhas de 2 painéis com altura igual. Cada painel preenche a linha (sem "buracos"):
- *   listas se distribuem, gráficos crescem e rodapés ficam ancorados na base.
+ * Estrutura (igual à imagem)
+ * - Coluna lateral "Doses do dia" (como "Pacientes do dia"): ao clicar numa dose abre o cartão de detalhes
+ *   com o botão de ação; no rodapé da coluna fica o bloco "Conheça a linha do cuidado".
+ * - Faixa verde de aviso, barra de filtros, faixa com 4 indicadores grandes,
+ *   4 cards com gráficos (pizza, rosca, rosca, relógio + barras) e gráfico de linha de largura total.
+ * - Abaixo, mantive as funções do Vitaly no mesmo estilo: sinais vitais, consultas, IA e observações.
  *
- * Ajustes fora deste arquivo
- * - Fonte (opcional): <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet" />
- * - Header sticky precisa de fundo opaco (ex.: `bg-white`), senão o conteúdo aparece por baixo dele ao rolar.
- * - Footer: se tiver `bg-*` próprio, remova; a cor vem do wrapper abaixo.
+ * Cores: troque em THEME (ex.: título azul #1565c0 para ficar idêntico ao original).
+ * HEADER_OFFSET: altura do Header fixo (h-20 → pt-20). Se o Header for sticky/no fluxo, use ''.
  */
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   ResponsiveContainer,
   LineChart,
   Line,
+  BarChart,
+  Bar,
+  Cell,
+  PieChart,
+  Pie,
   XAxis,
   YAxis,
   CartesianGrid,
+  ReferenceLine,
   Tooltip,
 } from 'recharts';
 import {
-  Pill,
   Activity,
+  Ban,
   CalendarDays,
-  Clock,
   Check,
-  Plus,
-  ChevronLeft,
-  ChevronRight,
-  TrendingUp,
-  TrendingDown,
-  Minus,
+  Clock,
   Droplet,
-  Wind,
-  Thermometer,
-  Stethoscope,
-  Sparkles,
   FileText,
+  Minus,
+  Plus,
+  Sparkles,
+  Stethoscope,
+  Thermometer,
+  TrendingDown,
+  TrendingUp,
+  Wind,
   type LucideIcon,
 } from 'lucide-react';
 import { Footer } from '@/components/Footer';
 import Header from '@/components/Header';
+
+const HEADER_OFFSET = 'pt-20';
+
+const THEME = {
+  title: '#0e7168', // títulos dos cards e botões
+  titleHover: '#0a5c53',
+  taken: '#7cc7bd', // fatias / barras
+  pending: '#a5d0f2',
+  late: '#ffb74d',
+  danger: '#e57373',
+  ok: '#43a047',
+};
 
 // ---------------------------------------------------------------------------
 // TIPOS E DADOS DE DEMONSTRAÇÃO
@@ -57,7 +73,6 @@ interface Dose {
   taken: boolean;
 }
 type DoseState = 'taken' | 'overdue' | 'soon' | 'scheduled';
-
 interface Vital {
   id: string;
   label: string;
@@ -107,20 +122,10 @@ const APPOINTMENTS: Appointment[] = [
 
 const TREND = { up: TrendingUp, down: TrendingDown, stable: Minus };
 const TREND_LABEL = { up: 'em alta', down: 'em queda', stable: 'estável' };
+const STATE_LABEL: Record<DoseState, string> = { taken: 'Tomada', overdue: 'Atrasada', soon: 'Em breve', scheduled: 'Agendada' };
+const STATE_DOT: Record<DoseState, string> = { taken: 'bg-emerald-500', overdue: 'bg-red-500', soon: 'bg-amber-400', scheduled: 'bg-slate-300' };
 
-const STATE: Record<DoseState, { label: string; dot: string; chip: string; bar: string }> = {
-  taken: { label: 'Tomada', dot: 'bg-emerald-500', chip: 'bg-emerald-50 text-emerald-800', bar: 'bg-[#0a5c53]' },
-  overdue: { label: 'Atrasada', dot: 'bg-red-500 motion-safe:animate-pulse', chip: 'bg-red-50 text-red-700', bar: 'bg-red-500' },
-  soon: { label: 'Em breve', dot: 'bg-amber-400', chip: 'bg-amber-50 text-amber-800', bar: 'bg-slate-400' },
-  scheduled: { label: 'Agendada', dot: 'bg-slate-300', chip: 'bg-slate-100 text-slate-600', bar: 'bg-slate-400' },
-};
-
-// Espaço reservado para o Header quando ele é `fixed` (fica por cima do conteúdo).
-// Use a mesma altura do Header: h-16 → pt-16, h-20 → pt-20, h-24 → pt-24.
-// Se o Header for `sticky` ou estiver no fluxo normal, troque por ''.
-const HEADER_OFFSET = 'pt-20';
-
-const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#147d72]';
+const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0e7168]';
 
 // ---------------------------------------------------------------------------
 // HELPERS
@@ -142,56 +147,145 @@ const byTime = (a: Dose, b: Dose) =>
   Number(!!a.tomorrow) - Number(!!b.tomorrow) || toMin(a.time) - toMin(b.time);
 const vitalStatus = (v: Vital) => (v.value < v.min ? 'Abaixo' : v.value > v.max ? 'Acima' : 'Normal');
 const greeting = (h: number) => (h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite');
-const initials = (name: string) =>
-  name.split(' ').filter((_, i, a) => i === 1 || i === a.length - 1).map((p) => p[0]).join('');
+const periodOf = (t: string) => (toMin(t) < 720 ? 'Manhã' : toMin(t) < 1080 ? 'Tarde' : 'Noite');
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 // ---------------------------------------------------------------------------
 // COMPONENTES DE APOIO
 // ---------------------------------------------------------------------------
 
-function Panel({
-  icon: I,
+type Slice = { name: string; value: number; color: string };
+
+function Card({
   title,
-  badge,
+  action,
   children,
   className = '',
 }: {
-  icon: LucideIcon;
   title: string;
-  badge?: React.ReactNode;
+  action?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
 }) {
   return (
-    <section className={`flex flex-col rounded-2xl border border-slate-200 bg-white ${className}`}>
-      <header className="flex items-center justify-between gap-3 px-6 pt-5 pb-4">
-        <h2 className="flex items-center gap-2 text-base font-semibold">
-          <I className="h-[18px] w-[18px] text-[#147d72]" aria-hidden />
+    <section className={`flex flex-col rounded-md border border-slate-200 bg-white ${className}`}>
+      <header className="flex items-center justify-between gap-3 px-5 pt-4">
+        <h2 className="text-[17px]" style={{ color: THEME.title }}>
           {title}
         </h2>
-        {badge}
+        {action}
       </header>
-      <div className="flex flex-1 flex-col px-6 pb-6">{children}</div>
+      <div className="flex flex-1 flex-col px-5 pb-5 pt-3">{children}</div>
     </section>
   );
 }
 
 function Tag({ tone = 'neutral', children }: { tone?: 'neutral' | 'good' | 'warn'; children: React.ReactNode }) {
-  const tones = {
-    neutral: 'bg-slate-100 text-slate-600',
-    good: 'bg-emerald-50 text-emerald-800',
-    warn: 'bg-amber-50 text-amber-800',
-  };
-  return <span className={`rounded-md px-2 py-0.5 text-xs font-medium ${tones[tone]}`}>{children}</span>;
+  const tones = { neutral: 'bg-slate-100 text-slate-600', good: 'bg-emerald-50 text-emerald-800', warn: 'bg-amber-50 text-amber-800' };
+  return <span className={`rounded px-2 py-0.5 text-xs font-medium ${tones[tone]}`}>{children}</span>;
 }
 
-function Dot(props: { cx?: number; cy?: number; payload?: { rate: number } }) {
-  const { cx, cy, payload } = props;
-  if (cx == null || cy == null || !payload) return null;
+function Legend({ data }: { data: Slice[] }) {
   return (
-    <circle cx={cx} cy={cy} r={5} fill={payload.rate < ALERT_BELOW ? '#d97706' : '#147d72'} stroke="#fff" strokeWidth={2} />
+    <ul className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-slate-600">
+      {data.map((d) => (
+        <li key={d.name} className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: d.color }} aria-hidden />
+          {d.name} <span className="tabular-nums text-slate-400">({d.value})</span>
+        </li>
+      ))}
+    </ul>
   );
 }
+
+const RAD = Math.PI / 180;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const pctLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent }: any) => {
+  const r = innerRadius + (outerRadius - innerRadius) * 0.55;
+  return (
+    <text x={cx + r * Math.cos(-midAngle * RAD)} y={cy + r * Math.sin(-midAngle * RAD)} fill="#1f2937" textAnchor="middle" dominantBaseline="central" fontSize={12} fontWeight={600}>
+      {`${Math.round(percent * 100)}%`}
+    </text>
+  );
+};
+
+/** Rosca (com número no centro) ou pizza cheia (sem `center`). */
+function Chart({ data, center, caption }: { data: Slice[]; center?: string; caption?: string }) {
+  const visible = data.filter((d) => d.value > 0);
+  return (
+    <>
+      <div className="relative mx-auto h-48 w-48 max-w-full">
+        {visible.length ? (
+          <ResponsiveContainer width="100%" height="100%">
+            <PieChart>
+              <Pie
+                data={visible}
+                dataKey="value"
+                nameKey="name"
+                innerRadius={center ? '64%' : 0}
+                outerRadius="100%"
+                stroke="#fff"
+                strokeWidth={2}
+                isAnimationActive={false}
+                label={center ? false : pctLabel}
+                labelLine={false}
+              >
+                {visible.map((d) => (
+                  <Cell key={d.name} fill={d.color} />
+                ))}
+              </Pie>
+            </PieChart>
+          </ResponsiveContainer>
+        ) : (
+          <div className="h-full rounded-full border-[18px] border-slate-100" />
+        )}
+        {center && (
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+            <span className="text-5xl font-light tabular-nums text-slate-400">{center}</span>
+            <span className="text-xs text-slate-400">{caption}</span>
+          </div>
+        )}
+      </div>
+      <Legend data={data} />
+    </>
+  );
+}
+
+function Ring({ pct, color, label, sub }: { pct: number; color: string; label: string; sub: string }) {
+  const r = 16;
+  const c = 2 * Math.PI * r;
+  return (
+    <div className="flex items-center gap-2">
+      <div className="relative h-11 w-11 shrink-0">
+        <svg viewBox="0 0 40 40" className="h-full w-full -rotate-90" aria-hidden>
+          <circle cx="20" cy="20" r={r} fill="none" stroke="#e5e7eb" strokeWidth="4" />
+          <circle cx="20" cy="20" r={r} fill="none" stroke={color} strokeWidth="4" strokeLinecap="round" strokeDasharray={`${(pct / 100) * c} ${c}`} />
+        </svg>
+        <span className="absolute inset-0 flex items-center justify-center text-[10px] font-semibold text-slate-600 tabular-nums">{Math.round(pct)}%</span>
+      </div>
+      <div className="text-xs leading-tight">
+        <p className="font-semibold text-slate-700">{label}</p>
+        <p className="text-slate-400">{sub}</p>
+      </div>
+    </div>
+  );
+}
+
+function Stat({ value, label, icon, tone = 'text-slate-600' }: { value: number; label: string; icon: React.ReactNode; tone?: string }) {
+  return (
+    <div className="flex flex-col items-center px-4 py-6 text-center">
+      <span className={`text-4xl font-bold tabular-nums ${tone}`}>{value}</span>
+      <span className={`mt-1 text-sm ${tone === 'text-slate-600' ? 'text-slate-400' : tone}`}>{label}</span>
+      <span className={`mt-3 ${tone === 'text-slate-600' ? 'text-slate-500' : tone}`}>{icon}</span>
+    </div>
+  );
+}
+
+const CheckCircle = () => (
+  <span className="flex h-5 w-5 items-center justify-center rounded-full border-2 border-current">
+    <Check className="h-3 w-3" strokeWidth={3} aria-hidden />
+  </span>
+);
 
 // ---------------------------------------------------------------------------
 // TELA
@@ -219,25 +313,40 @@ export function VitalyDashboard() {
     () => [...doses].sort(byTime).map((dose) => ({ dose, state: doseState(dose, nowMin) })),
     [doses, nowMin]
   );
-  const next = items.find((x) => x.state !== 'taken');
+  const total = items.length;
   const count = (s: DoseState[]) => items.filter((x) => s.includes(x.state)).length;
   const taken = count(['taken']);
   const overdue = count(['overdue']);
-  const upcomingDoses = count(['soon', 'scheduled']);
+  const pending = count(['soon', 'scheduled']);
   const toggle = (id: number) => setDoses((p) => p.map((d) => (d.id === id ? { ...d, taken: !d.taken } : d)));
+  const pct = (n: number) => (total ? (n / total) * 100 : 0);
 
-  const nextText = next
-    ? next.dose.tomorrow
-      ? `Amanhã às ${next.dose.time}`
-      : next.state === 'overdue'
-      ? `Atrasada há ${span(nowMin - toMin(next.dose.time))} (era às ${next.dose.time})`
-      : `Às ${next.dose.time}, em ${span(toMin(next.dose.time) - nowMin)}`
-    : '';
+  const next = items.find((x) => x.state !== 'taken');
+  const nextInfo = !next
+    ? { big: '—', sub: 'Todas as doses confirmadas', late: false }
+    : next.dose.tomorrow
+    ? { big: next.dose.time, sub: `Amanhã: ${next.dose.name} ${next.dose.dosage}`, late: false }
+    : next.state === 'overdue'
+    ? { big: span(nowMin - toMin(next.dose.time)), sub: `Atraso: ${next.dose.name} ${next.dose.dosage}`, late: true }
+    : { big: span(toMin(next.dose.time) - nowMin), sub: `${next.dose.name} ${next.dose.dosage}, às ${next.dose.time}`, late: false };
 
-  const avg = Math.round(ADHERENCE.reduce((s, d) => s + d.rate, 0) / ADHERENCE.length);
+  const statusData: Slice[] = [
+    { name: 'Tomadas', value: taken, color: THEME.taken },
+    { name: 'Pendentes', value: pending, color: THEME.pending },
+    { name: 'Atrasadas', value: overdue, color: THEME.late },
+  ];
+  const periodData: Slice[] = (['Manhã', 'Tarde', 'Noite'] as const).map((p, i) => ({
+    name: p,
+    value: items.filter((x) => periodOf(x.dose.time) === p).length,
+    color: [THEME.late, THEME.pending, THEME.taken][i],
+  }));
   const outOfRange = VITALS.filter((v) => vitalStatus(v) !== 'Normal').length;
+  const vitalsData: Slice[] = [
+    { name: 'Na faixa', value: VITALS.length - outOfRange, color: THEME.taken },
+    { name: 'Fora da faixa', value: outOfRange, color: THEME.late },
+  ];
 
-  // Consultas e calendário
+  // Consultas futuras
   const upcoming = useMemo(() => {
     const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     return APPOINTMENTS.map((a) => ({ ...a, date: new Date(a.year, a.month, a.day) }))
@@ -246,20 +355,23 @@ export function VitalyDashboard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dayKey]);
 
-  const [view, setView] = useState(() => new Date(now.getFullYear(), now.getMonth(), 1));
-  const cells = useMemo(() => {
-    const y = view.getFullYear();
-    const m = view.getMonth();
-    const blanks: null[] = Array.from({ length: new Date(y, m, 1).getDay() }, () => null);
-    return [...blanks, ...Array.from({ length: new Date(y, m + 1, 0).getDate() }, (_, i) => i + 1)];
-  }, [view]);
-  const shift = (n: number) => setView((d) => new Date(d.getFullYear(), d.getMonth() + n, 1));
-  const monthLabel = (() => {
-    const s = view.toLocaleString('pt-BR', { month: 'long', year: 'numeric' });
-    return s.charAt(0).toUpperCase() + s.slice(1);
-  })();
+  // Cartão de detalhes da dose (lista lateral)
+  const [sel, setSel] = useState<number | null>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    if (sel === null) return;
+    const onDown = (e: MouseEvent) => !listRef.current?.contains(e.target as Node) && setSel(null);
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setSel(null);
+    document.addEventListener('mousedown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [sel]);
 
   // Observações
+  const uid = useId();
   const [note, setNote] = useState('');
   const [notes, setNotes] = useState<{ text: string; at: string }[]>([]);
   const saveNote = () => {
@@ -271,7 +383,6 @@ export function VitalyDashboard() {
   };
 
   // Modal
-  const uid = useId();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ name: '', dosage: '', time: '', day: 'today' });
   const nameRef = useRef<HTMLInputElement>(null);
@@ -292,324 +403,286 @@ export function VitalyDashboard() {
     setForm({ name: '', dosage: '', time: '', day: 'today' });
     setOpen(false);
   };
-  const input = `w-full rounded-lg border border-slate-300 px-3 py-2 text-sm placeholder:text-slate-400 ${FOCUS}`;
+
+  const btn = `rounded px-4 py-2 text-xs font-bold uppercase tracking-wide text-white transition-colors cursor-pointer ${FOCUS}`;
+  const input = `w-full rounded border border-slate-300 px-3 py-2 text-sm placeholder:text-slate-400 ${FOCUS}`;
   const label = 'mb-1 block text-sm font-medium text-slate-700';
+  const dateLabel = now.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
   return (
-    <div
-      className="flex min-h-screen flex-col bg-[#f4f7fa] text-slate-900 antialiased"
-      style={{ fontFamily: "'Figtree', ui-sans-serif, system-ui, sans-serif" }}
-    >
+    <div className="flex min-h-screen flex-col bg-[#f5f7f9] text-slate-700 antialiased">
       <Header />
 
-      <main className={`flex-1 ${HEADER_OFFSET}`}>
-        <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-8 sm:px-8">
-          {/* Saudação e paciente */}
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-              {greeting(now.getHours())}, {userName}
-            </h1>
-            <div className="flex items-center gap-3">
-              <span aria-hidden className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-100 text-sm font-bold text-[#0a5c53]">
-                {initials(patientName)}
-              </span>
-              <div>
-                <p className="font-semibold leading-tight">{patientName}</p>
-                <p className="flex flex-wrap gap-x-3 text-sm text-slate-500">
-                  <span>78 anos</span>
-                  <span>Prontuário nº 8492</span>
-                  <span>
-                    Responsável: <strong className="font-semibold text-slate-700">{userName}</strong>
-                  </span>
-                </p>
-              </div>
-              {IS_DEMO && <Tag>Dados de demonstração</Tag>}
-            </div>
+      <div className={`flex flex-1 flex-col lg:flex-row ${HEADER_OFFSET}`}>
+        {/* COLUNA LATERAL: doses do dia */}
+        <aside className="relative z-20 flex w-full flex-col border-b border-slate-200 bg-white lg:sticky lg:top-20 lg:h-[calc(100vh-5rem)] lg:w-72 lg:shrink-0 lg:border-b-0 lg:border-r">
+          <div className="flex items-center justify-between px-5 py-5">
+            <h2 className="text-xl text-slate-700">Doses do dia</h2>
+            <button
+              onClick={() => setOpen(true)}
+              aria-label="Adicionar remédio"
+              title="Adicionar remédio"
+              className={`flex h-8 w-8 items-center justify-center rounded-full text-white cursor-pointer ${FOCUS}`}
+              style={{ backgroundColor: THEME.title }}
+            >
+              <Plus className="h-4 w-4" />
+            </button>
           </div>
 
-          {/* HERO: próxima dose + indicadores */}
-          <section aria-labelledby="next-dose" className="grid overflow-hidden rounded-3xl bg-[#0a5c53] text-white lg:grid-cols-[1fr_17rem]">
-            <div className="flex flex-col justify-center gap-6 p-7 sm:p-9">
-              {next ? (
-                <>
-                  <div>
-                    <p id="next-dose" className="text-sm text-emerald-100">Próxima dose</p>
-                    <p className="mt-1 text-4xl font-bold tracking-tight sm:text-5xl">
-                      {next.dose.name} <span className="text-2xl font-medium text-emerald-100/90 sm:text-3xl">{next.dose.dosage}</span>
-                    </p>
-                    <p className={`mt-3 inline-flex items-center gap-1.5 text-base ${next.state === 'overdue' ? 'font-semibold text-amber-200' : 'text-emerald-50'}`}>
-                      <Clock className="h-4 w-4" aria-hidden />
-                      {nextText}
-                    </p>
-                  </div>
+          {items.length ? (
+            <ul ref={listRef} className="border-t border-slate-200">
+              {items.map(({ dose, state }) => (
+                <li key={dose.id} className="relative border-b border-slate-200">
                   <button
-                    onClick={() => toggle(next.dose.id)}
-                    className={`inline-flex w-fit items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-[#0a5c53] transition-colors hover:bg-emerald-50 cursor-pointer ${FOCUS}`}
+                    onClick={() => setSel(sel === dose.id ? null : dose.id)}
+                    aria-expanded={sel === dose.id}
+                    className={`flex w-full items-center justify-between gap-3 px-5 py-3 text-left hover:bg-slate-50 cursor-pointer ${FOCUS} ${sel === dose.id ? 'bg-slate-50' : ''}`}
                   >
-                    <Check className="h-4 w-4" aria-hidden />
-                    Marcar como tomada
-                  </button>
-                </>
-              ) : (
-                <div>
-                  <p id="next-dose" className="text-3xl font-bold">Todas as doses foram confirmadas</p>
-                  <p className="mt-2 text-emerald-100">Nenhuma dose pendente. Adicione um remédio na linha do cuidado para cadastrar outra.</p>
-                </div>
-              )}
-            </div>
-            <dl className="grid grid-cols-3 divide-x divide-white/15 bg-black/10 lg:grid-cols-1 lg:divide-x-0 lg:divide-y">
-              {[
-                { l: 'Doses pendentes', v: String(overdue + upcomingDoses) },
-                { l: 'Atrasadas', v: String(overdue) },
-                { l: 'Adesão da semana', v: `${avg}%` },
-              ].map((s) => (
-                <div key={s.l} className="flex flex-col justify-center px-5 py-5 lg:px-7">
-                  <dt className="order-2 text-sm text-emerald-100">{s.l}</dt>
-                  <dd className="order-1 text-3xl font-bold tabular-nums">{s.v}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-
-          {/* Linha 1: linha do cuidado | sinais vitais */}
-          <div className="grid gap-6 lg:grid-cols-12">
-            <Panel
-              className="lg:col-span-7"
-              icon={Clock}
-              title="Linha do cuidado"
-              badge={
-                <button
-                  onClick={() => setOpen(true)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-sm font-semibold text-[#0a5c53] transition-colors hover:bg-emerald-100 cursor-pointer ${FOCUS}`}
-                >
-                  <Plus className="h-4 w-4" aria-hidden />
-                  Adicionar remédio
-                </button>
-              }
-            >
-              <ol className="relative space-y-3 before:absolute before:bottom-2 before:left-[4.875rem] before:top-2 before:w-px before:bg-slate-200">
-                {items.map(({ dose, state }) => (
-                  <li key={dose.id} className="relative flex items-center gap-4">
-                    <div className="w-14 shrink-0 text-right">
-                      <p className="text-base font-bold tabular-nums">{dose.time}</p>
-                      {dose.tomorrow && <p className="text-xs text-slate-500">Amanhã</p>}
-                    </div>
-                    <span className={`relative z-10 h-3 w-3 shrink-0 rounded-full ring-4 ring-white ${STATE[state].dot}`} aria-hidden />
-                    <div
-                      className={`flex flex-1 items-center justify-between gap-3 rounded-xl border px-4 py-3 ${
-                        state === 'overdue' ? 'border-red-200 bg-red-50/50' : 'border-slate-200 bg-slate-50/60'
-                      } ${state === 'taken' ? 'opacity-70' : ''}`}
-                    >
-                      <div className="min-w-0">
-                        <p className={`truncate text-sm font-semibold ${state === 'taken' ? 'text-slate-500 line-through' : ''}`}>
-                          {dose.name} <span className="font-normal text-slate-500">{dose.dosage}</span>
-                        </p>
-                        <span className={`mt-1 inline-block rounded px-1.5 py-0.5 text-xs font-medium ${STATE[state].chip}`}>
-                          {STATE[state].label}
-                        </span>
-                      </div>
-                      <button
-                        onClick={() => toggle(dose.id)}
-                        aria-pressed={dose.taken}
-                        className={`shrink-0 rounded-lg px-3 py-2 text-sm font-semibold transition-colors cursor-pointer ${FOCUS} ${
-                          dose.taken
-                            ? 'border border-emerald-200 bg-white text-[#0a5c53] hover:bg-emerald-50'
-                            : 'bg-[#0a5c53] text-white hover:bg-[#0d6d62]'
-                        }`}
-                      >
-                        {dose.taken ? 'Tomada ✓' : 'Marcar como tomada'}
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-
-              {/* Progresso do dia, ancorado na base do painel */}
-              <div className="mt-auto pt-6">
-                <div className="mb-2 flex items-baseline justify-between text-sm">
-                  <span className="font-semibold">Progresso de hoje</span>
-                  <span className="tabular-nums text-slate-500">{taken} de {items.length} tomadas</span>
-                </div>
-                <div
-                  role="img"
-                  aria-label={`${taken} tomadas, ${upcomingDoses} agendadas, ${overdue} atrasadas`}
-                  className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-slate-100"
-                >
-                  {[
-                    { n: taken, c: STATE.taken.bar },
-                    { n: upcomingDoses, c: STATE.scheduled.bar },
-                    { n: overdue, c: STATE.overdue.bar },
-                  ].map((s, i) => s.n > 0 && <div key={i} className={s.c} style={{ width: `${(s.n / items.length) * 100}%` }} />)}
-                </div>
-                <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-500">
-                  <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-[#0a5c53]" />Tomadas {taken}</span>
-                  <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-slate-400" />Agendadas {upcomingDoses}</span>
-                  <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-red-500" />Atrasadas {overdue}</span>
-                </div>
-              </div>
-            </Panel>
-
-            <Panel
-              className="lg:col-span-5"
-              icon={Activity}
-              title="Sinais vitais"
-              badge={<Tag tone={outOfRange ? 'warn' : 'good'}>{outOfRange ? `${outOfRange} fora da faixa` : 'Todos na faixa'}</Tag>}
-            >
-              <ul className="flex flex-1 flex-col justify-between divide-y divide-slate-100">
-                {VITALS.map((v) => {
-                  const status = vitalStatus(v);
-                  const T = TREND[v.trend];
-                  return (
-                    <li key={v.id} className="flex items-center gap-3 py-3 first:pt-0">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100">
-                        <v.icon className="h-4 w-4 text-slate-600" aria-hidden />
+                    <span className="min-w-0">
+                      <span className="block text-xs font-semibold tabular-nums" style={{ color: THEME.title }}>
+                        {dose.time}
+                        {dose.tomorrow ? ' (amanhã)' : ''}
                       </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium">{v.label}</p>
-                        <p className="text-xs text-slate-500">Referência {v.range} {v.unit}</p>
-                      </div>
-                      <div className="text-right">
-                        <p className="flex items-center justify-end gap-1.5 text-sm font-bold tabular-nums">
-                          {v.display} <span className="text-xs font-normal text-slate-500">{v.unit}</span>
-                          <T className="h-3.5 w-3.5 text-slate-400" aria-label={TREND_LABEL[v.trend]} />
-                        </p>
-                        <span className={`mt-0.5 inline-block rounded px-1.5 py-0.5 text-xs font-medium ${status === 'Normal' ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'}`}>
-                          {status === 'Normal' ? 'Normal' : `${status} da faixa`}
-                        </span>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-              <p className="mt-4 text-xs text-slate-500">Faixas gerais para adultos; ajuste conforme o paciente.</p>
-            </Panel>
-          </div>
+                      <span className={`block truncate text-sm ${state === 'taken' ? 'text-slate-400 line-through' : 'text-slate-700'}`}>
+                        {dose.name} {dose.dosage}
+                      </span>
+                    </span>
+                    <span className="flex shrink-0 items-center gap-2 text-slate-400">
+                      <span className={`h-2 w-2 rounded-full ${STATE_DOT[state]}`} aria-label={STATE_LABEL[state]} />
+                      {state === 'taken' ? <Check className="h-4 w-4 text-emerald-600" aria-hidden /> : <CalendarDays className="h-4 w-4" aria-hidden />}
+                    </span>
+                  </button>
 
-          {/* Linha 2: adesão | agenda */}
-          <div className="grid gap-6 lg:grid-cols-12">
-            <Panel className="lg:col-span-7" icon={TrendingUp} title="Evolução da adesão" badge={<Tag>Últimos 7 dias</Tag>}>
-              <div className="relative min-h-64 flex-1">
-                <div className="absolute inset-0">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={ADHERENCE} margin={{ top: 12, right: 12, left: -16, bottom: 0 }}>
-                      <CartesianGrid vertical={false} stroke="#eef2f6" />
-                      <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#64748b' }} />
-                      <YAxis domain={[0, 100]} ticks={[0, 50, 100]} axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#64748b' }} unit="%" />
-                      <Tooltip contentStyle={{ borderRadius: 10, border: '1px solid #e2e8f0', fontSize: 12 }} formatter={(v) => [`${v}%`, 'Adesão']} />
-                      <Line type="monotone" dataKey="rate" stroke="#147d72" strokeWidth={2.5} dot={<Dot />} activeDot={{ r: 7 }} />
-                    </LineChart>
-                  </ResponsiveContainer>
-                </div>
-              </div>
-              <p className="mt-3 flex items-center gap-2 text-xs text-slate-500">
-                <span className="h-2.5 w-2.5 rounded-full bg-amber-600" aria-hidden />
-                Dias abaixo de {ALERT_BELOW}% aparecem em âmbar
-              </p>
-            </Panel>
-
-            <Panel
-              className="lg:col-span-5"
-              icon={CalendarDays}
-              title="Agenda de consultas"
-              badge={<Tag>{upcoming.length} agendada(s)</Tag>}
-            >
-              <div className="mb-2 flex items-center justify-between">
-                <span className="text-sm font-semibold">{monthLabel}</span>
-                <div className="flex gap-1">
-                  {[
-                    { n: -1, l: 'Mês anterior', I: ChevronLeft },
-                    { n: 1, l: 'Próximo mês', I: ChevronRight },
-                  ].map(({ n, l, I }) => (
-                    <button key={n} onClick={() => shift(n)} aria-label={l} className={`rounded-md p-1.5 text-slate-600 hover:bg-slate-100 cursor-pointer ${FOCUS}`}>
-                      <I className="h-4 w-4" />
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="grid grid-cols-7 gap-1 text-center">
-                {['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((d, i) => (
-                  <div key={i} aria-hidden className="pb-1 text-xs font-medium text-slate-500">{d}</div>
-                ))}
-                {cells.map((day, i) => {
-                  if (day === null) return <div key={`b-${i}`} />;
-                  const isToday = day === now.getDate() && view.getMonth() === now.getMonth() && view.getFullYear() === now.getFullYear();
-                  const ev = APPOINTMENTS.find((a) => a.day === day && a.month === view.getMonth() && a.year === view.getFullYear());
-                  return (
-                    <div
-                      key={day}
-                      title={ev ? `${ev.label} às ${ev.time}` : undefined}
-                      aria-label={`${day}${ev ? `, ${ev.label} às ${ev.time}` : ''}${isToday ? ', hoje' : ''}`}
-                      className={`rounded-lg py-1.5 text-sm tabular-nums ${
-                        isToday ? 'bg-[#0a5c53] font-bold text-white' : ev ? 'bg-emerald-50 font-semibold text-[#0a5c53] ring-1 ring-emerald-200' : 'text-slate-700'
-                      }`}
-                    >
-                      {day}
+                  {sel === dose.id && (
+                    <div className="border-t border-slate-200 bg-white p-4 text-sm shadow-lg lg:absolute lg:left-full lg:top-0 lg:z-30 lg:w-72 lg:border lg:border-t-0">
+                      <p>Status: <strong className="font-semibold">{STATE_LABEL[state]}</strong></p>
+                      <p>Horário: <strong className="font-semibold">{dose.time}{dose.tomorrow ? ' (amanhã)' : ''}</strong></p>
+                      <p>Dosagem: <strong className="font-semibold">{dose.dosage}</strong></p>
+                      <p>Paciente: <strong className="font-semibold">{patientName}</strong></p>
+                      <button
+                        onClick={() => {
+                          toggle(dose.id);
+                          setSel(null);
+                        }}
+                        className={`${btn} mt-3 w-full`}
+                        style={{ backgroundColor: dose.taken ? '#64748b' : THEME.title }}
+                      >
+                        {dose.taken ? 'Desfazer' : 'Marcar como tomada'}
+                      </button>
+                      <p className="mt-3 text-[11px] text-slate-500">*Cadastrada por {userName}</p>
                     </div>
-                  );
-                })}
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="border-t border-slate-200 px-5 py-6 text-sm text-slate-500">Nenhuma dose cadastrada hoje.</p>
+          )}
+
+          <div className="mt-auto px-5 py-6">
+            <h3 className="text-xl font-bold text-slate-700">Conheça a linha do cuidado</h3>
+            <p className="mt-2 text-sm text-slate-600">Clique em uma dose acima e confirme o horário assim que o medicamento for administrado.</p>
+            <div className="mt-5 flex justify-center">
+              <span className="flex h-24 w-24 items-center justify-center rounded-full bg-emerald-50">
+                <Stethoscope className="h-12 w-12" style={{ color: THEME.title }} aria-hidden />
+              </span>
+            </div>
+          </div>
+        </aside>
+
+        {/* CONTEÚDO */}
+        <main className="min-w-0 flex-1">
+          <div className="space-y-4 p-4 sm:p-6">
+            {/* Faixa de aviso */}
+            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 rounded-md bg-[#e4f3e8] px-4 py-4 text-center text-[#1b5e3a]">
+              <p className="font-medium">
+                {greeting(now.getHours())}, {userName}. Você acompanha {patientName}: {plural(pending + overdue, 'dose pendente', 'doses pendentes')} hoje.
+              </p>
+              <button onClick={() => setOpen(true)} className={`${btn} !normal-case !tracking-normal !text-sm`} style={{ backgroundColor: THEME.title }}>
+                Adicionar remédio
+              </button>
+            </div>
+
+            {/* Filtros */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-y border-slate-200 bg-white px-4 py-3">
+              <p className="text-sm capitalize text-slate-600">
+                {dateLabel} {IS_DEMO && <Tag>Dados de demonstração</Tag>}
+              </p>
+              <div className="flex items-center gap-3 text-sm">
+                <label htmlFor={`${uid}-pac`} className="text-slate-600">Paciente</label>
+                <select id={`${uid}-pac`} className={`w-56 rounded border border-slate-300 bg-white px-2 py-1.5 text-sm ${FOCUS}`} defaultValue={patientName}>
+                  <option>{patientName}</option>
+                </select>
               </div>
-              <div className="mt-auto border-t border-slate-100 pt-4">
-                <h3 className="mb-1 text-sm font-semibold">Próximas consultas</h3>
+            </div>
+
+            {/* Indicadores */}
+            <section aria-label="Indicadores de hoje" className="grid grid-cols-2 divide-x divide-y divide-slate-200 rounded-md border border-slate-200 bg-white sm:grid-cols-4 sm:divide-y-0">
+              <Stat value={total} label="Doses agendadas" icon={<CalendarDays className="h-5 w-5" aria-hidden />} />
+              <Stat value={pending} label="Doses pendentes" icon={<Clock className="h-5 w-5" aria-hidden />} />
+              <Stat value={taken} label="Doses tomadas" tone="text-[#43a047]" icon={<CheckCircle />} />
+              <Stat value={overdue} label="Doses atrasadas" tone={overdue ? 'text-red-600' : 'text-slate-600'} icon={<Ban className="h-5 w-5" aria-hidden />} />
+            </section>
+
+            {/* Cards com gráficos */}
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+              <Card title="Doses de hoje">
+                <Chart data={statusData} />
+                <div className="mt-auto flex items-center justify-center gap-4 pt-5">
+                  <Ring pct={pct(taken)} color="#2196f3" label="Tomadas" sub={`Total: ${taken}`} />
+                  <span className="h-10 w-px bg-slate-200" aria-hidden />
+                  <Ring pct={pct(pending + overdue)} color="#9575cd" label="A tomar" sub={`Total: ${pending + overdue}`} />
+                </div>
+              </Card>
+
+              <Card title="Doses por período">
+                <Chart data={periodData} center={String(total)} caption="Doses" />
+              </Card>
+
+              <Card title="Sinais vitais">
+                <Chart data={vitalsData} center={String(VITALS.length)} caption="Sinais" />
+              </Card>
+
+              <Card title="Próxima dose">
+                <p className={`flex items-center justify-center gap-2 text-3xl font-semibold italic ${nextInfo.late ? 'text-red-600' : 'text-slate-600'}`}>
+                  <Clock className="h-7 w-7" aria-hidden />
+                  {nextInfo.big}
+                </p>
+                <p className="mt-1 text-center text-xs text-slate-500">{nextInfo.sub}</p>
+                <h3 className="mb-2 mt-5 text-[17px]" style={{ color: THEME.title }}>Adesão por dia</h3>
+                <div className="relative min-h-36 flex-1">
+                  <div className="absolute inset-0">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={ADHERENCE} margin={{ top: 14, right: 0, left: 0, bottom: 0 }}>
+                        <ReferenceLine y={100} stroke="#cbd5e1" strokeDasharray="3 3" label={{ value: '100%', position: 'insideTopLeft', fontSize: 10, fill: '#94a3b8' }} />
+                        <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#94a3b8' }} />
+                        <YAxis hide domain={[0, 100]} />
+                        <Tooltip cursor={false} contentStyle={{ fontSize: 12 }} formatter={(v) => [`${v}%`, 'Adesão']} />
+                        <Bar dataKey="rate" radius={[2, 2, 0, 0]}>
+                          {ADHERENCE.map((d) => (
+                            <Cell key={d.day} fill={d.rate < ALERT_BELOW ? THEME.late : THEME.taken} />
+                          ))}
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+              </Card>
+            </div>
+
+            {/* Evolução (largura total) */}
+            <Card title="Evolução da adesão no período">
+              <div className="h-64 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={ADHERENCE} margin={{ top: 12, right: 16, left: -16, bottom: 0 }}>
+                    <CartesianGrid stroke="#eef2f6" />
+                    <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#64748b' }} />
+                    <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#64748b' }} unit="%" />
+                    <Tooltip contentStyle={{ borderRadius: 6, fontSize: 12 }} formatter={(v) => [`${v}%`, 'Adesão']} />
+                    <Line type="monotone" dataKey="rate" stroke={THEME.title} strokeWidth={2} dot={{ r: 4, fill: '#fff', stroke: THEME.title, strokeWidth: 2 }} activeDot={{ r: 6 }} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </Card>
+
+            {/* Sinais vitais + consultas */}
+            <div className="grid gap-4 lg:grid-cols-12">
+              <Card className="lg:col-span-8" title="Sinais vitais" action={<Tag tone={outOfRange ? 'warn' : 'good'}>{outOfRange ? `${outOfRange} fora da faixa` : 'Todos na faixa'}</Tag>}>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[34rem] text-sm">
+                    <thead>
+                      <tr className="border-b border-slate-200 text-left text-xs text-slate-400">
+                        <th className="py-2 font-medium">Sinal</th>
+                        <th className="py-2 font-medium">Valor</th>
+                        <th className="py-2 font-medium">Referência</th>
+                        <th className="py-2 font-medium">Situação</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {VITALS.map((v) => {
+                        const status = vitalStatus(v);
+                        const T = TREND[v.trend];
+                        return (
+                          <tr key={v.id}>
+                            <td className="py-3">
+                              <span className="flex items-center gap-2 font-medium">
+                                <v.icon className="h-4 w-4 text-slate-400" aria-hidden />
+                                {v.label}
+                              </span>
+                            </td>
+                            <td className="py-3 tabular-nums">
+                              <span className="inline-flex items-center gap-1.5 font-semibold">
+                                {v.display} <span className="text-xs font-normal text-slate-400">{v.unit}</span>
+                                <T className="h-3.5 w-3.5 text-slate-400" aria-label={TREND_LABEL[v.trend]} />
+                              </span>
+                            </td>
+                            <td className="py-3 text-xs text-slate-500">{v.range} {v.unit}</td>
+                            <td className="py-3">
+                              <Tag tone={status === 'Normal' ? 'good' : 'warn'}>{status === 'Normal' ? 'Normal' : `${status} da faixa`}</Tag>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="mt-3 text-xs text-slate-500">Faixas gerais para adultos; ajuste conforme o paciente.</p>
+              </Card>
+
+              <Card className="lg:col-span-4" title="Próximas consultas" action={<Tag>{upcoming.length} agendada(s)</Tag>}>
                 {upcoming.length ? (
-                  <ul>
+                  <ul className="divide-y divide-slate-100">
                     {upcoming.map((a) => (
-                      <li key={`${a.year}-${a.month}-${a.day}`}>
-                        <button
-                          onClick={() => setView(new Date(a.year, a.month, 1))}
-                          className={`flex w-full items-center justify-between gap-3 rounded-lg px-2 py-2 text-left text-sm hover:bg-slate-50 cursor-pointer ${FOCUS}`}
-                        >
-                          <span className="font-medium">{a.label}</span>
-                          <span className="tabular-nums text-slate-500">
-                            {a.date.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}, {a.time}
-                          </span>
-                        </button>
+                      <li key={`${a.year}-${a.month}-${a.day}`} className="flex items-center gap-3 py-3 first:pt-0">
+                        <span className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded border border-slate-200 text-center leading-none">
+                          <span className="text-lg font-bold tabular-nums">{a.day}</span>
+                          <span className="text-[10px] uppercase text-slate-400">{a.date.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '')}</span>
+                        </span>
+                        <div>
+                          <p className="text-sm font-medium">{a.label}</p>
+                          <p className="text-xs tabular-nums text-slate-500">às {a.time}</p>
+                        </div>
                       </li>
                     ))}
                   </ul>
                 ) : (
                   <p className="text-sm text-slate-500">Nenhuma consulta futura agendada.</p>
                 )}
-              </div>
-            </Panel>
-          </div>
+              </Card>
+            </div>
 
-          {/* Linha 3: IA | observações */}
-          <div className="grid gap-6 lg:grid-cols-12">
-            <Panel className="lg:col-span-5" icon={Sparkles} title="Insights da IA Vitaly">
-              <p className="text-sm leading-relaxed text-slate-700">
-                A pressão arterial ficou estável durante a última semana, após o ajuste da medicação diurna.
-              </p>
-              <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/60 px-4 py-3 text-sm text-[#0a5c53]">
-                <strong className="font-semibold">Sugestão:</strong> manter a posologia atual e agendar retorno preventivo em 30 dias.
-              </div>
-              <p className="mt-auto pt-4 text-xs text-slate-500">Sugestão gerada automaticamente. Não substitui a avaliação clínica.</p>
-            </Panel>
+            {/* IA + observações */}
+            <div className="grid gap-4 lg:grid-cols-12">
+              <Card className="lg:col-span-5" title="Insights da IA Vitaly" action={<Sparkles className="h-4 w-4" style={{ color: THEME.title }} aria-hidden />}>
+                <p className="text-sm leading-relaxed">A pressão arterial ficou estável durante a última semana, após o ajuste da medicação diurna.</p>
+                <div className="mt-4 rounded border border-emerald-200 bg-emerald-50/60 px-4 py-3 text-sm text-[#0a5c53]">
+                  <strong className="font-semibold">Sugestão:</strong> manter a posologia atual e agendar retorno preventivo em 30 dias.
+                </div>
+                <p className="mt-auto pt-4 text-xs text-slate-500">Sugestão gerada automaticamente. Não substitui a avaliação clínica.</p>
+              </Card>
 
-            <Panel className="lg:col-span-7" icon={FileText} title="Observações do turno">
-              <label htmlFor={`${uid}-note`} className="sr-only">Nova observação</label>
-              <textarea
-                id={`${uid}-note`}
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder="Registre mudanças de comportamento, apetite ou queixas do paciente"
-                className={`min-h-24 w-full flex-1 resize-none rounded-xl border border-slate-300 p-3 text-sm placeholder:text-slate-400 ${FOCUS}`}
-              />
-              <div className="mt-3 flex items-center justify-between gap-3">
-                <p className="truncate text-xs text-slate-500">
-                  {notes[0] ? `Última anotação às ${notes[0].at}: ${notes[0].text}` : 'Nenhuma anotação neste turno.'}
-                </p>
-                <button
-                  onClick={saveNote}
-                  disabled={!note.trim()}
-                  className={`shrink-0 rounded-lg bg-[#147d72] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#0d6d62] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer ${FOCUS}`}
-                >
-                  Salvar anotação
-                </button>
-              </div>
-            </Panel>
+              <Card className="lg:col-span-7" title="Observações do turno" action={<FileText className="h-4 w-4" style={{ color: THEME.title }} aria-hidden />}>
+                <label htmlFor={`${uid}-note`} className="sr-only">Nova observação</label>
+                <textarea
+                  id={`${uid}-note`}
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  placeholder="Registre mudanças de comportamento, apetite ou queixas do paciente"
+                  className={`min-h-24 w-full flex-1 resize-none rounded border border-slate-300 p-3 text-sm placeholder:text-slate-400 ${FOCUS}`}
+                />
+                <div className="mt-3 flex items-center justify-between gap-3">
+                  <p className="truncate text-xs text-slate-500">
+                    {notes[0] ? `Última anotação às ${notes[0].at}: ${notes[0].text}` : 'Nenhuma anotação neste turno.'}
+                  </p>
+                  <button onClick={saveNote} disabled={!note.trim()} className={`${btn} shrink-0 disabled:cursor-not-allowed disabled:opacity-40`} style={{ backgroundColor: THEME.title }}>
+                    Salvar anotação
+                  </button>
+                </div>
+              </Card>
+            </div>
           </div>
-        </div>
-      </main>
+        </main>
+      </div>
 
       {/* Se o Footer tiver bg próprio, remova-o de dentro do componente */}
       <div className="bg-[#0a5c53] text-emerald-50">
@@ -618,12 +691,9 @@ export function VitalyDashboard() {
 
       {/* Modal: adicionar remédio */}
       {open && (
-        <div
-          onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
-        >
-          <div role="dialog" aria-modal="true" aria-labelledby={`${uid}-t`} className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
-            <h2 id={`${uid}-t`} className="mb-4 text-lg font-bold">Adicionar remédio</h2>
+        <div onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+          <div role="dialog" aria-modal="true" aria-labelledby={`${uid}-t`} className="w-full max-w-md rounded-md bg-white p-6 shadow-xl">
+            <h2 id={`${uid}-t`} className="mb-4 text-lg font-semibold" style={{ color: THEME.title }}>Adicionar remédio</h2>
             <form onSubmit={addDose} className="space-y-4">
               <div>
                 <label htmlFor={`${uid}-n`} className={label}>Nome do medicamento</label>
@@ -647,11 +717,11 @@ export function VitalyDashboard() {
                 </div>
               </div>
               <div className="flex justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setOpen(false)} className={`rounded-lg px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer ${FOCUS}`}>
+                <button type="button" onClick={() => setOpen(false)} className={`rounded px-4 py-2 text-xs font-bold uppercase tracking-wide text-slate-600 hover:bg-slate-100 cursor-pointer ${FOCUS}`}>
                   Cancelar
                 </button>
-                <button type="submit" className={`rounded-lg bg-[#147d72] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0d6d62] cursor-pointer ${FOCUS}`}>
-                  Adicionar remédio
+                <button type="submit" className={btn} style={{ backgroundColor: THEME.title }}>
+                  Adicionar
                 </button>
               </div>
             </form>

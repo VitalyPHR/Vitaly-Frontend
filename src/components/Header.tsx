@@ -11,7 +11,7 @@ export default function Header({ userName = "Ana" }: HeaderProps) {
   const navigate = useNavigate();
 
   return (
-    <header className="w-full bg-black/20 backdrop-blur-md text-slate-300 border-t border-white/10 d text-white px-4 sm:px-8 py-2.5 shadow-xs flex items-center justify-between fixed top-0 left-0 z-40 border-b">
+    <header className="w-full bg-[#147d72]/100 backdrop-blur-md text-slate-300 border-t border-white/10 d text-white px-4 sm:px-8 py-2.5 shadow-xs flex items-center justify-between fixed top-0 left-0 z-40 border-b">
       <div className="flex items-center gap-3">
         <img 
           src={logoVitaly} 
