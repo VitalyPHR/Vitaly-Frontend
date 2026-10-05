@@ -33,6 +33,7 @@ export default function Header({ userName = "Ana" }: HeaderProps) {
         <Link to={ROUTE_PATHS.TREATMENTS} className="text-emerald-100/80 hover:text-white transition">Prescrições</Link>
         <Link to={ROUTE_PATHS.VITAL_SIGNS} className="text-emerald-100/80 hover:text-white transition">Sinais Vitais</Link>
         <Link to={ROUTE_PATHS.TIMELINE} className="text-emerald-100/80 hover:text-white transition">Linha do Tempo</Link>
+        <Link to={ROUTE_PATHS.AGENDAR_CONSULTA} className="text-emerald-100/80 hover:text-white transition">Consulta</Link>
       </nav>
 
       <div className="flex items-center gap-3">

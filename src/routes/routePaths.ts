@@ -12,6 +12,7 @@ export const ROUTE_PATHS = {
   SETTINGS: '/settings',
   AI_DIAGNOSIS: '/ia-diagnostico',
   VITAL_SIGNS: '/sinais-vitais',
+  AGENDAR_CONSULTA: '/consulta',
 
   // Health Record
   DOCUMENTS: '/documents',
