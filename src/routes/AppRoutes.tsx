@@ -11,6 +11,7 @@ import { PrivateRoute } from './PrivateRoute';
 import { ProntuariosPage } from '../features/auth/pages/ProntuarioPage';
 import { ProfilePage } from '../features/auth/pages/ProfilePage';
 import { AgendarConsultaPage } from "../features/auth/pages/AgendarConsultaPage";
+import SettingsPage from "../features/auth/pages/SettingsPage"
 
 // Importe as páginas que você já tem (exemplo com placeholders)
 const RegisterPage = () => <div>Register Page</div>;
@@ -60,10 +61,18 @@ const router = createBrowserRouter([
     path: ROUTE_PATHS.DASHBOARD,
     element: <VitalyDashboard />,
   },
+   {
+        path: ROUTE_PATHS.SETTINGS,
+        element: <SettingsPage />,
+      },
   {
     path: ROUTE_PATHS.PRONTUARIOS,
     element: <ProntuariosPage />,
   },
+  {
+        path: ROUTE_PATHS.PROFILE,
+        element: <ProfilePage />,
+      },
   // Rotas Privadas (com autenticação)
   {
     element: <PrivateRoute />,
@@ -76,14 +85,8 @@ const router = createBrowserRouter([
         path: ROUTE_PATHS.VITAL_SIGNS,
         element: <div>Sinais Vitais Page</div>,
       },
-      {
-        path: ROUTE_PATHS.PROFILE,
-        element: <ProfilePage />,
-      },
-      {
-        path: ROUTE_PATHS.SETTINGS,
-        element: <div>Settings Page</div>,
-      },
+      
+     
       {
         path: ROUTE_PATHS.DOCUMENTS,
         element: <div>Documents Page</div>,
