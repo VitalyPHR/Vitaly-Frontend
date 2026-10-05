@@ -56,6 +56,25 @@ export const authService = {
     // Remove dados do usuário do contexto/estado
   },
 
+  async passwordReset(
+    data: {
+      email: string
+    }
+  ) {
+    await api.post('/auth/password/reset/', data);
+    console.log('Email Enviado!')
+  },
+
+  async passwordResetConfirm(data:{
+    token: string,
+    new_password1: string,
+    new_password2: string
+  }) {
+    await api.post('/auth/password/reset/confirm/', data)
+    console.log("Senha resetada!");
+    
+  },
+
   async getProfile() {
     const response = await api.get('/auth/user/');
     console.log('Profile retrieved:', response.data);

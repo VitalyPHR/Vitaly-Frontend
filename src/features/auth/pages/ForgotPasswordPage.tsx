@@ -11,6 +11,8 @@ import logoVitaly from '@/assets/logo-vitaly.svg';
 import { Icon } from '@/components/Icons';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
+import { authService } from '@/services/authService';
+import axios from 'axios'
 
 // --- COMPONENTE DA ANIMAÇÃO 3D ---
 function CapsuleMesh({
@@ -154,7 +156,31 @@ function isValidEmail(email: string) {
 }
 
 function getErrorMessage(error: unknown) {
-  return error instanceof Error ? error.message : 'Erro ao enviar e-mail de recuperação.';
+  if (axios.isAxiosError(error)) {
+    const data = error.response?.data;
+
+    if (typeof data === 'string' && data.trim()) return data;
+
+    if (data && typeof data === 'object') {
+      // Pega a primeira chave de erro retornada pelo backend
+      const firstKey = Object.keys(data)[0];
+      if (firstKey) {
+        const value = (data as Record<string, unknown>)[firstKey];
+        if (Array.isArray(value) && value.length > 0) return String(value[0]);
+        if (typeof value === 'string') return value;
+      }
+    }
+
+    if (error.response?.status === 429) {
+      return 'Muitas tentativas. Tente novamente em alguns minutos.';
+    }
+
+    return error.message || 'Erro ao enviar e-mail de recuperação.';
+  }
+
+  return error instanceof Error
+    ? error.message
+    : 'Erro ao enviar e-mail de recuperação.';
 }
 
 export function ForgotPasswordPage() {
@@ -173,34 +199,36 @@ export function ForgotPasswordPage() {
   }, [toast]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  event.preventDefault();
 
-    if (!email) {
-      setToast({ message: 'Por favor, informe seu e-mail.', type: 'error' });
-      return;
-    }
+  if (!email) {
+    setToast({ message: 'Por favor, informe seu e-mail.', type: 'error' });
+    return;
+  }
 
-    if (!isValidEmail(email)) {
-      setToast({ message: 'Digite um e-mail válido.', type: 'error' });
-      return;
-    }
+  if (!isValidEmail(email)) {
+    setToast({ message: 'Digite um e-mail válido.', type: 'error' });
+    return;
+  }
 
-    setIsLoading(true);
+  setIsLoading(true);
 
-    try {
-      await new Promise((resolve) => setTimeout(resolve, 1200));
-
-      setIsSubmitted(true);
-      setToast({
-        message: 'Instruções enviadas para o seu e-mail!',
-        type: 'success',
-      });
-    } catch (error: unknown) {
-      setToast({ message: getErrorMessage(error), type: 'error' });
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  try {
+    await authService.passwordReset({email});
+  } catch (error) {
+  // Só mostra erro real para 5xx / network; ignora 404 de "email não existe"
+  if (axios.isAxiosError(error) && error.response?.status && error.response.status < 500) {
+    // não revela
+  } else {
+    setToast({ message: getErrorMessage(error), type: 'error' });
+    setIsLoading(false);
+    return;
+  }
+  }
+  setIsSubmitted(true);
+  setToast({ message: 'Instruções enviadas para o seu e-mail!', type: 'success' });
+  setIsLoading(false);
+};
 
   return (
     <main className="min-h-screen relative bg-linear-to-br from-[#0a4b45] via-[#0e7168] to-[#1e9384] text-white font-sans overflow-hidden flex flex-col justify-between">
