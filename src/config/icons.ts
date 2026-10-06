@@ -1,4 +1,4 @@
-import { faEye, faEyeSlash, faLaptopMedical, faStethoscope, faHeartPulse, faShieldHalved, faCheck, faArrowRight} from '@fortawesome/free-solid-svg-icons';
+import { faEye, faEyeSlash, faLaptopMedical, faStethoscope, faHeartPulse, faShieldHalved, faCheck, faArrowRight, faTriangleExclamation, faLock} from '@fortawesome/free-solid-svg-icons';
 import { faEnvelope } from '@fortawesome/free-regular-svg-icons';
 import { faGoogle } from "@fortawesome/free-brands-svg-icons"
 
@@ -9,10 +9,12 @@ export const vitalyIcons = {
     stethoscope: faStethoscope,
     heartPulse: faHeartPulse,
     shieldHalved: faShieldHalved,
+    lock: faLock,
     envelope: faEnvelope,
     check: faCheck,
     arrowRight: faArrowRight,
-    google: faGoogle
+    google: faGoogle,
+    exclamationTriangle: faTriangleExclamation,
 } as const;
 
 export type IconName = keyof typeof vitalyIcons;

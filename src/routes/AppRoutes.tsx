@@ -1,29 +1,40 @@
 import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom';
 import { ROUTE_PATHS } from './routePaths';
-import { TestPage } from '../features/tests/pages/TestPage';
-import { ThemeTest } from '../features/tests/pages/ThemeTest';
-import { TestAuthPage } from '../features/tests/pages/TestAuhtPage';
-import { HomePage } from '../features/auth/pages/HomePage';
-import { LoginPage } from '../features/auth/pages/LoginPage';
-import { ForgotPasswordPage } from '../features/auth/pages/ForgotPasswordPage';
-import { VitalyDashboard } from '../features/auth/pages/DashboardPage';
+import {
+  publicRoutes,
+  privateRoutes,
+  NotFoundPage,
+} from './routes.config';
 import { PrivateRoute } from './PrivateRoute';
+<<<<<<< HEAD
+=======
 import { ProntuariosPage } from '../features/auth/pages/ProntuarioPage';
 import { ProfilePage } from '../features/auth/pages/ProfilePage';
-import { AgendarConsultaPage } from "../features/auth/pages/AgendarConsultaPage";
-import SettingsPage from "../features/auth/pages/SettingsPage"
+import { AgendaPage } from '@/features/auth/pages/AgendaPage';
+import AgendarConsultaPage from '@/features/auth/pages/AgendarConsultaPage';
+import SettingsPage from '@/features/auth/pages/SettingsPage';
 
 // Importe as páginas que você já tem (exemplo com placeholders)
 const RegisterPage = () => <div>Register Page</div>;
 const NotFoundPage = () => <div>404 - Página não encontrada</div>;
+>>>>>>> 1bfb43299ed1a9f2f0888e078b57771a72bbe990
 
 const router = createBrowserRouter([
-  // Redirecionamento da raiz para a homepage
+  // Redirecionamento da raiz
   {
     path: '/',
     element: <Navigate to={ROUTE_PATHS.HOMEPAGE} replace />,
   },
 
+<<<<<<< HEAD
+  // Rotas públicas (spread)
+  ...publicRoutes,
+
+  // Rotas privadas (agrupadas sob PrivateRoute)
+  {
+    element: <PrivateRoute />,
+    children: privateRoutes,
+=======
   // Rotas Públicas (sem autenticação)
   {
     path: ROUTE_PATHS.HOMEPAGE,
@@ -49,6 +60,12 @@ const router = createBrowserRouter([
     path: ROUTE_PATHS.REGISTER,
     element: <RegisterPage />,
   },
+
+  {
+    path: ROUTE_PATHS.AGENDA,
+    element: <AgendaPage />,
+  },
+
   {
     path: ROUTE_PATHS.AGENDAR_CONSULTA,
     element: <AgendarConsultaPage  />,
@@ -140,9 +157,10 @@ const router = createBrowserRouter([
         element: <div>Caregiver Dashboard Page</div>,
       },
     ],
+>>>>>>> 1bfb43299ed1a9f2f0888e078b57771a72bbe990
   },
 
-  // 404 - Sempre no final
+  // 404 sempre no final
   {
     path: ROUTE_PATHS.NOT_FOUND,
     element: <NotFoundPage />,

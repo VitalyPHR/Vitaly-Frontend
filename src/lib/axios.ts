@@ -1,46 +1,48 @@
-// src/lib/axios.ts
-
 import axios, { AxiosError, type AxiosInstance, type InternalAxiosRequestConfig } from 'axios';
-
+import { PUBLIC_ROUTE_PATHS } from '@/routes/routePaths';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:80/api';
 const API_TIMEOUT = Number(import.meta.env.VITE_API_TIMEOUT) || 30000;
 
+// Endpoints onde um 401 é esperado (login errado, sem sessão ainda, etc.)
+const AUTH_ENDPOINTS_IGNORED: string[] = [
+  '/auth/login',
+  '/auth/social/login',
+  '/auth/password/reset',
+  '/auth/register',
+  '/auth/user',
+];
 
 const api: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,
   timeout: API_TIMEOUT,
-  withCredentials: true, //envia cookies HttpOnly
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
     Accept: 'application/json',
   },
 });
 
-
 api.interceptors.request.use(
-  (config: InternalAxiosRequestConfig) => {
-    // Você pode adicionar logs ou modificações aqui,
-
-    // Os cookies já são enviados pelo navegador.
-    return config;
-  },
+  (config: InternalAxiosRequestConfig) => config,
   (error) => Promise.reject(error)
 );
-
 
 api.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
-    // Se for 401 e não for uma requisição de login,
-    // podemos redirecionar para login (ou disparar evento de logout)
     if (error.response?.status === 401) {
-      // Evita redirecionamento em loop na rota de login
       const currentPath = window.location.pathname;
-      if (!currentPath.includes('/login')) {
-        // Limpa estado de autenticação (se tiver)
-        // Exemplo: useAuth()?.logout();
-        // Redireciona para login
+      const requestUrl = error.config?.url ?? '';
+
+      const isPublicRoute = PUBLIC_ROUTE_PATHS.some((p: string) =>
+        currentPath.startsWith(p)
+      );
+      const isAuthEndpoint = AUTH_ENDPOINTS_IGNORED.some((p: string) =>
+        requestUrl.includes(p)
+      );
+
+      if (!isPublicRoute && !isAuthEndpoint) {
         window.location.href = '/login';
       }
     }

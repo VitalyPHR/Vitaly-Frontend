@@ -4,6 +4,7 @@ export const ROUTE_PATHS = {
   LOGIN: '/login',
   REGISTER: '/register',
   FORGOT_PASSWORD: '/forgot-password',
+  RESET_PASSWORD_CONFIRM: '/reset-password',
 
   // Privadas
   DASHBOARD: '/dashboard',
@@ -13,6 +14,7 @@ export const ROUTE_PATHS = {
   AI_DIAGNOSIS: '/ia-diagnostico',
   VITAL_SIGNS: '/sinais-vitais',
   AGENDAR_CONSULTA: '/consulta',
+  AGENDA: '/agenda',
 
   // Health Record
   DOCUMENTS: '/documents',
@@ -38,3 +40,22 @@ export const ROUTE_PATHS = {
   // 404
   NOT_FOUND: '*',
 } as const;
+
+// ─────────────────────────────────────────────────────────
+// Rotas públicas: usadas pelo axios.ts para decidir se um 401
+// deve redirecionar para /login ou apenas ser propagado.
+// Precisa manter sincronizado com `publicRoutes` em routes.config.tsx
+// (há um guard em DEV que avisa se ficar dessincronizado).
+// ─────────────────────────────────────────────────────────
+export const PUBLIC_ROUTE_PATHS: readonly string[] = [
+  ROUTE_PATHS.HOMEPAGE,
+  ROUTE_PATHS.LOGIN,
+  ROUTE_PATHS.REGISTER,
+  ROUTE_PATHS.FORGOT_PASSWORD,
+  ROUTE_PATHS.RESET_PASSWORD_CONFIRM,
+  ROUTE_PATHS.AGENDAR_CONSULTA,
+  // Rotas de teste
+  '/test',
+  '/test/theme-toggle',
+  '/test/auth',
+];
