@@ -1,6 +1,6 @@
 import { type FormEvent, type MouseEvent, useEffect, useMemo, useState, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Float } from '@react-three/drei';
 import * as THREE from 'three';
@@ -135,8 +135,16 @@ function HealthEnvironment() {
 }
 
 function InteractiveBackground3D() {
+  const shouldReduceMotion = useReducedMotion();
+
   return (
-    <div className="fixed inset-0 z-0 pointer-events-none opacity-80">
+    <motion.div
+      aria-hidden="true"
+      initial={shouldReduceMotion ? false : { opacity: 0, scale: 1.05 }}
+      animate={{ opacity: 0.8, scale: 1 }}
+      transition={{ duration: shouldReduceMotion ? 0 : 1.2, ease: 'easeOut' }}
+      className="pointer-events-none fixed inset-0 z-0"
+    >
       <Canvas
         camera={{ position: [0, 0, 5], fov: 45 }}
         dpr={[1, 1.5]}
@@ -146,7 +154,7 @@ function InteractiveBackground3D() {
         <directionalLight position={[5, 5, 5]} intensity={1.5} />
         <HealthEnvironment />
       </Canvas>
-    </div>
+    </motion.div>
   );
 }
 

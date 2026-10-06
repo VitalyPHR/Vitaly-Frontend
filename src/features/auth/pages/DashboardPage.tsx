@@ -1,7 +1,6 @@
 import React from 'react';
 import Sidebar  from '@/components/Sidebar';
 import Header from '@/components/Header';
-import { Footer } from '@/components/Footer';
 
 export const VitalyDashboard: React.FC = () => {
   const medications = [
@@ -63,15 +62,15 @@ export const VitalyDashboard: React.FC = () => {
       {/* =========================================================
           SIDEBAR
       ========================================================= */}
-      <aside className="fixed left-0 top-[72px] z-40 h-[calc(100vh-72px)] w-[240px] border-r border-slate-200 bg-white">
+      <aside className="fixed left-0 top-[81px] z-40 h-[calc(100vh-81px)] w-[240px] border-r border-slate-200 bg-white">
         <Sidebar />
       </aside>
 
       {/* =========================================================
           CONTEÚDO PRINCIPAL
       ========================================================= */}
-      <main className="ml-[240px] pt-[72px]">
-        <div className="min-h-[calc(100vh-72px)] px-6 py-6">
+      <main className="ml-[240px]">
+        <div className="min-h-[calc(100vh-81px)] px-6 py-6">
           <div className="mx-auto w-full max-w-[1500px]">
 
             {/* =====================================================

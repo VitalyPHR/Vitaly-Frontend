@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
-  User, Bell, Shield, Users, Globe, Lock, Key, Smartphone,
-  Check, Save, Eye, AlertTriangle, Download, Trash2, Mail, Phone, Moon
+  User, Bell, Shield, Users, Globe, Key, Smartphone,
+  Save, Eye, AlertTriangle, Download, Trash2, Mail, Phone
 } from 'lucide-react';
 import Header from '@/components/Header';
 
@@ -9,8 +9,6 @@ export default function SettingsPage() {
   // --- NAVEGAÇÃO DE ABAS INTERNAS ---
   const [activeTab, setActiveTab] = useState<'perfil' | 'notificacoes' | 'seguranca' | 'dependentes' | 'preferencias'>('perfil');
 
-  // --- ESTADOS DE SUCESSO / FEEDBACK ---
-  const [savedSuccess, setSavedSuccess] = useState(false);
 
   // --- ESTADOS DOS FORMULÁRIOS ---
   // 1. Perfil
@@ -42,16 +40,12 @@ export default function SettingsPage() {
   // Handler de salvamento
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    setSavedSuccess(true);
-    setTimeout(() => setSavedSuccess(false), 3000);
   };
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6 bg-white p-4 sm:p-6 rounded-xl border border-slate-200 shadow-sm">
-      
-      {/* CABEÇALHO */}
+    <div className="min-h-screen bg-slate-50">
       <Header />
-        
+      <div className="mx-auto mt-6 max-w-6xl space-y-6 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
         {/* MENU LATERAL DE ABAS */}
         <aside className="md:col-span-1 space-y-1">
           {[
@@ -443,7 +437,6 @@ export default function SettingsPage() {
 
         </main>
       </div>
-
-   
+    </div>
   );
 }

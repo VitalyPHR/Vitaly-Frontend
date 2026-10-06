@@ -1,18 +1,27 @@
 import { Link, useLocation } from "react-router-dom";
+import {
+  CalendarDays,
+  Clock3,
+  FileText,
+  HeartPulse,
+  LayoutDashboard,
+  Pill,
+  Settings,
+  Sparkles,
+} from "lucide-react";
 import { ROUTE_PATHS } from "@/routes/routePaths";
-import { Icon } from "./Icons";
 
 export default function Sidebar() {
   const location = useLocation();
 
   const navItems = [
-    { label: "Dashboard", path: ROUTE_PATHS.DASHBOARD, icon: "dashboard" },
-    { label: "Prontuários", path: ROUTE_PATHS.PRONTUARIOS, icon: "fileText" },
-    { label: "IA Diagnóstico", path: ROUTE_PATHS.AI_DIAGNOSIS, icon: "sparkles", isPro: true },
-    { label: "Prescrições", path: ROUTE_PATHS.TREATMENTS, icon: "pill" },
-    { label: "Sinais Vitais", path: ROUTE_PATHS.VITAL_SIGNS, icon: "activity" },
-    { label: "Linha do Tempo", path: ROUTE_PATHS.TIMELINE, icon: "clock" },
-    { label: "Consultas", path: ROUTE_PATHS.AGENDAR_CONSULTA, icon: "calendar" },
+    { label: "Dashboard", path: ROUTE_PATHS.DASHBOARD, icon: LayoutDashboard },
+    { label: "Prontuários", path: ROUTE_PATHS.PRONTUARIOS, icon: FileText },
+    { label: "IA Diagnóstico", path: ROUTE_PATHS.AI_DIAGNOSIS, icon: Sparkles, isPro: true },
+    { label: "Prescrições", path: ROUTE_PATHS.TREATMENTS, icon: Pill },
+    { label: "Sinais Vitais", path: ROUTE_PATHS.VITAL_SIGNS, icon: HeartPulse },
+    { label: "Linha do Tempo", path: ROUTE_PATHS.TIMELINE, icon: Clock3 },
+    { label: "Consultas", path: ROUTE_PATHS.AGENDAR_CONSULTA, icon: CalendarDays },
   ];
 
   return (
@@ -24,6 +33,7 @@ export default function Sidebar() {
 
         {navItems.map((item) => {
           const isActive = location.pathname === item.path;
+          const NavIcon = item.icon;
           return (
             <Link
               key={item.path}
@@ -35,7 +45,7 @@ export default function Sidebar() {
               }`}
             >
               <div className="flex items-center gap-3">
-                <Icon name="check" />
+                <NavIcon size={16} strokeWidth={2} aria-hidden="true" />
                 <span>{item.label}</span>
               </div>
               {item.isPro && (
@@ -53,7 +63,7 @@ export default function Sidebar() {
           to={ROUTE_PATHS.SETTINGS}
           className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition"
         >
-          <Icon name="check" />
+          <Settings size={16} strokeWidth={2} aria-hidden="true" />
           <span>Configurações</span>
         </Link>
       </div>

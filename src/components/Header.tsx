@@ -12,7 +12,7 @@ export default function Header({ userName = "Ana", onToggleMobileSidebar }: Head
   const navigate = useNavigate();
 
   return (
-    <header className="w-full bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-8 py-3 flex items-center justify-between fixed top-0 left-0 z-40 shadow-xs">
+    <header className="sticky top-0 z-40 flex w-full items-center justify-between border-b border-slate-200/80 bg-white/90 px-4 py-3 shadow-xs backdrop-blur-md sm:px-8">
       {/* Esquerda: Logo e Botão de Menu para Dispositivos Móveis */}
       <div className="flex items-center gap-3">
         {onToggleMobileSidebar && (

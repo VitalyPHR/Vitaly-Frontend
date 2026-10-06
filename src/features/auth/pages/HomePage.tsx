@@ -1,15 +1,12 @@
-import { useState, useMemo, useRef } from 'react';
-import { motion } from 'framer-motion';
+import { useMemo, useRef } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Float } from '@react-three/drei';
 import * as THREE from 'three';
 
 import { ROUTE_PATHS } from '@/routes/routePaths';
-import logoVitaly from '@/assets/logo-vitaly.svg';
 import { Icon } from '@/components/Icons';
-import { Footer } from '@/components/Footer';
-import Header from '@/components/Header';
 
 // --- COMPONENTES 3D DO BACKGROUND ---
 
@@ -117,8 +114,16 @@ function HealthEnvironment() {
 }
 
 export function InteractiveBackground3D() {
+  const shouldReduceMotion = useReducedMotion();
+
   return (
-    <div className="pointer-events-none fixed inset-0 z-0 opacity-80" aria-hidden="true">
+    <motion.div
+      aria-hidden="true"
+      initial={shouldReduceMotion ? false : { opacity: 0, scale: 1.05 }}
+      animate={{ opacity: 0.8, scale: 1 }}
+      transition={{ duration: shouldReduceMotion ? 0 : 1.2, ease: 'easeOut' }}
+      className="pointer-events-none fixed inset-0 z-0"
+    >
       <Canvas
         camera={{ position: [0, 0, 5], fov: 50 }}
         dpr={[1, 1.5]}
@@ -128,7 +133,7 @@ export function InteractiveBackground3D() {
         <directionalLight position={[5, 5, 5]} intensity={1.5} />
         <HealthEnvironment />
       </Canvas>
-    </div>
+    </motion.div>
   );
 }
 
@@ -136,7 +141,6 @@ export function InteractiveBackground3D() {
 
 export function HomePage() {
   const navigate = useNavigate();
-  const [userName] = useState('Dra. Ana');
 
   return (
     <main className="min-h-screen relative bg-gradient-to-br from-[#1e9384] via-[#] to-[#1e9384] text-white font-sans overflow-hidden flex flex-col justify-between">
