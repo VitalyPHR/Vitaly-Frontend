@@ -14,6 +14,7 @@ export const ROUTE_PATHS = {
   AI_DIAGNOSIS: '/ia-diagnostico',
   VITAL_SIGNS: '/sinais-vitais',
   AGENDAR_CONSULTA: '/consulta',
+  AGENDA: '/agenda',
 
   // Health Record
   DOCUMENTS: '/documents',

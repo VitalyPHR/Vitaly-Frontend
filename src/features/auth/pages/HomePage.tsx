@@ -149,7 +149,7 @@ export function HomePage() {
 
       <div className="relative z-10 flex flex-col justify-between min-h-screen">
         {/* HEADER */}
-       <Header />
+       
 
         {/* HERO SECTION CENTRALIZADO */}
         <div className="flex-1 flex flex-col justify-center items-center px-4 sm:px-8 py-24 text-center z-10 max-w-4xl mx-auto">
@@ -193,7 +193,7 @@ export function HomePage() {
         </div>
 
         {/* FOOTER */}
-        <Footer />
+        
       </div>
     </main>
   ); 
