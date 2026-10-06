@@ -11,7 +11,6 @@ import {
   ChevronRight,
   RotateCcw,
   Star,
-  HeartPulse,
   UserRound,
   CheckCircle2,
   X,

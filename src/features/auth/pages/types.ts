@@ -1,4 +1,4 @@
-export type Medication = {
+  export type Medication = {
   id: string;
   time: string;
   patient: string;
