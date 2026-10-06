@@ -13,6 +13,7 @@ import { ProfilePage } from '../features/auth/pages/ProfilePage';
 import { AgendaPage } from '@/features/auth/pages/AgendaPage';
 import AgendarConsultaPage from '@/features/auth/pages/AgendarConsultaPage';
 import SettingsPage from '@/features/auth/pages/SettingsPage';
+import {HistoricoVacinaPage} from '@/features/auth/pages/HistoricoVacinaPage';
 
 // Importe as páginas que você já tem (exemplo com placeholders)
 const RegisterPage = () => <div>Register Page</div>;
@@ -54,6 +55,11 @@ const router = createBrowserRouter([
   {
     path: ROUTE_PATHS.AGENDA,
     element: <AgendaPage />,
+  },
+
+  {
+    path: ROUTE_PATHS.VACINA,
+    element: <HistoricoVacinaPage />,
   },
 
   {

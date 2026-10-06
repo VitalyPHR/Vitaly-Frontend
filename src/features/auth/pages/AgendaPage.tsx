@@ -1,20 +1,17 @@
 import { useMemo, useState } from "react";
 import {
-  Activity,
-  Bell,
+  
   CalendarDays,
   ChevronLeft,
   ChevronRight,
   Clock3,
   FileText,
   HeartPulse,
-  Menu,
   Pill,
   Plus,
   Search,
   User,
   X,
-  Check,
   Trash2,
   Pencil,
 } from "lucide-react";

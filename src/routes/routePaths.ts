@@ -14,6 +14,7 @@ export const ROUTE_PATHS = {
   VITAL_SIGNS: '/sinais-vitais',
   AGENDAR_CONSULTA: '/consulta',
   AGENDA: '/agenda',
+  VACINA: '/vacina',
 
   // Health Record
   DOCUMENTS: '/documents',
