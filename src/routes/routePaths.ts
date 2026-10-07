@@ -2,6 +2,7 @@ export const ROUTE_PATHS = {
   // Públicas
   HOMEPAGE: '/homepage',
   LOGIN: '/login',
+  LOGOUT: '/logout',
   REGISTER: '/register',
   FORGOT_PASSWORD: '/forgot-password',
   RESET_PASSWORD_CONFIRM: '/reset-password',
@@ -35,6 +36,9 @@ export const ROUTE_PATHS = {
 
   // Care
   DEPENDENTS: '/dependents',
+  DEPENDENT_NEW: '/dependents/new',
+  DEPENDENT_DETAIL: '/dependents/:id',
+  DEPENDENT_EDIT: '/dependents/:id/edit',
   CAREGIVER_DASHBOARD: '/caregiver/dashboard',
 
   // 404

@@ -1,0 +1,29 @@
+import { useState } from 'react';
+import { Outlet } from 'react-router-dom';
+
+import { AppHeader } from './AppHeader';
+import { AppBottomNav } from './AppBottomNav';
+import { AppDrawer } from './AppDrawer';
+import { AppSidebar } from './AppSidebar';
+
+export function AppLayout() {
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  return (
+    <div className="min-h-screen bg-[var(--color-surface-bg)]">
+      <AppHeader onOpenDrawer={() => setDrawerOpen(true)} />
+
+      <AppDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
+
+      <div className="mx-auto flex max-w-[1600px]">
+        <AppSidebar />
+
+        <main className="min-w-0 flex-1 px-4 pb-24 pt-4 sm:px-6 lg:pb-8">
+          <Outlet />
+        </main>
+      </div>
+
+      <AppBottomNav onOpenDrawer={() => setDrawerOpen(true)} />
+    </div>
+  );
+}

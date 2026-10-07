@@ -1,4 +1,4 @@
-import { useCallback, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AuthContext, type User, type RegisterData } from './AuthContext';
 import { authService } from '@/services/authService';
@@ -9,44 +9,45 @@ interface AuthProviderProps {
 
 export function AuthProvider({ children }: AuthProviderProps) {
   const queryClient = useQueryClient();
-  // ============================================================
-  // 1. Buscar perfil do usuário usando React Query
-  // ============================================================
+
+  // Flag para saber se já rodamos a tentativa inicial de autenticar
+  const initialCheckDone = useRef(false);
+
   const {
     data: user,
     refetch: refetchProfile,
     isPending,
+    isFetched,
   } = useQuery({
     queryKey: ['profile'],
     queryFn: async () => {
       try {
         const data = await authService.getProfile();
-        console.log("DADOS DO PERFIL: ",data);
-        // Ajuste conforme a resposta do backend
         return data as User;
       } catch {
-        // Se der 401, significa que não está autenticado
+        // Sem sessão → não autenticado
         return null;
       }
     },
     retry: false,
-    staleTime: 1000 * 60 * 5, // 5 minutos
-    enabled: true, // sempre tenta buscar ao montar
+    staleTime: 1000 * 60 * 5,
+    // Só marca a tentativa inicial quando a query resolve
+    enabled: true,
   });
 
-  const isLoading = isPending;
+  // Marca que a checagem inicial foi feita (mesmo que tenha falhado)
+  useEffect(() => {
+    if (!isPending) {
+      initialCheckDone.current = true;
+    }
+  }, [isPending]);
 
-  // ============================================================
-  // 2. Funções de autenticação
-  // ============================================================
+  const isLoading = isPending && !initialCheckDone.current;
+
   const login = useCallback(
     async (email: string, password: string): Promise<User | null> => {
-      const response = await authService.login(email, password);
-      console.log("DADOS APÓS LOGIN: ", response);
-      
+      await authService.login(email, password);
       const { data } = await refetchProfile();
-      console.log("DADOS DO PERFIL APÓS LOGIN: ", data);
-      
       return (data ?? null) as User | null;
     },
     [refetchProfile]
@@ -54,38 +55,30 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const loginWithGoogle = useCallback(
     async (accessToken: string, idToken?: string): Promise<User | null> => {
-      const response = await authService.socialLogin('google', accessToken, idToken);
-      console.log('DADOS APÓS LOGIN SOCIAL: ', response);
-
+      await authService.socialLogin('google', accessToken, idToken);
       const { data } = await refetchProfile();
-      console.log('DADOS DO PERFIL APÓS LOGIN SOCIAL: ', data);
-
       return (data ?? null) as User | null;
     },
     [refetchProfile]
   );
 
   const register = useCallback(async (data: RegisterData) => {
-    const response = await authService.register(data);
-    // Não faz login automático (a menos que queira)
-    console.log("USUÁRIO REGISTRADO?: ", response);
-    
-    return response;
+    return authService.register(data);
   }, []);
 
   const logout = useCallback(async () => {
     try {
       await authService.logout();
+    } catch (error) {
+      console.warn('[Auth] erro ao chamar endpoint de logout:', error);
     } finally {
-      queryClient.setQueryData(['profile'], null);
-      queryClient.invalidateQueries();
+      queryClient.removeQueries({ queryKey: ['profile'] });
+      queryClient.clear();
     }
   }, [queryClient]);
 
-  // ============================================================
-  // 3. Valor do contexto
-  // ============================================================
   const isAuthenticated = !!user;
+
   const fetchProfile = useCallback(async (): Promise<User | null> => {
     const { data } = await refetchProfile();
     return data ?? null;

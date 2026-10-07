@@ -9,10 +9,15 @@ import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { ForgotPasswordPage } from '@/features/auth/pages/ForgotPasswordPage';
 import { ResetPasswordConfirmPage } from '@/features/auth/pages/ResetPasswordConfirmPage';
 import { VitalyDashboard } from '@/features/auth/pages/DashboardPage';
+import { LogoutPage } from '@/features/auth/pages/LogoutPage';
 import { ProntuariosPage } from '@/features/auth/pages/ProntuarioPage';
 import { ProfilePage } from '@/features/auth/pages/ProfilePage';
 import { AgendarConsultaPage } from '@/features/auth/pages/AgendarConsultaPage';
+import { HomeDashboardPage } from '@/features/dashboard/pages/HomeDashboardPage';
 import { PUBLIC_ROUTE_PATHS } from './routePaths';
+import { DependentsPage } from '@/features/care/pages/DependentsPage';
+import { DependentFormPage } from '@/features/care/pages/DependentFormPage';
+import { DependentDetailPage } from '@/features/care/pages/DependentDetailPage';
 
 type RouteConfig = {
   path: string;
@@ -39,9 +44,19 @@ export const publicRoutes: RouteConfig[] = [
 
 // --- ROTAS PRIVADAS (exigem autenticação) ---
 export const privateRoutes: RouteConfig[] = [
-  { path: ROUTE_PATHS.DASHBOARD, element: <VitalyDashboard /> },
+  { path: ROUTE_PATHS.DASHBOARD, element: <HomeDashboardPage /> },
+  { path: ROUTE_PATHS.LOGOUT, element: <LogoutPage /> },
   { path: ROUTE_PATHS.PRONTUARIOS, element: <ProntuariosPage /> },
   { path: ROUTE_PATHS.PROFILE, element: <ProfilePage /> },
+
+
+  // dependentes e caregiver
+  { path: ROUTE_PATHS.DEPENDENTS, element: <DependentsPage /> },
+  { path: ROUTE_PATHS.DEPENDENT_NEW, element: <DependentFormPage /> },
+  { path: ROUTE_PATHS.DEPENDENT_DETAIL, element: <DependentDetailPage /> },
+  { path: ROUTE_PATHS.DEPENDENT_EDIT, element: <DependentFormPage /> },
+
+
   { path: ROUTE_PATHS.SETTINGS, element: <div>Settings Page</div> },
   { path: ROUTE_PATHS.AI_DIAGNOSIS, element: <div>IA Diagnóstico Page</div> },
   { path: ROUTE_PATHS.VITAL_SIGNS, element: <div>Sinais Vitais Page</div> },
@@ -56,7 +71,6 @@ export const privateRoutes: RouteConfig[] = [
   { path: ROUTE_PATHS.EMERGENCY_PROFILE, element: <div>Emergency Profile Page</div> },
   { path: ROUTE_PATHS.EMERGENCY_QRCODE, element: <div>QR Code Page</div> },
   { path: ROUTE_PATHS.EMERGENCY_SOS, element: <div>SOS Page</div> },
-  { path: ROUTE_PATHS.DEPENDENTS, element: <div>Dependents Page</div> },
   { path: ROUTE_PATHS.CAREGIVER_DASHBOARD, element: <div>Caregiver Dashboard Page</div> },
 ];
 
