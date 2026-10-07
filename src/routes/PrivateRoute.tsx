@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
+import { bypassAuth } from '@/config/auth';
 import { ROUTE_PATHS } from './routePaths';
 
 interface PrivateRouteProps {
@@ -9,6 +10,8 @@ interface PrivateRouteProps {
 export function PrivateRoute({ allowedRoles = [] }: PrivateRouteProps) {
   const { user, isLoading, isAuthenticated } = useAuth();
   const location = useLocation();
+
+  if (bypassAuth) return <Outlet />;
 
   if (isLoading) {
     // Enquanto carrega, exibe um loading (pode ser um componente de spinner)

@@ -13,6 +13,7 @@ import { ProntuariosPage } from '@/features/auth/pages/ProntuarioPage';
 import { ProfilePage } from '@/features/auth/pages/ProfilePage';
 import { AgendarConsultaPage } from '@/features/auth/pages/AgendarConsultaPage';
 import { PUBLIC_ROUTE_PATHS } from './routePaths';
+import { AgendaPage } from '@/features/auth/pages/AgendaPage';
 
 type RouteConfig = {
   path: string;
@@ -42,6 +43,7 @@ export const privateRoutes: RouteConfig[] = [
   { path: ROUTE_PATHS.DASHBOARD, element: <VitalyDashboard /> },
   { path: ROUTE_PATHS.PRONTUARIOS, element: <ProntuariosPage /> },
   { path: ROUTE_PATHS.PROFILE, element: <ProfilePage /> },
+  { path: ROUTE_PATHS.AGENDA, element: <AgendaPage /> },
   { path: ROUTE_PATHS.SETTINGS, element: <div>Settings Page</div> },
   { path: ROUTE_PATHS.AI_DIAGNOSIS, element: <div>IA Diagnóstico Page</div> },
   { path: ROUTE_PATHS.VITAL_SIGNS, element: <div>Sinais Vitais Page</div> },
