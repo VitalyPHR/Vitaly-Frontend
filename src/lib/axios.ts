@@ -1,5 +1,6 @@
 import axios, { AxiosError, type AxiosInstance, type InternalAxiosRequestConfig } from 'axios';
 import { PUBLIC_ROUTE_PATHS } from '@/routes/routePaths';
+import { bypassAuth } from '@/config/auth';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:80/api';
 const API_TIMEOUT = Number(import.meta.env.VITE_API_TIMEOUT) || 30000;
@@ -42,7 +43,7 @@ api.interceptors.response.use(
         requestUrl.includes(p)
       );
 
-      if (!isPublicRoute && !isAuthEndpoint) {
+      if (!bypassAuth && !isPublicRoute && !isAuthEndpoint) {
         window.location.href = '/login';
       }
     }
