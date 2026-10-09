@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AuthContext, type User, type RegisterData } from './AuthContext';
 import { authService } from '@/services/authService';
+import axios from '@/lib/axios';
+
 
 interface AuthProviderProps {
   children: ReactNode;
@@ -13,27 +15,38 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // Flag para saber se já rodamos a tentativa inicial de autenticar
   const initialCheckDone = useRef(false);
 
-  const {
-    data: user,
-    refetch: refetchProfile,
-    isPending,
-    isFetched,
-  } = useQuery({
-    queryKey: ['profile'],
-    queryFn: async () => {
-      try {
-        const data = await authService.getProfile();
-        return data as User;
-      } catch {
-        // Sem sessão → não autenticado
-        return null;
+ const {
+  data: user,
+  refetch: refetchProfile,
+  isPending,
+} = useQuery({
+  queryKey: ['profile'],
+  queryFn: async () => {
+    try {
+      const data = await authService.getProfile();
+      return data as User;
+    } catch (err) {
+      // Se o backend retornou 401, os cookies são inválidos.
+      // Pede ao backend para limpá-los (fire-and-forget).
+      if (
+        (err as { response?: { status?: number } })?.response?.status === 401
+      ) {
+        try {
+          await axios.post(
+            `${import.meta.env.VITE_API_BASE_URL}/auth/logout/`,
+            {},
+            { withCredentials: true },
+          );
+        } catch {
+          // ignora
+        }
       }
-    },
-    retry: false,
-    staleTime: 1000 * 60 * 5,
-    // Só marca a tentativa inicial quando a query resolve
-    enabled: true,
-  });
+      return null;
+    }
+  },
+  retry: false,
+  staleTime: 1000 * 60 * 5,
+});
 
   // Marca que a checagem inicial foi feita (mesmo que tenha falhado)
   useEffect(() => {
