@@ -13,8 +13,22 @@ export interface LoginResponse {
 export const authService = {
   async login(email: string, password: string): Promise<LoginResponse> {
     const response = await api.post<LoginResponse>('/auth/login/', { email, password });
-    // Retornamos apenas os dados do usuário.
     console.log('Login successful:', response.data);
+    return response.data;
+  },
+
+  async socialLogin(provider: 'google' | 'facebook' | 'apple', accessToken: string, idToken?: string): Promise<LoginResponse> {
+    const payload: Record<string, string> = {
+      provider,
+      access_token: accessToken,
+    };
+
+    if (idToken) {
+      payload.id_token = idToken;
+    }
+
+    const response = await api.post<LoginResponse>('/auth/social/login/', payload);
+    console.log('Vitaly login successful:', response.data);
     return response.data;
   },
 
@@ -40,6 +54,25 @@ export const authService = {
     await api.post('/auth/logout/');
     console.log('Logout successful');
     // Remove dados do usuário do contexto/estado
+  },
+
+  async passwordReset(
+    data: {
+      email: string
+    }
+  ) {
+    await api.post('/auth/password/reset/', data);
+    console.log('Email Enviado!')
+  },
+
+  async passwordResetConfirm(data:{
+    token: string,
+    new_password1: string,
+    new_password2: string
+  }) {
+    await api.post('/auth/password/reset/confirm/', data)
+    console.log("Senha resetada!");
+    
   },
 
   async getProfile() {

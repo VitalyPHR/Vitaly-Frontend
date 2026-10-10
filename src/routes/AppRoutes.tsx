@@ -7,37 +7,21 @@ import { LoginPage } from '../features/auth/pages/LoginPage';
 import { ForgotPasswordPage } from '../features/auth/pages/ForgotPasswordPage';
 import { TermsPage } from '../features/auth/pages/TermsPage';          // ⬅️ NOVO
 import { PrivacyPage } from '../features/auth/pages/PrivacyPage';      // ⬅️ NOVO
+import {
+  createBrowserRouter,
+  RouterProvider,
+  Navigate,
+} from 'react-router-dom';
 
-// Importe as páginas que você já tem (exemplo com placeholders)
-const RegisterPage = () => <div>Register Page</div>;
-const DashboardPage = () => <div>Dashboard Page</div>;
-const NotFoundPage = () => <div>404 - Página não encontrada</div>;
+import { ROUTE_PATHS } from './routePaths';
+import { publicRoutes, privateRoutes, NotFoundPage } from './routes.config';
+import { PrivateRoute } from './PrivateRoute';
+import { AppLayout } from '@/components/layout/AppLayout';
 
 const router = createBrowserRouter([
-  // ============ ROTAS PÚBLICAS (sem autenticação) ============
   {
-    path: ROUTE_PATHS.LOGIN,
-    element: <LoginPage />,
-  },
-  {
-    path: '/test',
-    element: <TestPage />,
-  },
-  {
-    path: '/test/theme-toggle',
-    element: <ThemeTest />,
-  },
-  {
-    path: '/test/auth',
-    element: <TestAuthPage />,
-  },
-  {
-    path: ROUTE_PATHS.REGISTER,
-    element: <RegisterPage />,
-  },
-  {
-    path: ROUTE_PATHS.FORGOT_PASSWORD,
-    element: <ForgotPasswordPage />,
+    path: '/',
+    element: <Navigate to={ROUTE_PATHS.HOMEPAGE} replace />,
   },
   {
     path: ROUTE_PATHS.TERMS,              // ⬅️ NOVO: /termos-de-uso
@@ -48,73 +32,21 @@ const router = createBrowserRouter([
     element: <PrivacyPage />,
   },
 
-  // ============ ROTAS PRIVADAS (com autenticação) ============
+  // Rotas públicas
+  ...publicRoutes,
+
+  // Rotas privadas
   {
-    path: ROUTE_PATHS.DASHBOARD,
-    element: <DashboardPage />,
-  },
-  {
-    path: ROUTE_PATHS.PROFILE,
-    element: <div>Profile Page</div>,
-  },
-  {
-    path: ROUTE_PATHS.SETTINGS,
-    element: <div>Settings Page</div>,
-  },
-  {
-    path: ROUTE_PATHS.DOCUMENTS,
-    element: <div>Documents Page</div>,
-  },
-  {
-    path: ROUTE_PATHS.DOCUMENT_UPLOAD,
-    element: <div>Upload Document Page</div>,
-  },
-  {
-    path: ROUTE_PATHS.DOCUMENT_DETAIL,
-    element: <div>Document Detail Page</div>,
-  },
-  {
-    path: ROUTE_PATHS.OCR_REVIEW,
-    element: <div>OCR Review Page</div>,
-  },
-  {
-    path: ROUTE_PATHS.TREATMENTS,
-    element: <div>Treatments Page</div>,
-  },
-  {
-    path: ROUTE_PATHS.TREATMENT_NEW,
-    element: <div>New Treatment Page</div>,
-  },
-  {
-    path: ROUTE_PATHS.TREATMENT_DETAIL,
-    element: <div>Treatment Detail Page</div>,
-  },
-  {
-    path: ROUTE_PATHS.TIMELINE,
-    element: <div>Timeline Page</div>,
-  },
-  {
-    path: ROUTE_PATHS.EMERGENCY_PROFILE,
-    element: <div>Emergency Profile Page</div>,
-  },
-  {
-    path: ROUTE_PATHS.EMERGENCY_QRCODE,
-    element: <div>QR Code Page</div>,
-  },
-  {
-    path: ROUTE_PATHS.EMERGENCY_SOS,
-    element: <div>SOS Page</div>,
-  },
-  {
-    path: ROUTE_PATHS.DEPENDENTS,
-    element: <div>Dependents Page</div>,
-  },
-  {
-    path: ROUTE_PATHS.CAREGIVER_DASHBOARD,
-    element: <div>Caregiver Dashboard Page</div>,
+    element: <PrivateRoute />,
+    children: [
+      {
+        element: <AppLayout />,
+        children: privateRoutes,
+      },
+    ],
   },
 
-  // 404 - Sempre no final
+  // 404
   {
     path: ROUTE_PATHS.NOT_FOUND,
     element: <NotFoundPage />,

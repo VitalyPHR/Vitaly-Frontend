@@ -1,7 +1,9 @@
-import { useState, useEffect, useCallback, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AuthContext, type User, type RegisterData } from './AuthContext';
 import { authService } from '@/services/authService';
+import axios from '@/lib/axios';
+
 
 interface AuthProviderProps {
   children: ReactNode;
@@ -9,92 +11,101 @@ interface AuthProviderProps {
 
 export function AuthProvider({ children }: AuthProviderProps) {
   const queryClient = useQueryClient();
-  const [isLoading, setIsLoading] = useState(true);
 
-  // ============================================================
-  // 1. Buscar perfil do usuário usando React Query
-  // ============================================================
-  const {
-    data: user,
-    refetch: refetchProfile,
-    isFetching,
-    error,
-  } = useQuery({
-    queryKey: ['profile'],
-    queryFn: async () => {
-      try {
-        const data = await authService.getProfile();
-        console.log("DADOS DO PERFIL: ",data);
-        // Ajuste conforme a resposta do backend
-        return data as User;
-      } catch (err) {
-        // Se der 401, significa que não está autenticado
-        return null;
-      }
-    },
-    retry: false,
-    staleTime: 1000 * 60 * 5, // 5 minutos
-    enabled: true, // sempre tenta buscar ao montar
-  });
+  // Flag para saber se já rodamos a tentativa inicial de autenticar
+  const initialCheckDone = useRef(false);
 
-  // ============================================================
-  // 2. Controlar estado de loading
-  // ============================================================
-  useEffect(() => {
-    // Quando a query terminar (sucesso ou erro), paramos o loading
-    if (!isFetching) {
-      setIsLoading(false);
-    }
-  }, [isFetching]);
-
-  // ============================================================
-  // 3. Funções de autenticação
-  // ============================================================
-  const login = useCallback(
-    async (email: string, password: string): Promise<User> => {
-      const response = await authService.login(email, password);
-      // Após login, recarrega o perfil para atualizar o cache
-      console.log("DADOS APÓS LOGIN: ", response);
-      
-      const { data } = await refetchProfile();
-      console.log("DADOS DO PERFIL APÓS LOGIN: ", data);
-      
+ const {
+  data: user,
+  refetch: refetchProfile,
+  isPending,
+} = useQuery({
+  queryKey: ['profile'],
+  queryFn: async () => {
+    try {
+      const data = await authService.getProfile();
       return data as User;
+    } catch (err) {
+      // Se o backend retornou 401, os cookies são inválidos.
+      // Pede ao backend para limpá-los (fire-and-forget).
+      if (
+        (err as { response?: { status?: number } })?.response?.status === 401
+      ) {
+        try {
+          await axios.post(
+            `${import.meta.env.VITE_API_BASE_URL}/auth/logout/`,
+            {},
+            { withCredentials: true },
+          );
+        } catch {
+          // ignora
+        }
+      }
+      return null;
+    }
+  },
+  retry: false,
+  staleTime: 1000 * 60 * 5,
+});
+
+  // Marca que a checagem inicial foi feita (mesmo que tenha falhado)
+  useEffect(() => {
+    if (!isPending) {
+      initialCheckDone.current = true;
+    }
+  }, [isPending]);
+
+  const isLoading = isPending && !initialCheckDone.current;
+
+  const login = useCallback(
+    async (email: string, password: string): Promise<User | null> => {
+      await authService.login(email, password);
+      const { data } = await refetchProfile();
+      return (data ?? null) as User | null;
+    },
+    [refetchProfile]
+  );
+
+  const loginWithGoogle = useCallback(
+    async (accessToken: string, idToken?: string): Promise<User | null> => {
+      await authService.socialLogin('google', accessToken, idToken);
+      const { data } = await refetchProfile();
+      return (data ?? null) as User | null;
     },
     [refetchProfile]
   );
 
   const register = useCallback(async (data: RegisterData) => {
-    const response = await authService.register(data);
-    // Não faz login automático (a menos que queira)
-    console.log("USUÁRIO REGISTRADO?: ", response);
-    
-    return response;
+    return authService.register(data);
   }, []);
 
   const logout = useCallback(async () => {
     try {
       await authService.logout();
+    } catch (error) {
+      console.warn('[Auth] erro ao chamar endpoint de logout:', error);
     } finally {
-      // Limpa o cache do perfil e reseta o estado
-      queryClient.setQueryData(['profile'], null);
-      // Opcional: invalidar outras queries que dependem do usuário
-      queryClient.invalidateQueries();
+      queryClient.removeQueries({ queryKey: ['profile'] });
+      queryClient.clear();
     }
   }, [queryClient]);
 
-  // ============================================================
-  // 4. Valor do contexto
-  // ============================================================
   const isAuthenticated = !!user;
+
+  const fetchProfile = useCallback(async (): Promise<User | null> => {
+    const { data } = await refetchProfile();
+    return data ?? null;
+  }, [refetchProfile]);
+
   const value = {
     user: user ?? null,
     isLoading,
     isAuthenticated,
     login,
+    loginWithGoogle,
     register,
     logout,
-    fetchProfile: refetchProfile,
+    fetchProfile,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

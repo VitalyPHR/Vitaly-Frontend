@@ -1,0 +1,101 @@
+import type { ReactNode } from 'react';
+import { ROUTE_PATHS } from './routePaths';
+
+import { TestPage } from '@/features/tests/pages/TestPage';
+import { ThemeTest } from '@/features/tests/pages/ThemeTest';
+import { TestAuthPage } from '@/features/tests/pages/TestAuhtPage';
+import { HomePage } from '@/features/auth/pages/HomePage';
+import { LoginPage } from '@/features/auth/pages/LoginPage';
+import { ForgotPasswordPage } from '@/features/auth/pages/ForgotPasswordPage';
+import { ResetPasswordConfirmPage } from '@/features/auth/pages/ResetPasswordConfirmPage';
+import { VitalyDashboard } from '@/features/auth/pages/DashboardPage';
+import { LogoutPage } from '@/features/auth/pages/LogoutPage';
+import { ProntuariosPage } from '@/features/auth/pages/ProntuarioPage';
+import { ProfilePage } from '@/features/auth/pages/ProfilePage';
+import { AgendarConsultaPage } from '@/features/auth/pages/AgendarConsultaPage';
+import { HomeDashboardPage } from '@/features/dashboard/pages/HomeDashboardPage';
+import { PUBLIC_ROUTE_PATHS } from './routePaths';
+import { DependentsPage } from '@/features/care/pages/DependentsPage';
+import { DependentFormPage } from '@/features/care/pages/DependentFormPage';
+import { DependentDetailPage } from '@/features/care/pages/DependentDetailPage';
+
+type RouteConfig = {
+  path: string;
+  element: ReactNode;
+};
+
+// Páginas placeholder que ainda não foram implementadas
+const RegisterPage = () => <div>Register Page</div>;
+const NotFoundPage = () => <div>404 - Página não encontrada</div>;
+
+// --- ROTAS PÚBLICAS ---
+export const publicRoutes: RouteConfig[] = [
+  { path: ROUTE_PATHS.HOMEPAGE, element: <HomePage /> },
+  { path: ROUTE_PATHS.LOGIN, element: <LoginPage /> },
+  { path: ROUTE_PATHS.REGISTER, element: <RegisterPage /> },
+  { path: ROUTE_PATHS.FORGOT_PASSWORD, element: <ForgotPasswordPage /> },
+  { path: ROUTE_PATHS.RESET_PASSWORD_CONFIRM, element: <ResetPasswordConfirmPage /> },
+  { path: ROUTE_PATHS.AGENDAR_CONSULTA, element: <AgendarConsultaPage /> },
+  // Rotas de teste (podem ser removidas em prod)
+  { path: '/test', element: <TestPage /> },
+  { path: '/test/theme-toggle', element: <ThemeTest /> },
+  { path: '/test/auth', element: <TestAuthPage /> },
+];
+
+// --- ROTAS PRIVADAS (exigem autenticação) ---
+export const privateRoutes: RouteConfig[] = [
+  { path: ROUTE_PATHS.DASHBOARD, element: <HomeDashboardPage /> },
+  { path: ROUTE_PATHS.LOGOUT, element: <LogoutPage /> },
+  { path: ROUTE_PATHS.PRONTUARIOS, element: <ProntuariosPage /> },
+  { path: ROUTE_PATHS.PROFILE, element: <ProfilePage /> },
+
+
+  // dependentes e caregiver
+  { path: ROUTE_PATHS.DEPENDENTS, element: <DependentsPage /> },
+  { path: ROUTE_PATHS.DEPENDENT_NEW, element: <DependentFormPage /> },
+  { path: ROUTE_PATHS.DEPENDENT_DETAIL, element: <DependentDetailPage /> },
+  { path: ROUTE_PATHS.DEPENDENT_EDIT, element: <DependentFormPage /> },
+
+
+  { path: ROUTE_PATHS.SETTINGS, element: <div>Settings Page</div> },
+  { path: ROUTE_PATHS.AI_DIAGNOSIS, element: <div>IA Diagnóstico Page</div> },
+  { path: ROUTE_PATHS.VITAL_SIGNS, element: <div>Sinais Vitais Page</div> },
+  { path: ROUTE_PATHS.DOCUMENTS, element: <div>Documents Page</div> },
+  { path: ROUTE_PATHS.DOCUMENT_UPLOAD, element: <div>Upload Document Page</div> },
+  { path: ROUTE_PATHS.DOCUMENT_DETAIL, element: <div>Document Detail Page</div> },
+  { path: ROUTE_PATHS.OCR_REVIEW, element: <div>OCR Review Page</div> },
+  { path: ROUTE_PATHS.TREATMENTS, element: <div>Treatments Page</div> },
+  { path: ROUTE_PATHS.TREATMENT_NEW, element: <div>New Treatment Page</div> },
+  { path: ROUTE_PATHS.TREATMENT_DETAIL, element: <div>Treatment Detail Page</div> },
+  { path: ROUTE_PATHS.TIMELINE, element: <div>Timeline Page</div> },
+  { path: ROUTE_PATHS.EMERGENCY_PROFILE, element: <div>Emergency Profile Page</div> },
+  { path: ROUTE_PATHS.EMERGENCY_QRCODE, element: <div>QR Code Page</div> },
+  { path: ROUTE_PATHS.EMERGENCY_SOS, element: <div>SOS Page</div> },
+  { path: ROUTE_PATHS.CAREGIVER_DASHBOARD, element: <div>Caregiver Dashboard Page</div> },
+];
+
+export { NotFoundPage };
+
+if (import.meta.env.DEV) {
+  const declaredPublic = new Set(publicRoutes.map((r) => r.path));
+  const listedPublic = new Set(PUBLIC_ROUTE_PATHS);
+
+  const missingInPaths = [...declaredPublic].filter((p) => !listedPublic.has(p));
+  const missingInRoutes = [...listedPublic].filter((p) => !declaredPublic.has(p));
+
+  if (missingInPaths.length > 0) {
+    console.warn(
+      '[routes.config] Rotas em `publicRoutes` que NÃO estão em `PUBLIC_ROUTE_PATHS`:\n' +
+        missingInPaths.map((p) => `  • ${p}`).join('\n') +
+        '\n→ Adicione em src/routes/routePaths.ts para que o axios não redirecione nelas.'
+    );
+  }
+
+  if (missingInRoutes.length > 0) {
+    console.warn(
+      '[routes.config] Rotas em `PUBLIC_ROUTE_PATHS` que NÃO estão em `publicRoutes`:\n' +
+        missingInRoutes.map((p) => `  • ${p}`).join('\n') +
+        '\n→ Remova de routePaths.ts ou registre em routes.config.tsx.'
+    );
+  }
+}
