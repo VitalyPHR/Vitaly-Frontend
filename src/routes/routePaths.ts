@@ -5,6 +5,8 @@ export const ROUTE_PATHS = {
   LOGOUT: '/logout',
   REGISTER: '/register',
   FORGOT_PASSWORD: '/forgot-password',
+  TERMS: '/termos-de-uso',                    // ⬅️ NOVO
+  PRIVACY: '/politica-de-privacidade',         // ⬅️ NOVO
   RESET_PASSWORD_CONFIRM: '/reset-password',
 
   // Privadas

@@ -1,3 +1,5 @@
+import { type FormEvent, type MouseEvent, useEffect, useMemo, useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
 import {
   type FormEvent,
   type MouseEvent,
@@ -10,9 +12,11 @@ import { motion } from 'framer-motion';
 
 import { ROUTE_PATHS } from '@/routes/routePaths';
 import { useAuth } from '@/hooks/useAuth';
-import { useTheme } from '@/hooks/useTheme';
 import logoVitaly from '@/assets/logo-vitaly.svg';
 import { Icon } from '@/components/Icons';
+import { Input } from '@/components/ui/Input';
+import { Button } from '@/components/ui/Button';
+
 import { AuthPageShell } from '@/components/layout/AuthPageShell';
 import { AuthBrandPanel } from '@/components/layout/AuthBrandPanel';
 import {
@@ -40,6 +44,8 @@ type RegisterForm = {
   gender: 'M' | 'F';
   birthDate: string;
   terms: boolean;
+  privacy: boolean;
+  marketingConsent: boolean;
 };
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -106,6 +112,8 @@ export function LoginPage() {
     gender: 'M',
     birthDate: '',
     terms: false,
+    privacy: false,
+    marketingConsent: false,
   });
 
   const [toast, setToast] = useState<{ message: string; type: ToastType } | null>(
@@ -237,12 +245,8 @@ export function LoginPage() {
     }
 
     const cleanCpf = cpf.replace(/\D/g, '');
-    if (cleanCpf.length === 0) {
-      setToast({ message: 'CPF é obrigatório.', type: 'error' });
-      return;
-    }
     if (cleanCpf.length !== 11) {
-      setToast({ message: 'CPF deve ter 11 dígitos.', type: 'error' });
+      setToast({ message: 'CPF deve conter exatamente 11 dígitos.', type: 'error' });
       return;
     }
 
@@ -274,8 +278,8 @@ export function LoginPage() {
         cpf: cleanCpf,
         gender_biologic: gender,
         date_of_birth: birthDate,
-        terms_accepted: terms,
-        marketing_consent: false,
+        terms_accepted: terms && privacy,
+        marketing_consent: marketingConsent,
       });
 
       setToast({
@@ -292,6 +296,8 @@ export function LoginPage() {
         gender: 'M',
         birthDate: '',
         terms: false,
+        privacy: false,
+        marketingConsent: false,
       });
     } catch (error: any) {
       const message =
@@ -683,58 +689,87 @@ export function LoginPage() {
                 />
               </div>
 
-              <div className="flex items-start gap-2 pt-2">
-                <input
-                  type="checkbox"
-                  id="terms"
-                  checked={registerForm.terms}
-                  onChange={(e) =>
-                    setRegisterForm((prev) => ({
-                      ...prev,
-                      terms: e.target.checked,
-                    }))
-                  }
-                  className="mt-0.5 h-4 w-4 cursor-pointer rounded accent-white"
-                  required
-                />
-                <label
-                  htmlFor="terms"
-                  className="cursor-pointer select-none text-xs leading-relaxed text-white/80"
+                {/* 1. Checkbox - Termos de Uso */}
+                <div className="flex items-start gap-2 pt-2">
+                  <input
+                    type="checkbox"
+                    id="terms"
+                    checked={registerForm.terms}
+                    onChange={(e) => setRegisterForm((prev) => ({ ...prev, terms: e.target.checked }))}
+                    className="w-4 h-4 mt-0.5 rounded accent-vitaly-primary cursor-pointer"
+                    required
+                  />
+                  <label htmlFor="terms" className="text-xs text-text-muted leading-relaxed cursor-pointer select-none">
+                    Li e aceito os{' '}
+                    <Link 
+                      to={ROUTE_PATHS.TERMS} 
+                      target="_blank" 
+                      rel="noopener noreferrer" 
+                      className="text-vitaly-primary font-semibold hover:underline"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      Termos de Uso
+                    </Link>{' '}
+                    do VITALY.
+                  </label>
+                </div>
+
+                {/* 2. Checkbox - Política de Privacidade */}
+                <div className="flex items-start gap-2">
+                  <input
+                    type="checkbox"
+                    id="privacy"
+                    checked={registerForm.privacy}
+                    onChange={(e) => setRegisterForm((prev) => ({ ...prev, privacy: e.target.checked }))}
+                    className="w-4 h-4 mt-0.5 rounded accent-vitaly-primary cursor-pointer"
+                    required
+                  />
+                  <label htmlFor="privacy" className="text-xs text-text-muted leading-relaxed cursor-pointer select-none">
+                    Li e aceito a{' '}
+                    <Link 
+                      to={ROUTE_PATHS.PRIVACY} 
+                      target="_blank" 
+                      rel="noopener noreferrer" 
+                      className="text-vitaly-primary font-semibold hover:underline"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      Política de Privacidade
+                    </Link>{' '}
+                    do VITALY.
+                  </label>
+                </div>
+
+                {/* 3. Checkbox - Consentimento de Marketing (Opcional) */}
+                <div className="flex items-start gap-2">
+                  <input
+                    type="checkbox"
+                    id="marketingConsent"
+                    checked={registerForm.marketingConsent}
+                    onChange={(e) => setRegisterForm((prev) => ({ ...prev, marketingConsent: e.target.checked }))}
+                    className="w-4 h-4 mt-0.5 rounded accent-vitaly-primary cursor-pointer"
+                  />
+                  <label htmlFor="marketingConsent" className="text-xs text-text-muted leading-relaxed cursor-pointer select-none">
+                    Aceito receber novidades, lembretes de saúde e comunicações operacionais por e-mail (opcional).
+                  </label>
+                </div>
+
+                <Button 
+                  className="text-lg disabled:opacity-50 disabled:cursor-not-allowed" 
+                  type="submit" 
+                  disabled={!registerForm.terms || !registerForm.privacy || authLoading}
                 >
-                  Li e concordo com os{' '}
-                  <a
-                    href="#"
-                    className="font-semibold text-white underline-offset-2 hover:underline"
-                  >
-                    Termos de Uso
-                  </a>{' '}
-                  e com a{' '}
-                  <a
-                    href="#"
-                    className="font-semibold text-white underline-offset-2 hover:underline"
-                  >
-                    Política de Privacidade
-                  </a>{' '}
-                  do VITALY.
-                </label>
-              </div>
+                  {authLoading ? 'Cadastrando...' : 'Finalizar Cadastro'}
+                </Button>
+              </form>
+            )}
 
-              <AuthButton type="submit" className="text-base">
-                Finalizar Cadastro
-              </AuthButton>
-            </form>
-          )}
-
-          <p className="mt-6 text-center text-sm text-white/70">
-            Já possui uma conta?{' '}
-            <button
-              type="button"
-              className="cursor-pointer font-bold text-white underline-offset-2 hover:underline"
-              onClick={() => handleSwitchTab('login')}
-            >
-              Fazer login
-            </button>
-          </p>
+            <p className="text-center text-sm text-text-muted mt-8">
+              Já possui uma conta?{' '}
+              <button type="button" className="text-vitaly-primary font-bold hover:underline cursor-pointer" onClick={() => handleSwitchTab('login')}>
+                Fazer login
+              </button>
+            </p>
+          </div>
         </div>
       </AuthPageShell>
 
