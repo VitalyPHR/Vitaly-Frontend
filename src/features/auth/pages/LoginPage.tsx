@@ -1,5 +1,3 @@
-import { type FormEvent, type MouseEvent, useEffect, useMemo, useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
 import {
   type FormEvent,
   type MouseEvent,
@@ -7,15 +5,13 @@ import {
   useMemo,
   useState,
 } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 
 import { ROUTE_PATHS } from '@/routes/routePaths';
 import { useAuth } from '@/hooks/useAuth';
 import logoVitaly from '@/assets/logo-vitaly.svg';
 import { Icon } from '@/components/Icons';
-import { Input } from '@/components/ui/Input';
-import { Button } from '@/components/ui/Button';
 
 import { AuthPageShell } from '@/components/layout/AuthPageShell';
 import { AuthBrandPanel } from '@/components/layout/AuthBrandPanel';
@@ -24,16 +20,14 @@ import {
   AuthPasswordInput,
   AuthButton,
 } from '@/components/ui';
+import {
+  LegalModal,
+  type LegalDocument,
+} from '@/components/auth/LegalModal';
 
-// ─────────────────────────────────────────────────────────────
-// Tipagens e utilitários
-// ─────────────────────────────────────────────────────────────
 type ToastType = 'success' | 'error';
 
-type LoginForm = {
-  email: string;
-  password: string;
-};
+type LoginForm = { email: string; password: string };
 
 type RegisterForm = {
   name: string;
@@ -49,10 +43,7 @@ type RegisterForm = {
 };
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-function isValidEmail(email: string) {
-  return emailRegex.test(email);
-}
+const isValidEmail = (email: string) => emailRegex.test(email);
 
 function getPasswordStrength(password: string) {
   let score = 0;
@@ -61,47 +52,28 @@ function getPasswordStrength(password: string) {
   if (/[0-9]/.test(password)) score += 1;
   if (/[^A-Za-z0-9]/.test(password)) score += 1;
 
-  if (!password) {
-    return {
-      score: 0,
-      label: 'Digite uma senha',
-      percent: 0,
-      color: 'rgba(255,255,255,0.4)',
-    };
-  }
-  if (score === 1)
-    return { score, label: 'Senha fraca', percent: 25, color: '#d9534f' };
-  if (score === 2)
-    return { score, label: 'Senha média', percent: 50, color: '#f59e0b' };
-  if (score === 3)
-    return { score, label: 'Senha boa', percent: 75, color: '#2e9d6f' };
-  return {
-    score,
-    label: 'Senha forte',
-    percent: 100,
-    color: '#48cae4',
-  };
+  if (!password)
+    return { score: 0, label: 'Digite uma senha', percent: 0, color: 'rgba(255,255,255,0.4)' };
+  if (score === 1) return { score, label: 'Senha fraca', percent: 25, color: '#d9534f' };
+  if (score === 2) return { score, label: 'Senha média', percent: 50, color: '#f59e0b' };
+  if (score === 3) return { score, label: 'Senha boa', percent: 75, color: '#2e9d6f' };
+  return { score, label: 'Senha forte', percent: 100, color: '#48cae4' };
 }
 
-// ─────────────────────────────────────────────────────────────
-// Componente principal
-// ─────────────────────────────────────────────────────────────
 export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const redirectTo = (location.state as { from?: { pathname?: string } } | null)
     ?.from?.pathname;
-  useTheme();
 
   const { login, register, loginWithGoogle } = useAuth();
+  const [activeLegal, setActiveLegal] = useState<LegalDocument | null>(null);
 
   const [activeTab, setActiveTab] = useState<'login' | 'register'>('login');
   const [registerStep, setRegisterStep] = useState<1 | 2>(1);
+  const [authLoading, setAuthLoading] = useState(false);
 
-  const [loginForm, setLoginForm] = useState<LoginForm>({
-    email: '',
-    password: '',
-  });
+  const [loginForm, setLoginForm] = useState<LoginForm>({ email: '', password: '' });
 
   const [registerForm, setRegisterForm] = useState<RegisterForm>({
     name: '',
@@ -116,9 +88,7 @@ export function LoginPage() {
     marketingConsent: false,
   });
 
-  const [toast, setToast] = useState<{ message: string; type: ToastType } | null>(
-    null,
-  );
+  const [toast, setToast] = useState<{ message: string; type: ToastType } | null>(null);
 
   useEffect(() => {
     if (!toast) return;
@@ -143,132 +113,80 @@ export function LoginPage() {
   const handleCpfChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const raw = e.target.value.replace(/\D/g, '');
     if (raw.length > 11) return;
-    const masked = applyCpfMask(raw);
-    setRegisterForm((prev) => ({ ...prev, cpf: masked }));
+    setRegisterForm((prev) => ({ ...prev, cpf: applyCpfMask(raw) }));
   };
 
   const handleSwitchTab = (tab: 'login' | 'register') => {
     setActiveTab(tab);
-    if (tab === 'register') {
-      setRegisterStep(1);
-    }
+    if (tab === 'register') setRegisterStep(1);
   };
 
-  // ─────────────────────────────────────────────────────────────
-  // Login
-  // ─────────────────────────────────────────────────────────────
+  // ── Login ──────────────────────────────────────────────────
   const handleLoginSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const { email, password } = loginForm;
 
-    if (!email || !password) {
-      setToast({ message: 'Preencha todos os campos.', type: 'error' });
-      return;
-    }
+    if (!email || !password) return setToast({ message: 'Preencha todos os campos.', type: 'error' });
+    if (!isValidEmail(email)) return setToast({ message: 'Digite um e-mail válido.', type: 'error' });
 
-    if (!isValidEmail(email)) {
-      setToast({ message: 'Digite um e-mail válido.', type: 'error' });
-      return;
-    }
-
+    setAuthLoading(true);
     try {
       await login(email, password);
       setToast({ message: 'Login realizado com sucesso!', type: 'success' });
       navigate(redirectTo || ROUTE_PATHS.DASHBOARD, { replace: true });
     } catch (error: any) {
-      const message =
-        error?.response?.data?.detail ||
-        error?.message ||
-        'Erro ao fazer login.';
-      setToast({ message, type: 'error' });
+      setToast({
+        message: error?.response?.data?.detail || error?.message || 'Erro ao fazer login.',
+        type: 'error',
+      });
+    } finally {
+      setAuthLoading(false);
     }
   };
 
-  // ─────────────────────────────────────────────────────────────
-  // Registro — Passo 1
-  // ─────────────────────────────────────────────────────────────
+  // ── Registro Passo 1 ───────────────────────────────────────
   const handleRegisterStep1Next = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const { name, email, password, confirmPassword } = registerForm;
 
-    if (!name || !email || !password || !confirmPassword) {
-      setToast({
-        message: 'Preencha todos os campos obrigatórios.',
-        type: 'error',
-      });
-      return;
-    }
-
-    if (!isValidEmail(email)) {
-      setToast({ message: 'Digite um e-mail válido.', type: 'error' });
-      return;
-    }
-
-    if (password.length < 14) {
-      setToast({
-        message: 'A senha precisa ter pelo menos 14 caracteres.',
-        type: 'error',
-      });
-      return;
-    }
-
-    if (password !== confirmPassword) {
-      setToast({ message: 'As senhas não coincidem.', type: 'error' });
-      return;
-    }
+    if (!name || !email || !password || !confirmPassword)
+      return setToast({ message: 'Preencha todos os campos obrigatórios.', type: 'error' });
+    if (!isValidEmail(email))
+      return setToast({ message: 'Digite um e-mail válido.', type: 'error' });
+    if (password.length < 14)
+      return setToast({ message: 'A senha precisa ter pelo menos 14 caracteres.', type: 'error' });
+    if (password !== confirmPassword)
+      return setToast({ message: 'As senhas não coincidem.', type: 'error' });
 
     setRegisterStep(2);
   };
 
-  // ─────────────────────────────────────────────────────────────
-  // Registro — Passo 2
-  // ─────────────────────────────────────────────────────────────
+  // ── Registro Passo 2 ───────────────────────────────────────
   const handleRegisterSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const {
-      name,
-      email,
-      password,
-      confirmPassword,
-      cpf,
-      gender,
-      birthDate,
-      terms,
+      name, email, password, confirmPassword, cpf, gender, birthDate,
+      terms, privacy, marketingConsent,
     } = registerForm;
 
-    if (!birthDate) {
-      setToast({
-        message: 'A data de nascimento é obrigatória.',
-        type: 'error',
-      });
-      return;
-    }
+    if (!birthDate)
+      return setToast({ message: 'A data de nascimento é obrigatória.', type: 'error' });
 
     const cleanCpf = cpf.replace(/\D/g, '');
-    if (cleanCpf.length !== 11) {
-      setToast({ message: 'CPF deve conter exatamente 11 dígitos.', type: 'error' });
-      return;
-    }
+    if (cleanCpf.length !== 11)
+      return setToast({ message: 'CPF deve conter exatamente 11 dígitos.', type: 'error' });
 
-    const birthDateObj = new Date(birthDate);
-    const age = new Date().getFullYear() - birthDateObj.getFullYear();
-    if (age < 16) {
-      setToast({
-        message: 'Você deve ter pelo menos 16 anos.',
+    const age = new Date().getFullYear() - new Date(birthDate).getFullYear();
+    if (age < 16)
+      return setToast({ message: 'Você deve ter pelo menos 16 anos.', type: 'error' });
+
+    if (!terms || !privacy)
+      return setToast({
+        message: 'Você precisa aceitar os Termos de Uso e a Política de Privacidade.',
         type: 'error',
       });
-      return;
-    }
 
-    if (!terms) {
-      setToast({
-        message:
-          'Você precisa aceitar os termos e a política de privacidade.',
-        type: 'error',
-      });
-      return;
-    }
-
+    setAuthLoading(true);
     try {
       await register({
         email,
@@ -282,111 +200,59 @@ export function LoginPage() {
         marketing_consent: marketingConsent,
       });
 
-      setToast({
-        message: 'Cadastro realizado com sucesso!',
-        type: 'success',
-      });
+      setToast({ message: 'Cadastro realizado com sucesso!', type: 'success' });
       handleSwitchTab('login');
       setRegisterForm({
-        name: '',
-        email: '',
-        password: '',
-        confirmPassword: '',
-        cpf: '',
-        gender: 'M',
-        birthDate: '',
-        terms: false,
-        privacy: false,
-        marketingConsent: false,
+        name: '', email: '', password: '', confirmPassword: '', cpf: '',
+        gender: 'M', birthDate: '', terms: false, privacy: false, marketingConsent: false,
       });
     } catch (error: any) {
-      const message =
-        error?.response?.data?.detail ||
-        error?.response?.data?.message ||
-        'Erro ao cadastrar.';
-      setToast({ message, type: 'error' });
+      setToast({
+        message:
+          error?.response?.data?.detail ||
+          error?.response?.data?.message ||
+          'Erro ao cadastrar.',
+        type: 'error',
+      });
+    } finally {
+      setAuthLoading(false);
     }
   };
 
-  // ─────────────────────────────────────────────────────────────
-  // Recuperação de senha
-  // ─────────────────────────────────────────────────────────────
   const handleForgotPassword = (event: MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
     navigate(ROUTE_PATHS.FORGOT_PASSWORD);
   };
 
-  // ─────────────────────────────────────────────────────────────
-  // Login com Google
-  // ─────────────────────────────────────────────────────────────
+  // ── Google ─────────────────────────────────────────────────
   const handleGoogleLogin = async () => {
     const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
-    const googleApi = (
-      window as Window & {
-        google?: {
-          accounts?: {
-            oauth2?: {
-              initTokenClient: (config: {
-                client_id: string;
-                scope: string;
-                callback: (response: {
-                  access_token?: string;
-                  error?: string;
-                }) => void;
-              }) => {
-                requestAccessToken: (options?: { prompt?: string }) => void;
-              };
-            };
-          };
-        };
-      }
-    ).google;
+    const googleApi = (window as any).google;
 
-    if (!clientId) {
-      setToast({
-        message: 'Google Client ID não configurado no frontend.',
-        type: 'error',
-      });
-      return;
-    }
-
-    if (!googleApi?.accounts?.oauth2) {
-      setToast({
-        message:
-          'Google Identity Services ainda não carregou. Tente novamente.',
-        type: 'error',
-      });
-      return;
-    }
+    if (!clientId)
+      return setToast({ message: 'Google Client ID não configurado no frontend.', type: 'error' });
+    if (!googleApi?.accounts?.oauth2)
+      return setToast({ message: 'Google Identity Services ainda não carregou. Tente novamente.', type: 'error' });
 
     try {
       const tokenClient = googleApi.accounts.oauth2.initTokenClient({
         client_id: clientId,
         scope: 'openid email profile',
-        callback: async (response) => {
+        callback: async (response: { access_token?: string; error?: string }) => {
           if (response.error) throw new Error(response.error);
-          if (!response.access_token)
-            throw new Error('Token de acesso do Google não foi retornado.');
-
+          if (!response.access_token) throw new Error('Token de acesso do Google não foi retornado.');
           await loginWithGoogle(response.access_token, undefined);
-          setToast({
-            message: 'Login com Vitaly realizado com sucesso!',
-            type: 'success',
-          });
+          setToast({ message: 'Login com Vitaly realizado com sucesso!', type: 'success' });
           navigate(redirectTo || ROUTE_PATHS.DASHBOARD, { replace: true });
         },
       });
-
       tokenClient.requestAccessToken({ prompt: 'consent' });
     } catch (error: any) {
-      const message = error?.message || 'Erro ao autenticar com Google.';
-      setToast({ message, type: 'error' });
+      setToast({ message: error?.message || 'Erro ao autenticar com Google.', type: 'error' });
     }
   };
 
-  // ─────────────────────────────────────────────────────────────
-  // Render
-  // ─────────────────────────────────────────────────────────────
+  // ── Render ─────────────────────────────────────────────────
   return (
     <>
       <AuthPageShell
@@ -395,21 +261,9 @@ export function LoginPage() {
             title="Cuidar da sua saúde ficou mais simples."
             description="Organize seus medicamentos, tratamentos e informações importantes de saúde em um único lugar, com segurança e praticidade."
             benefits={[
-              {
-                icon: <Icon name="laptopMedical" />,
-                title: 'Informações organizadas',
-                desc: 'Tenha seus dados de saúde sempre acessíveis.',
-              },
-              {
-                icon: <Icon name="stethoscope" />,
-                title: 'Cuidado preventivo',
-                desc: 'Acompanhe tratamentos e medicamentos.',
-              },
-              {
-                icon: <Icon name="heartPulse" />,
-                title: 'Emergência quando importa',
-                desc: 'Acesse informações críticas rapidamente.',
-              },
+              { icon: <Icon name="laptopMedical" />, title: 'Informações organizadas', desc: 'Tenha seus dados de saúde sempre acessíveis.' },
+              { icon: <Icon name="stethoscope" />, title: 'Cuidado preventivo', desc: 'Acompanhe tratamentos e medicamentos.' },
+              { icon: <Icon name="heartPulse" />, title: 'Emergência quando importa', desc: 'Acesse informações críticas rapidamente.' },
             ]}
           />
         }
@@ -423,7 +277,7 @@ export function LoginPage() {
           />
         </div>
 
-        {/* ═══════════════════ LOGIN ═══════════════════ */}
+        {/* ═══════════════ LOGIN ═══════════════ */}
         <div className={activeTab === 'login' ? 'block animate-fadeIn' : 'hidden'}>
           <div className="mb-6">
             <h2 className="text-2xl sm:text-3xl font-bold text-white">
@@ -441,19 +295,14 @@ export function LoginPage() {
               id="loginEmail"
               placeholder="seuemail@exemplo.com"
               value={loginForm.email}
-              onChange={(e) =>
-                setLoginForm((prev) => ({ ...prev, email: e.target.value }))
-              }
+              onChange={(e) => setLoginForm((prev) => ({ ...prev, email: e.target.value }))}
               autoComplete="email"
               required
             />
 
             <div>
               <div className="mb-1.5 flex items-center justify-between">
-                <label
-                  htmlFor="loginPassword"
-                  className="text-sm font-semibold text-white"
-                >
+                <label htmlFor="loginPassword" className="text-sm font-semibold text-white">
                   Senha
                 </label>
                 <a
@@ -468,9 +317,7 @@ export function LoginPage() {
                 id="loginPassword"
                 placeholder="Digite sua senha"
                 value={loginForm.password}
-                onChange={(e) =>
-                  setLoginForm((prev) => ({ ...prev, password: e.target.value }))
-                }
+                onChange={(e) => setLoginForm((prev) => ({ ...prev, password: e.target.value }))}
                 autoComplete="current-password"
                 required
               />
@@ -504,10 +351,10 @@ export function LoginPage() {
           </p>
         </div>
 
-        {/* ═══════════════════ REGISTRO ═══════════════════ */}
+        {/* ═══════════════ REGISTRO ═══════════════ */}
         <div className={activeTab === 'register' ? 'block animate-fadeIn' : 'hidden'}>
-          <div className="mb-6">
-            <div className="mb-2 flex items-center justify-between">
+          <div className="mb-5">
+            <div className="mb-2 flex items-center justify-between gap-3">
               <span className="text-xs font-semibold uppercase tracking-wider text-white/80">
                 Etapa {registerStep} de 2
               </span>
@@ -515,9 +362,10 @@ export function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setRegisterStep(1)}
-                  className="flex cursor-pointer items-center gap-1 text-xs font-semibold text-white underline-offset-2 hover:underline"
+                  className="flex cursor-pointer items-center gap-1 rounded-md border border-white/30 bg-white/10 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-white/20"
                 >
-                  ← Voltar
+                 <Icon name="arrowLeft" size='sm' />
+                  Voltar
                 </button>
               )}
             </div>
@@ -548,38 +396,27 @@ export function LoginPage() {
                 id="registerName"
                 placeholder="Digite seu nome completo"
                 value={registerForm.name}
-                onChange={(e) =>
-                  setRegisterForm((prev) => ({ ...prev, name: e.target.value }))
-                }
+                onChange={(e) => setRegisterForm((prev) => ({ ...prev, name: e.target.value }))}
                 autoComplete="name"
                 required
               />
-
               <AuthInput
                 type="email"
                 id="registerEmail"
                 label="E-mail"
                 placeholder="seuemail@exemplo.com"
                 value={registerForm.email}
-                onChange={(e) =>
-                  setRegisterForm((prev) => ({ ...prev, email: e.target.value }))
-                }
+                onChange={(e) => setRegisterForm((prev) => ({ ...prev, email: e.target.value }))}
                 autoComplete="email"
                 required
               />
-
               <div>
                 <AuthPasswordInput
                   label="Crie uma senha"
                   id="registerPassword"
                   placeholder="Mínimo de 14 caracteres"
                   value={registerForm.password}
-                  onChange={(e) =>
-                    setRegisterForm((prev) => ({
-                      ...prev,
-                      password: e.target.value,
-                    }))
-                  }
+                  onChange={(e) => setRegisterForm((prev) => ({ ...prev, password: e.target.value }))}
                   autoComplete="new-password"
                   required
                 />
@@ -598,22 +435,15 @@ export function LoginPage() {
                   </small>
                 </div>
               </div>
-
               <AuthPasswordInput
                 label="Confirme sua senha"
                 id="confirmPassword"
                 placeholder="Digite a senha novamente"
                 value={registerForm.confirmPassword}
-                onChange={(e) =>
-                  setRegisterForm((prev) => ({
-                    ...prev,
-                    confirmPassword: e.target.value,
-                  }))
-                }
+                onChange={(e) => setRegisterForm((prev) => ({ ...prev, confirmPassword: e.target.value }))}
                 autoComplete="new-password"
                 required
               />
-
               <AuthButton type="submit">
                 Continuar <Icon name="arrowRight" />
               </AuthButton>
@@ -649,9 +479,7 @@ export function LoginPage() {
                         name="gender"
                         value={g}
                         checked={registerForm.gender === g}
-                        onChange={() =>
-                          setRegisterForm((prev) => ({ ...prev, gender: g }))
-                        }
+                        onChange={() => setRegisterForm((prev) => ({ ...prev, gender: g }))}
                         className="h-4 w-4 cursor-pointer accent-white"
                       />
                       {g === 'M' ? 'Masculino' : 'Feminino'}
@@ -660,120 +488,127 @@ export function LoginPage() {
                 </div>
               </div>
 
-              <div>
-                <label
-                  htmlFor="birthDate"
-                  className="mb-1.5 block text-sm font-semibold text-white"
-                >
-                  Data de nascimento
-                </label>
+              <AuthInput
+                label="Data de nascimento"
+                type="date"
+                id="birthDate"
+                className='bg-slate-800 text-white p-2 rounded cursor-pointer [&::-webkit-calendar-picker-indicator]:invert'
+                value={registerForm.birthDate}
+                onChange={(e) => setRegisterForm((prev) => ({ ...prev, birthDate: e.target.value }))}
+                required
+              />
+
+              <div className="flex flex-col gap-3 pt-2">
+
+              {/* Termos */}
+              <div className="flex items-start gap-2">
                 <input
-                  type="date"
-                  id="birthDate"
-                  className="
-                    h-12 w-full rounded-xl px-4
-                    border border-white/20 bg-white/10
-                    text-white
-                    transition
-                    focus:border-cyan-300/60 focus:bg-white/20
-                    focus:outline-none focus:ring-2 focus:ring-cyan-300
-                  "
-                  value={registerForm.birthDate}
+                  type="checkbox"
+                  id="terms"
+                  checked={registerForm.terms}
                   onChange={(e) =>
-                    setRegisterForm((prev) => ({
-                      ...prev,
-                      birthDate: e.target.value,
-                    }))
+                    setRegisterForm((prev) => ({ ...prev, terms: e.target.checked }))
                   }
+                  className="w-4 h-4 mt-0.5 rounded accent-vitaly-primary cursor-pointer shrink-0"
                   required
                 />
+                <label
+                  htmlFor="terms"
+                  className="text-xs text-white/80 leading-relaxed cursor-pointer select-none"
+                >
+                  Li e aceito os{' '}
+                  <button
+                    type="button"
+                    onClick={() => setActiveLegal('terms')}
+                    className="text-white font-semibold hover:underline cursor-pointer"
+                  >
+                    Termos de Uso
+                  </button>{' '}
+                  do VITALY.
+                </label>
               </div>
 
-                {/* 1. Checkbox - Termos de Uso */}
-                <div className="flex items-start gap-2 pt-2">
-                  <input
-                    type="checkbox"
-                    id="terms"
-                    checked={registerForm.terms}
-                    onChange={(e) => setRegisterForm((prev) => ({ ...prev, terms: e.target.checked }))}
-                    className="w-4 h-4 mt-0.5 rounded accent-vitaly-primary cursor-pointer"
-                    required
-                  />
-                  <label htmlFor="terms" className="text-xs text-text-muted leading-relaxed cursor-pointer select-none">
-                    Li e aceito os{' '}
-                    <Link 
-                      to={ROUTE_PATHS.TERMS} 
-                      target="_blank" 
-                      rel="noopener noreferrer" 
-                      className="text-vitaly-primary font-semibold hover:underline"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      Termos de Uso
-                    </Link>{' '}
-                    do VITALY.
-                  </label>
-                </div>
-
-                {/* 2. Checkbox - Política de Privacidade */}
-                <div className="flex items-start gap-2">
-                  <input
-                    type="checkbox"
-                    id="privacy"
-                    checked={registerForm.privacy}
-                    onChange={(e) => setRegisterForm((prev) => ({ ...prev, privacy: e.target.checked }))}
-                    className="w-4 h-4 mt-0.5 rounded accent-vitaly-primary cursor-pointer"
-                    required
-                  />
-                  <label htmlFor="privacy" className="text-xs text-text-muted leading-relaxed cursor-pointer select-none">
-                    Li e aceito a{' '}
-                    <Link 
-                      to={ROUTE_PATHS.PRIVACY} 
-                      target="_blank" 
-                      rel="noopener noreferrer" 
-                      className="text-vitaly-primary font-semibold hover:underline"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      Política de Privacidade
-                    </Link>{' '}
-                    do VITALY.
-                  </label>
-                </div>
-
-                {/* 3. Checkbox - Consentimento de Marketing (Opcional) */}
-                <div className="flex items-start gap-2">
-                  <input
-                    type="checkbox"
-                    id="marketingConsent"
-                    checked={registerForm.marketingConsent}
-                    onChange={(e) => setRegisterForm((prev) => ({ ...prev, marketingConsent: e.target.checked }))}
-                    className="w-4 h-4 mt-0.5 rounded accent-vitaly-primary cursor-pointer"
-                  />
-                  <label htmlFor="marketingConsent" className="text-xs text-text-muted leading-relaxed cursor-pointer select-none">
-                    Aceito receber novidades, lembretes de saúde e comunicações operacionais por e-mail (opcional).
-                  </label>
-                </div>
-
-                <Button 
-                  className="text-lg disabled:opacity-50 disabled:cursor-not-allowed" 
-                  type="submit" 
-                  disabled={!registerForm.terms || !registerForm.privacy || authLoading}
+              {/* Privacidade */}
+              <div className="flex items-start gap-2">
+                <input
+                  type="checkbox"
+                  id="privacy"
+                  checked={registerForm.privacy}
+                  onChange={(e) =>
+                    setRegisterForm((prev) => ({ ...prev, privacy: e.target.checked }))
+                  }
+                  className="w-4 h-4 mt-0.5 rounded accent-vitaly-primary cursor-pointer shrink-0"
+                  required
+                />
+                <label
+                  htmlFor="privacy"
+                  className="text-xs text-white/80 leading-relaxed cursor-pointer select-none"
                 >
-                  {authLoading ? 'Cadastrando...' : 'Finalizar Cadastro'}
-                </Button>
-              </form>
-            )}
+                  Li e aceito a{' '}
+                  <button
+                    type="button"
+                    onClick={() => setActiveLegal('privacy')}
+                    className="text-white font-semibold hover:underline cursor-pointer"
+                  >
+                    Política de Privacidade
+                  </button>{' '}
+                  do VITALY.
+                </label>
+              </div>
 
-            <p className="text-center text-sm text-text-muted mt-8">
-              Já possui uma conta?{' '}
-              <button type="button" className="text-vitaly-primary font-bold hover:underline cursor-pointer" onClick={() => handleSwitchTab('login')}>
-                Fazer login
-              </button>
-            </p>
-          </div>
+              {/* Marketing */}
+              <div className="flex items-start gap-2">
+                <input
+                  type="checkbox"
+                  id="marketingConsent"
+                  checked={registerForm.marketingConsent}
+                  onChange={(e) => setRegisterForm((prev) => ({ ...prev, marketingConsent: e.target.checked }))}
+                  className="w-4 h-4 mt-0.5 rounded accent-vitaly-primary cursor-pointer shrink-0"
+                />
+                <label htmlFor="marketingConsent" className="text-xs text-white/80 leading-relaxed cursor-pointer select-none">
+                  Aceito receber novidades, lembretes de saúde e comunicações operacionais por e-mail (opcional).
+                </label>
+              </div>
+            </div>
+
+
+              <AuthButton
+                type="submit"
+                disabled={!registerForm.terms || !registerForm.privacy || authLoading}
+              >
+                {authLoading ? 'Cadastrando...' : 'Finalizar Cadastro'}
+              </AuthButton>
+            </form>
+          )}
+
+          <p className="text-center text-sm text-white/70 mt-8">
+            Já possui uma conta?{' '}
+            <button
+              type="button"
+              className="text-white font-bold hover:underline cursor-pointer"
+              onClick={() => handleSwitchTab('login')}
+            >
+              Fazer login
+            </button>
+          </p>
         </div>
       </AuthPageShell>
 
-      {/* ═══════════════════ TOAST ═══════════════════ */}
+      <LegalModal
+        isOpen={activeLegal !== null}
+        document={activeLegal}
+        onClose={() => setActiveLegal(null)}
+        onAccept={() => {
+          if (activeLegal === 'terms') {
+            setRegisterForm((prev) => ({ ...prev, terms: true }));
+          } else if (activeLegal === 'privacy') {
+            setRegisterForm((prev) => ({ ...prev, privacy: true }));
+          }
+          setActiveLegal(null);
+        }}
+      />
+
+      {/* Toast */}
       {toast && (
         <motion.div
           initial={{ opacity: 0, y: 50 }}

@@ -18,6 +18,8 @@ import { PUBLIC_ROUTE_PATHS } from './routePaths';
 import { DependentsPage } from '@/features/care/pages/DependentsPage';
 import { DependentFormPage } from '@/features/care/pages/DependentFormPage';
 import { DependentDetailPage } from '@/features/care/pages/DependentDetailPage';
+import { TermsPage } from '@/features/auth/pages/TermsPage';
+import { PrivacyPage } from '@/features/auth/pages/PrivacyPage';
 
 type RouteConfig = {
   path: string;
@@ -36,6 +38,11 @@ export const publicRoutes: RouteConfig[] = [
   { path: ROUTE_PATHS.FORGOT_PASSWORD, element: <ForgotPasswordPage /> },
   { path: ROUTE_PATHS.RESET_PASSWORD_CONFIRM, element: <ResetPasswordConfirmPage /> },
   { path: ROUTE_PATHS.AGENDAR_CONSULTA, element: <AgendarConsultaPage /> },
+  { path: ROUTE_PATHS.TERMS,
+  element: <TermsPage /> },
+  { path: ROUTE_PATHS.PRIVACY,
+  element: <PrivacyPage />,
+  },
   // Rotas de teste (podem ser removidas em prod)
   { path: '/test', element: <TestPage /> },
   { path: '/test/theme-toggle', element: <ThemeTest /> },
