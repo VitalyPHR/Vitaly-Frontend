@@ -61,7 +61,7 @@ export function DependentDetailPage() {
 
   if (isLoading || !dep) {
     return (
-      <div className="h-96 animate-pulse rounded-2xl bg-[var(--color-surface-card)]" />
+      <div className="h-96 animate-pulse rounded-2xl bg-surface-card" />
     );
   }
 
@@ -101,7 +101,7 @@ export function DependentDetailPage() {
         onClick={() => navigate(ROUTE_PATHS.DEPENDENTS)}
         className="
           mb-4 inline-flex items-center gap-1.5 text-xs font-semibold
-          text-[var(--color-vitaly-primary)] hover:underline
+          text-vitaly-primary hover:underline
         "
       >
         <ArrowLeft className="h-3.5 w-3.5" />
@@ -112,12 +112,12 @@ export function DependentDetailPage() {
       <div
         className="
           mb-5 overflow-hidden rounded-2xl
-          border border-[var(--color-border-subtle)]
-          bg-[var(--color-surface-card)]
+          border border-border-subtle
+          bg-surface-card
         "
       >
         <div
-          className="h-24 bg-gradient-to-br from-[var(--color-vitaly-primary)] to-[var(--color-vitaly-dark)]"
+          className="h-24 bg-linear-to-br from-vitaly-primary to-vitaly-dark"
           aria-hidden
         />
         <div className="px-6 pb-6">
@@ -126,19 +126,19 @@ export function DependentDetailPage() {
               <span
                 className="
                   flex h-20 w-20 items-center justify-center rounded-2xl
-                  border-4 border-[var(--color-surface-card)]
-                  bg-[var(--color-vitaly-light)]
-                  text-3xl font-bold text-[var(--color-vitaly-dark)]
+                  border-4 border-surface-card
+                  bg-vitaly-light
+                  text-3xl font-bold text-vitaly-dark
                   shadow-sm
                 "
               >
                 {dep.full_name[0]?.toUpperCase() ?? '?'}
               </span>
               <div className="pb-2">
-                <h1 className="text-xl font-bold text-[var(--color-text-main)]">
+                <h1 className="text-xl font-bold text-text-main">
                   {dep.full_name}
                 </h1>
-                <p className="text-sm text-[var(--color-text-muted)]">
+                <p className="text-sm text-text-muted">
                   {PROFILE_TYPE_LABEL[dep.profile_type] ?? dep.profile_type} ·{' '}
                   {new Date(dep.date_of_birth).toLocaleDateString('pt-BR')}
                 </p>
@@ -152,10 +152,10 @@ export function DependentDetailPage() {
               }
               className="
                 inline-flex items-center gap-2 rounded-xl border
-                border-[var(--color-border-subtle)] px-4 py-2
-                text-sm font-semibold text-[var(--color-text-main)]
-                transition hover:border-[var(--color-vitaly-border)]
-                hover:bg-[var(--color-vitaly-light)]/40
+                border-border-subtle px-4 py-2
+                text-sm font-semibold text-text-main
+                transition hover:border-vitaly-border
+                hover:bg-vitaly-light/40
               "
             >
               <Pencil className="h-4 w-4" />
@@ -163,7 +163,7 @@ export function DependentDetailPage() {
             </button>
           </div>
 
-          <div className="mt-6 grid gap-4 border-t border-[var(--color-border-subtle)] pt-5 sm:grid-cols-2">
+          <div className="mt-6 grid gap-4 border-t border-border-subtle pt-5 sm:grid-cols-2">
             <InfoRow label="CPF" value={dep.cpf ?? 'Não informado'} />
             <InfoRow
               label="Gênero"
@@ -176,25 +176,25 @@ export function DependentDetailPage() {
       {/* Cuidadores */}
       <div
         className="
-          rounded-2xl border border-[var(--color-border-subtle)]
-          bg-[var(--color-surface-card)]
+          rounded-2xl border border-border-subtle
+          bg-surface-card
         "
       >
-        <div className="flex items-center justify-between gap-3 border-b border-[var(--color-border-subtle)] p-5">
+        <div className="flex items-center justify-between gap-3 border-b border-border-subtle p-5">
           <div className="flex items-center gap-3">
             <span
               className="
                 flex h-10 w-10 items-center justify-center rounded-xl
-                bg-[var(--color-vitaly-light)] text-[var(--color-vitaly-primary)]
+                bg-vitaly-light text-vitaly-primary
               "
             >
               <Users className="h-5 w-5" />
             </span>
             <div>
-              <h2 className="text-base font-bold text-[var(--color-text-main)]">
+              <h2 className="text-base font-bold text-text-main">
                 Cuidadores
               </h2>
-              <p className="text-xs text-[var(--color-text-muted)]">
+              <p className="text-xs text-text-muted">
                 Pessoas autorizadas a acessar este prontuário.
               </p>
             </div>
@@ -205,9 +205,9 @@ export function DependentDetailPage() {
             onClick={() => setInviteOpen(true)}
             className="
               inline-flex items-center gap-2 rounded-xl
-              bg-[var(--color-vitaly-primary)] px-3 py-2
+              bg-vitaly-primary px-3 py-2
               text-xs font-bold text-white transition
-              hover:bg-[var(--color-vitaly-dark)]
+              hover:bg-vitaly-dark
             "
           >
             <UserPlus className="h-3.5 w-3.5" />
@@ -219,17 +219,17 @@ export function DependentDetailPage() {
         <div className="p-5">
           {!caregivers || caregivers.length === 0 ? (
             <div className="py-6 text-center">
-              <Shield className="mx-auto mb-2 h-8 w-8 text-[var(--color-text-muted)]" />
-              <p className="text-sm font-medium text-[var(--color-text-main)]">
+              <Shield className="mx-auto mb-2 h-8 w-8 text-text-muted" />
+              <p className="text-sm font-medium text-text-main">
                 Nenhum cuidador vinculado
               </p>
-              <p className="mt-1 text-xs text-[var(--color-text-muted)]">
+              <p className="mt-1 text-xs text-text-muted">
                 Convide familiares ou profissionais para acompanhar este
                 dependente.
               </p>
             </div>
           ) : (
-            <ul className="divide-y divide-[var(--color-border-subtle)]">
+            <ul className="divide-y divide-border-subtle">
               {[...activeCaregivers, ...pendingCaregivers].map((c) => (
                 <li
                   key={c.id}
@@ -239,17 +239,17 @@ export function DependentDetailPage() {
                     <span
                       className="
                         flex h-10 w-10 items-center justify-center
-                        rounded-full bg-[var(--color-surface-bg)]
-                        text-sm font-bold text-[var(--color-text-muted)]
+                        rounded-full bg-surface-bg
+                        text-sm font-bold text-text-muted
                       "
                     >
                       <Mail className="h-4 w-4" />
                     </span>
                     <div>
-                      <p className="text-sm font-semibold text-[var(--color-text-main)]">
+                      <p className="text-sm font-semibold text-text-main">
                         {c.caregiver_email ?? c.invited_email ?? '—'}
                       </p>
-                      <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-[var(--color-text-muted)]">
+                      <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-text-muted">
                         <span>{PERMISSION_LABEL[c.permission_level]}</span>
                         <span
                           className={`
@@ -275,9 +275,9 @@ export function DependentDetailPage() {
                       disabled={revokeMutation.isPending}
                       className="
                         inline-flex items-center gap-1.5 rounded-lg
-                        border border-[var(--color-border-subtle)]
+                        border border-border-subtle
                         px-3 py-1.5 text-xs font-semibold
-                        text-[var(--color-sos)] transition
+                        text-sos transition
                         hover:border-red-200 hover:bg-red-50
                         disabled:opacity-50
                       "
@@ -299,13 +299,13 @@ export function DependentDetailPage() {
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
           onMouseDown={(e) => e.target === e.currentTarget && setInviteOpen(false)}
         >
-          <div className="w-full max-w-md rounded-2xl bg-[var(--color-surface-card)] p-6 shadow-xl">
+          <div className="w-full max-w-md rounded-2xl bg-surface-card p-6 shadow-xl">
             <div className="mb-4 flex items-start justify-between gap-3">
               <div>
-                <h3 className="text-lg font-bold text-[var(--color-text-main)]">
+                <h3 className="text-lg font-bold text-text-main">
                   Convidar cuidador
                 </h3>
-                <p className="mt-1 text-xs text-[var(--color-text-muted)]">
+                <p className="mt-1 text-xs text-text-muted">
                   Envie um convite por email. A pessoa receberá um link para
                   aceitar.
                 </p>
@@ -313,7 +313,7 @@ export function DependentDetailPage() {
               <button
                 type="button"
                 onClick={() => setInviteOpen(false)}
-                className="rounded-lg p-1 text-[var(--color-text-muted)] hover:bg-[var(--color-surface-bg)]"
+                className="rounded-lg p-1 text-text-muted hover:bg-surface-bg"
                 aria-label="Fechar"
               >
                 <X className="h-5 w-5" />
@@ -324,7 +324,7 @@ export function DependentDetailPage() {
               <div>
                 <label
                   htmlFor="invite_email"
-                  className="mb-1.5 block text-sm font-semibold text-[var(--color-text-main)]"
+                  className="mb-1.5 block text-sm font-semibold text-text-main"
                 >
                   Email do cuidador
                 </label>
@@ -335,11 +335,11 @@ export function DependentDetailPage() {
                   onChange={(e) => setInviteEmail(e.target.value)}
                   placeholder="exemplo@email.com"
                   className="
-                    h-12 w-full rounded-xl border border-[var(--color-border-subtle)]
-                    bg-[var(--color-surface-bg)] px-4 text-sm
-                    text-[var(--color-text-main)] placeholder:text-[var(--color-text-muted)]
+                    h-12 w-full rounded-xl border border-border-subtle
+                    bg-surface-bg px-4 text-sm
+                    text-text-main placeholder:text-text-muted
                     focus:border-transparent focus:outline-none focus:ring-2
-                    focus:ring-[var(--color-vitaly-primary)]
+                    focus:ring-vitaly-primary
                   "
                   required
                 />
@@ -348,7 +348,7 @@ export function DependentDetailPage() {
               <div>
                 <label
                   htmlFor="permission"
-                  className="mb-1.5 block text-sm font-semibold text-[var(--color-text-main)]"
+                  className="mb-1.5 block text-sm font-semibold text-text-main"
                 >
                   Nível de permissão
                 </label>
@@ -359,11 +359,11 @@ export function DependentDetailPage() {
                     setInvitePermission(e.target.value as CaregiverPermission)
                   }
                   className="
-                    h-12 w-full rounded-xl border border-[var(--color-border-subtle)]
-                    bg-[var(--color-surface-bg)] px-4 text-sm
-                    text-[var(--color-text-main)]
+                    h-12 w-full rounded-xl border border-border-subtle
+                    bg-surface-bg px-4 text-sm
+                    text-text-main
                     focus:border-transparent focus:outline-none focus:ring-2
-                    focus:ring-[var(--color-vitaly-primary)]
+                    focus:ring-vitaly-primary
                   "
                 >
                   <option value="VISUALIZACAO">Visualização</option>
@@ -373,7 +373,7 @@ export function DependentDetailPage() {
               </div>
 
               {inviteError && (
-                <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-[var(--color-sos)]">
+                <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-sos">
                   {inviteError}
                 </div>
               )}
@@ -383,10 +383,10 @@ export function DependentDetailPage() {
                   type="button"
                   onClick={() => setInviteOpen(false)}
                   className="
-                    flex-1 rounded-xl border border-[var(--color-border-subtle)]
-                    bg-[var(--color-surface-card)] px-4 py-3 text-sm font-semibold
-                    text-[var(--color-text-main)] transition
-                    hover:bg-[var(--color-vitaly-light)]/40
+                    flex-1 rounded-xl border border-border-subtle
+                    bg-surface-card px-4 py-3 text-sm font-semibold
+                    text-text-main transition
+                    hover:bg-vitaly-light/40
                   "
                 >
                   Cancelar
@@ -395,9 +395,9 @@ export function DependentDetailPage() {
                   type="submit"
                   disabled={inviteMutation.isPending}
                   className="
-                    flex-1 rounded-xl bg-[var(--color-vitaly-primary)]
+                    flex-1 rounded-xl bg-vitaly-primary
                     px-4 py-3 text-sm font-bold text-white transition
-                    hover:bg-[var(--color-vitaly-dark)] disabled:opacity-60
+                    hover:bg-vitaly-dark disabled:opacity-60
                   "
                 >
                   {inviteMutation.isPending ? 'Enviando…' : 'Enviar convite'}
@@ -414,8 +414,8 @@ export function DependentDetailPage() {
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-xs text-[var(--color-text-muted)]">{label}</p>
-      <p className="mt-1 text-sm font-medium text-[var(--color-text-main)]">
+      <p className="text-xs text-text-muted">{label}</p>
+      <p className="mt-1 text-sm font-medium text-text-main">
         {value}
       </p>
     </div>

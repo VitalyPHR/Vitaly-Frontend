@@ -84,19 +84,6 @@ export interface Profile {
 // ─────────────────────────────────────────────────────────────
 
 /**
- * Criação de dependente (`ProfileCreateSerializer`).
- * `owner_user` é injetado pelo backend (HiddenField), não vai no payload.
- */
-export interface CreateDependentPayload {
-  profile_type: Exclude<ProfileType, 'TITULAR'>; // só dependente
-  full_name: string;
-  cpf?: string;
-  gender_biologic: GenderBiologic;
-  date_of_birth: DateString;
-  view_mode_preference?: ViewMode;
-}
-
-/**
  * Update de perfil (`ProfileUpdateSerializer`).
  * Todos os campos opcionais.
  */
