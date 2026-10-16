@@ -21,6 +21,7 @@ import { DependentDetailPage } from '@/features/care/pages/DependentDetailPage';
 import { TermsPage } from '@/features/auth/pages/TermsPage';
 import { PrivacyPage } from '@/features/auth/pages/PrivacyPage';
 import { AcceptInvitePage } from '@/features/caregiver/pages/AcceptInvitePage';
+import { TreatmentsPage } from '@/features/treatments/pages/TreatmentsPage';
 
 type RouteConfig = {
   path: string;
@@ -73,7 +74,7 @@ export const privateRoutes: RouteConfig[] = [
   { path: ROUTE_PATHS.DOCUMENT_UPLOAD, element: <div>Upload Document Page</div> },
   { path: ROUTE_PATHS.DOCUMENT_DETAIL, element: <div>Document Detail Page</div> },
   { path: ROUTE_PATHS.OCR_REVIEW, element: <div>OCR Review Page</div> },
-  { path: ROUTE_PATHS.TREATMENTS, element: <div>Treatments Page</div> },
+  { path: ROUTE_PATHS.TREATMENTS, element: <TreatmentsPage /> },
   { path: ROUTE_PATHS.TREATMENT_NEW, element: <div>New Treatment Page</div> },
   { path: ROUTE_PATHS.TREATMENT_DETAIL, element: <div>Treatment Detail Page</div> },
   { path: ROUTE_PATHS.TIMELINE, element: <div>Timeline Page</div> },
