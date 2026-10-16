@@ -1,7 +1,6 @@
 // src/components/ui/Modal.tsx
 import React, { useEffect } from 'react';
 import { cn } from '../../lib/utils';
-import { Button } from './Button';
 
 export interface ModalProps {
   isOpen: boolean;
@@ -20,7 +19,6 @@ export const Modal: React.FC<ModalProps> = ({
   children,
   className,
 }) => {
-  // Fechar ao pressionar a tecla Escape
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -40,39 +38,48 @@ export const Modal: React.FC<ModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
-      {/* Clique fora fecha o modal */}
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
       <div className="fixed inset-0" onClick={onClose} aria-hidden="true" />
 
       <div
         className={cn(
-          'relative w-full max-w-lg bg-white rounded-2xl shadow-xl border border-slate-200 z-10 overflow-hidden transform transition-all',
-          className
+          'relative z-10 w-full max-w-lg overflow-hidden rounded-2xl',
+          'border border-[var(--color-border-subtle)]',
+          'bg-[var(--color-surface-card)] shadow-xl',
+          'max-h-[90vh] overflow-y-auto',
+          className,
         )}
       >
-        {/* Cabeçalho do Modal */}
         {(title || description) && (
-          <div className="p-6 border-b border-slate-100 flex items-start justify-between">
-            <div>
-              {title && <h3 className="text-xl font-bold text-slate-900">{title}</h3>}
+          <div className="flex items-start justify-between gap-3 border-b border-[var(--color-border-subtle)] p-5 sm:p-6">
+            <div className="min-w-0">
+              {title && (
+                <h3 className="text-lg font-bold text-[var(--color-text-main)] sm:text-xl">
+                  {title}
+                </h3>
+              )}
               {description && (
-                <p className="text-sm text-slate-500 mt-1">{description}</p>
+                <p className="mt-1 text-sm text-[var(--color-text-muted)]">
+                  {description}
+                </p>
               )}
             </div>
-            <Button
-              variant="ghost"
-              size="sm"
+            <button
+              type="button"
               onClick={onClose}
-              className="p-1 text-slate-400 hover:text-slate-600 rounded-lg"
               aria-label="Fechar"
+              className="
+                shrink-0 rounded-lg p-2 text-[var(--color-text-muted)]
+                transition hover:bg-[var(--color-surface-bg)]
+                hover:text-[var(--color-text-main)]
+              "
             >
               ✕
-            </Button>
+            </button>
           </div>
         )}
 
-        {/* Corpo do Modal */}
-        <div className="p-6">{children}</div>
+        <div className="p-5 sm:p-6">{children}</div>
       </div>
     </div>
   );

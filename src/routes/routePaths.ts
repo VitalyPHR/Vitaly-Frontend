@@ -8,6 +8,7 @@ export const ROUTE_PATHS = {
   TERMS: '/termos-de-uso',                    // ⬅️ NOVO
   PRIVACY: '/politica-de-privacidade',         // ⬅️ NOVO
   RESET_PASSWORD_CONFIRM: '/reset-password',
+  CAREGIVER_ACCEPT: '/caregiver/accept',
 
   // Privadas
   DASHBOARD: '/dashboard',

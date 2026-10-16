@@ -4,6 +4,7 @@ import { Plus, UserPlus, Users, Pencil, Trash2, ShieldCheck } from 'lucide-react
 import { useDependents, useDeleteDependent } from '@/hooks/useDependents';
 import { ROUTE_PATHS } from '@/routes/routePaths';
 import type { Profile } from '@/types';
+import { PendingInvitesSection } from '@/components/caregiver/PendingInvitesSection';
 
 const PROFILE_TYPE_LABEL: Record<string, string> = {
   DEPENDENTE_CRIANCA: 'Criança',
@@ -65,6 +66,10 @@ export function DependentsPage() {
           <Plus className="h-4 w-4" />
           Adicionar dependente
         </button>
+      </div>
+
+      <div className="mb-6">
+        <PendingInvitesSection />
       </div>
 
       {/* Estados */}
