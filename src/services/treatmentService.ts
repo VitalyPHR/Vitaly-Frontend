@@ -7,6 +7,7 @@ import type {
   TreatmentStatus,
   CreateTreatmentPayload,
   UpdateTreatmentPayload,
+  PaginatedResponse,
 } from '@/types';
 
 export interface TreatmentFilters {
@@ -17,9 +18,15 @@ export interface ScheduleFilters {
   treatment_id?: string;
   profile_id?: string;
   status?: TreatmentScheduleStatus;
-  from_date?: string; // YYYY-MM-DD
-  to_date?: string;   // YYYY-MM-DD
+  from_date?: string;
+  to_date?: string;
   ordering?: 'scheduled_datetime' | '-scheduled_datetime';
+  page_size?: number;
+  /**
+   * URL completa (next/previous) retornada pelo backend.
+   * Se presente, extraímos só os query params dela e ignoramos `page`.
+   */
+  pageUrl?: string;
 }
 
 export const treatmentService = {
@@ -62,12 +69,39 @@ export const treatmentService = {
     return data;
   },
 
-    async listSchedules(filters: ScheduleFilters): Promise<TreatmentSchedule[]> {
+  async listSchedules(filters: ScheduleFilters): Promise<TreatmentSchedule[]> {
     const { data } = await api.get<ListResponse<TreatmentSchedule>>(
-      '/treatment-schedules/',
+      '/treatments/schedules/',
       { params: filters },
     );
     return unwrapList(data);
+  },
+
+  async listSchedulesPaginated(
+    filters: ScheduleFilters,
+  ): Promise<PaginatedResponse<TreatmentSchedule>> {
+    const { pageUrl, ...rest } = filters;
+
+    let params: Record<string, unknown> = { ...rest };
+
+    if (pageUrl) {
+      // Extrai os query params da URL retornada pelo backend
+      // (o baseURL da API é aplicado pelo axios; aqui só queremos os params)
+      const queryString = pageUrl.split('?')[1] ?? '';
+      const pageParams: Record<string, string> = {};
+      new URLSearchParams(queryString).forEach((v, k) => {
+        pageParams[k] = v;
+      });
+
+      // Merge: params da URL sobrescrevem os do rest
+      params = { ...rest, ...pageParams };
+    }
+
+    const { data } = await api.get<PaginatedResponse<TreatmentSchedule>>(
+      '/treatments/schedules/',
+      { params },
+    );
+    return data;
   },
 
   async confirmDose(

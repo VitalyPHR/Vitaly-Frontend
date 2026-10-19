@@ -23,7 +23,11 @@ import {
   useDeleteTreatment,
   useConfirmDose,
 } from '@/hooks/useTreatments';
-import { useTreatmentSchedules } from '@/hooks/useTreatmentSchedules';
+import { Pagination, getPageNumberFromUrl } from '@/components/ui/Pagination';
+import {
+  useTreatmentSchedules,
+  useTreatmentSchedulesPaginated,
+} from '@/hooks/useTreatmentSchedules';
 import { useProfileInteractions } from '@/hooks/useProfileInteractions';
 import { useProfile } from '@/hooks/useProfile';
 import { ROUTE_PATHS } from '@/routes/routePaths';
@@ -68,6 +72,16 @@ function relativeDayLabel(iso: string): string {
     return d.toLocaleDateString('pt-BR', { weekday: 'long' });
   }
   return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+}
+
+const UPCOMING_PAGE_SIZE = 10;
+
+function todayISODate(): string {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
 }
 
 function timeOfDay(iso: string): string {
@@ -117,9 +131,32 @@ export function TreatmentDetailPage() {
   const { activeProfile } = useProfile();
 
   const { data: treatment, isLoading, isError } = useTreatment(id);
-  const { data: allSchedules = [] } = useTreatmentSchedules(
-    id ? { treatment_id: id, ordering: '-scheduled_datetime' } : {},
+
+  // ── Upcoming doses: URL-driven pagination ────────────
+  // `undefined` = primeira página (sem pageUrl)
+  // Qualquer outro valor = URL `next`/`previous` retornada pelo backend
+  const [upcomingPageUrl, setUpcomingPageUrl] = useState<string | undefined>(
+    undefined,
   );
+  // Tamanho real da página (o backend pode ignorar nosso `page_size`)
+  const [observedPageSize, setObservedPageSize] = useState<number | null>(null);
+
+  const upcomingQuery = useTreatmentSchedulesPaginated({
+    ...(id ? { treatment_id: id } : {}),
+    status: 'PENDENTE',
+    from_date: todayISODate(),
+    ordering: 'scheduled_datetime',
+    page_size: UPCOMING_PAGE_SIZE,
+    pageUrl: upcomingPageUrl,
+  });
+
+  // ── History (últimas 50, filtrado no client) ─────────
+  const { data: allSchedules = [] } = useTreatmentSchedules(
+    id
+      ? { treatment_id: id, ordering: '-scheduled_datetime', page_size: 50 }
+      : {},
+  );
+
   const { interactions: profileInteractions } = useProfileInteractions(
     treatment?.profile,
   );
@@ -148,6 +185,37 @@ export function TreatmentDetailPage() {
     const t = setTimeout(() => setFeedback(null), 4000);
     return () => clearTimeout(t);
   }, [feedback]);
+
+  // Reset de paginação ao trocar de tratamento
+  useEffect(() => {
+    setUpcomingPageUrl(undefined);
+    setObservedPageSize(null);
+  }, [id]);
+
+  // Congela o tamanho real da página a partir da primeira resposta
+  useEffect(() => {
+    if (observedPageSize === null && upcomingQuery.data?.results.length) {
+      setObservedPageSize(upcomingQuery.data.results.length);
+    }
+  }, [upcomingQuery.data, observedPageSize]);
+
+  // Fallback: se a página atual virou vazia mas há `previous`,
+  // volta pra página anterior
+  useEffect(() => {
+    const data = upcomingQuery.data;
+    if (data && data.results.length === 0 && data.count > 0 && data.previous) {
+      setUpcomingPageUrl(data.previous);
+    }
+  }, [upcomingQuery.data]);
+
+  // Fallback: se o backend retornou 404 (página deixou de existir),
+  // volta pra primeira
+  useEffect(() => {
+    const err = upcomingQuery.error as { response?: { status?: number } } | null;
+    if (err?.response?.status === 404 && upcomingPageUrl !== undefined) {
+      setUpcomingPageUrl(undefined);
+    }
+  }, [upcomingQuery.error, upcomingPageUrl]);
 
   if (isLoading) {
     return (
@@ -185,10 +253,23 @@ export function TreatmentDetailPage() {
   const isPaused = treatment.status === 'PAUSADO';
   const isConcluded = treatment.status === 'CONCLUIDO';
 
-  const upcoming = allSchedules
-    .filter((s) => s.status === 'PENDENTE')
-    .sort((a, b) => a.scheduled_datetime.localeCompare(b.scheduled_datetime));
-  const history = allSchedules.filter((s) => s.status !== 'PENDENTE').slice(0, 20);
+  // ── Dados derivados ──────────────────────────────────
+  const upcomingSchedules = upcomingQuery.data?.results ?? [];
+  const upcomingTotal = upcomingQuery.data?.count ?? 0;
+
+  // Paginação derivada da resposta do backend
+  const currentPage = getPageNumberFromUrl(upcomingPageUrl);
+  const effectivePageSize = observedPageSize ?? UPCOMING_PAGE_SIZE;
+  const totalPages = Math.max(
+    1,
+    Math.ceil(upcomingTotal / effectivePageSize),
+  );
+  const hasNext = !!upcomingQuery.data?.next;
+  const hasPrevious = !!upcomingQuery.data?.previous;
+
+  const history = allSchedules
+    .filter((s) => s.status !== 'PENDENTE')
+    .slice(0, 20);
 
   // Interações só deste medicamento com outros ativos do perfil
   const relatedInteractions = treatment.medication
@@ -206,14 +287,17 @@ export function TreatmentDetailPage() {
         treatmentId: treatment.id,
         scheduleId,
       });
-      await queryClient.invalidateQueries({ queryKey: ['treatment-schedules'] });
       setFeedback({ type: 'success', message: 'Dose confirmada com sucesso!' });
     } catch (err: unknown) {
       const msg =
         (err as { response?: { data?: { detail?: string } } })?.response?.data
           ?.detail ?? 'Erro ao confirmar dose.';
       setFeedback({ type: 'error', message: msg });
-      await queryClient.invalidateQueries({ queryKey: ['treatment-schedules'] });
+    } finally {
+      // Invalida sempre (mesmo em erro, o backend pode ter mudado status)
+      await queryClient.invalidateQueries({
+        queryKey: ['treatment-schedules'],
+      });
     }
   };
 
@@ -234,7 +318,11 @@ export function TreatmentDetailPage() {
   };
 
   const handleDelete = async () => {
-    if (!window.confirm(`Excluir o tratamento "${name}"? Esta ação não pode ser desfeita.`))
+    if (
+      !window.confirm(
+        `Excluir o tratamento "${name}"? Esta ação não pode ser desfeita.`,
+      )
+    )
       return;
     try {
       await deleteMutation.mutateAsync(treatment.id);
@@ -328,7 +416,9 @@ export function TreatmentDetailPage() {
             <MetaItem
               icon={<Calendar className="h-4 w-4" />}
               label="Término"
-              value={new Date(treatment.end_datetime).toLocaleDateString('pt-BR')}
+              value={new Date(treatment.end_datetime).toLocaleDateString(
+                'pt-BR',
+              )}
             />
           )}
           {treatment.administration_route && (
@@ -361,7 +451,11 @@ export function TreatmentDetailPage() {
               disabled={updateMutation.isPending}
               className="inline-flex items-center gap-2 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-bg)] px-4 py-2.5 text-sm font-semibold text-[var(--color-text-main)] transition hover:border-[var(--color-vitaly-border)] hover:bg-[var(--color-vitaly-light)]/40 disabled:opacity-50"
             >
-              {isPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
+              {isPaused ? (
+                <Play className="h-4 w-4" />
+              ) : (
+                <Pause className="h-4 w-4" />
+              )}
               {isPaused ? 'Retomar' : 'Pausar'}
             </button>
           )}
@@ -388,16 +482,40 @@ export function TreatmentDetailPage() {
         <InteractionsInline interactions={relatedInteractions} name={name} />
       )}
 
-      {/* Próximas doses */}
+      {/* Próximas doses (paginadas) */}
       {!isConcluded && (
         <SchedulesSection
           title="Próximas doses"
-          subtitle={`${upcoming.length} pendente${upcoming.length === 1 ? '' : 's'}`}
-          schedules={upcoming}
+          subtitle={
+            upcomingQuery.isLoading
+              ? 'Carregando…'
+              : `${upcomingTotal} pendente${upcomingTotal === 1 ? '' : 's'}`
+          }
+          schedules={upcomingSchedules}
           now={now}
           onConfirm={handleConfirm}
           isConfirming={confirmMutation.isPending}
           emptyMessage="Nenhuma dose pendente no momento."
+          footer={
+            upcomingQuery.data && upcomingTotal > 0 ? (
+              <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                hasNext={hasNext}
+                hasPrevious={hasPrevious}
+                onNext={() => {
+                  if (upcomingQuery.data?.next) {
+                    setUpcomingPageUrl(upcomingQuery.data.next);
+                  }
+                }}
+                onPrevious={() => {
+                  if (upcomingQuery.data?.previous) {
+                    setUpcomingPageUrl(upcomingQuery.data.previous);
+                  }
+                }}
+              />
+            ) : null
+          }
         />
       )}
 
@@ -603,6 +721,7 @@ function SchedulesSection({
   isConfirming,
   isHistory,
   emptyMessage,
+  footer,
 }: {
   title: string;
   subtitle?: string;
@@ -612,6 +731,7 @@ function SchedulesSection({
   isConfirming?: boolean;
   isHistory?: boolean;
   emptyMessage?: string;
+  footer?: React.ReactNode;
 }) {
   return (
     <section className="mb-4 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-card)]">
@@ -643,6 +763,7 @@ function SchedulesSection({
             ))}
           </ul>
         )}
+        {footer}
       </div>
     </section>
   );
@@ -779,9 +900,7 @@ function EditTreatmentModal({
     const payload: Partial<Treatment> = {
       dosage_instruction: dosage.trim(),
       prescribing_doctor_name: doctor.trim() || null,
-      end_datetime: endDatetime
-        ? new Date(endDatetime).toISOString()
-        : null,
+      end_datetime: endDatetime ? new Date(endDatetime).toISOString() : null,
       tolerance_window_minutes: Number(tolerance) || undefined,
       inventory_remaining_units:
         stockRemaining !== '' ? Number(stockRemaining) : null,
