@@ -15,11 +15,13 @@ export function AppLayout() {
 
       <AppDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
 
-      <div className="mx-auto flex max-w-[1600px]">
+      <div className="flex w-full">
         <AppSidebar />
 
         <main className="min-w-0 flex-1 px-4 pb-24 pt-4 sm:px-6 lg:pb-8">
-          <Outlet />
+          <div className="mx-auto w-full max-w-[1360px]">
+            <Outlet />
+          </div>
         </main>
       </div>
 
