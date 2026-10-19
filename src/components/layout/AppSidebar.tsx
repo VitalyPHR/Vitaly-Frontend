@@ -9,7 +9,7 @@ export function AppSidebar() {
     <aside
       aria-label="Navegação principal"
       className="
-        sticky top-16 hidden h-[calc(100vh-4rem)] w-60 shrink-0
+        sticky top-[calc(4rem+2px)] hidden h-[calc(100dvh-4rem-2px)] w-60 shrink-0 self-start
         flex-col overflow-y-auto
         border-r border-[var(--color-border-subtle)]
         bg-[var(--color-surface-card)]
