@@ -22,6 +22,8 @@ import { TermsPage } from '@/features/auth/pages/TermsPage';
 import { PrivacyPage } from '@/features/auth/pages/PrivacyPage';
 import { AcceptInvitePage } from '@/features/caregiver/pages/AcceptInvitePage';
 import { TreatmentsPage } from '@/features/treatments/pages/TreatmentsPage';
+import { TreatmentNewPage } from '@/features/treatments/pages/TreatmentNewPage';
+import { TreatmentDetailPage } from '@/features/treatments/pages/TreatmentDetailPage';
 
 type RouteConfig = {
   path: string;
@@ -75,8 +77,8 @@ export const privateRoutes: RouteConfig[] = [
   { path: ROUTE_PATHS.DOCUMENT_DETAIL, element: <div>Document Detail Page</div> },
   { path: ROUTE_PATHS.OCR_REVIEW, element: <div>OCR Review Page</div> },
   { path: ROUTE_PATHS.TREATMENTS, element: <TreatmentsPage /> },
-  { path: ROUTE_PATHS.TREATMENT_NEW, element: <div>New Treatment Page</div> },
-  { path: ROUTE_PATHS.TREATMENT_DETAIL, element: <div>Treatment Detail Page</div> },
+  { path: ROUTE_PATHS.TREATMENT_NEW, element: <TreatmentNewPage /> },
+  { path: ROUTE_PATHS.TREATMENT_DETAIL, element: <TreatmentDetailPage /> },
   { path: ROUTE_PATHS.TIMELINE, element: <div>Timeline Page</div> },
   { path: ROUTE_PATHS.EMERGENCY_PROFILE, element: <div>Emergency Profile Page</div> },
   { path: ROUTE_PATHS.EMERGENCY_QRCODE, element: <div>QR Code Page</div> },

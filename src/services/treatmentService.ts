@@ -1,4 +1,5 @@
 import api from '@/lib/axios';
+import type { TreatmentSchedule, TreatmentScheduleStatus } from '@/types';
 import { unwrapList, type ListResponse } from '@/lib/apiHelpers';
 import type {
   Treatment,
@@ -10,6 +11,15 @@ import type {
 
 export interface TreatmentFilters {
   status?: TreatmentStatus;
+}
+
+export interface ScheduleFilters {
+  treatment_id?: string;
+  profile_id?: string;
+  status?: TreatmentScheduleStatus;
+  from_date?: string; // YYYY-MM-DD
+  to_date?: string;   // YYYY-MM-DD
+  ordering?: 'scheduled_datetime' | '-scheduled_datetime';
 }
 
 export const treatmentService = {
@@ -50,6 +60,14 @@ export const treatmentService = {
       `/treatments/${id}/stock/`,
     );
     return data;
+  },
+
+    async listSchedules(filters: ScheduleFilters): Promise<TreatmentSchedule[]> {
+    const { data } = await api.get<ListResponse<TreatmentSchedule>>(
+      '/treatment-schedules/',
+      { params: filters },
+    );
+    return unwrapList(data);
   },
 
   async confirmDose(

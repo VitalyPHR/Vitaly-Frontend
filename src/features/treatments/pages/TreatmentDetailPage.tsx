@@ -1,0 +1,912 @@
+import { useState, useEffect } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  ArrowLeft,
+  Pill,
+  Pencil,
+  Pause,
+  Play,
+  Trash2,
+  Clock,
+  User,
+  Calendar,
+  AlertTriangle,
+  CheckCircle2,
+  XCircle,
+  Package,
+} from 'lucide-react';
+
+import {
+  useTreatment,
+  useUpdateTreatment,
+  useDeleteTreatment,
+  useConfirmDose,
+} from '@/hooks/useTreatments';
+import { useTreatmentSchedules } from '@/hooks/useTreatmentSchedules';
+import { useProfileInteractions } from '@/hooks/useProfileInteractions';
+import { useProfile } from '@/hooks/useProfile';
+import { ROUTE_PATHS } from '@/routes/routePaths';
+import { Modal } from '@/components/ui/Modal';
+import {
+  inputClass,
+  labelClass,
+  errorClass,
+  buttonRowClass,
+  secondaryButtonClass,
+  primaryButtonClass,
+} from '@/components/ui/formStyles';
+import {
+  calcStockStatus,
+  describeSchedule,
+  medicationDisplayName,
+} from '@/utils/treatmentHelpers';
+import type {
+  Treatment,
+  TreatmentStatus,
+  TreatmentSchedule,
+  TreatmentStockStatus,
+  MedicationInteraction,
+} from '@/types';
+
+// ─────────────────────────────────────────────────────────────
+// Helpers de data
+// ─────────────────────────────────────────────────────────────
+
+function relativeDayLabel(iso: string): string {
+  const d = new Date(iso);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const target = new Date(d);
+  target.setHours(0, 0, 0, 0);
+  const diff = Math.round((target.getTime() - today.getTime()) / 86_400_000);
+
+  if (diff === 0) return 'Hoje';
+  if (diff === 1) return 'Amanhã';
+  if (diff === -1) return 'Ontem';
+  if (diff > 1 && diff <= 7) {
+    return d.toLocaleDateString('pt-BR', { weekday: 'long' });
+  }
+  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+}
+
+function timeOfDay(iso: string): string {
+  return new Date(iso).toLocaleTimeString('pt-BR', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+function deltaLabel(iso: string, now: number): string {
+  const target = new Date(iso).getTime();
+  const diffMs = target - now;
+  const min = Math.round(Math.abs(diffMs) / 60_000);
+  const future = diffMs > 0;
+  const prefix = future ? 'em' : 'há';
+  if (min < 1) return 'agora';
+  if (min < 60) return `${prefix} ${min}min`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `${prefix} ${h}h`;
+  return `${prefix} ${Math.floor(h / 24)}d`;
+}
+
+// ─────────────────────────────────────────────────────────────
+// Constantes
+// ─────────────────────────────────────────────────────────────
+
+const STATUS_LABEL: Record<TreatmentStatus, string> = {
+  ATIVO: 'Ativo',
+  PAUSADO: 'Pausado',
+  CONCLUIDO: 'Concluído',
+};
+
+const STATUS_TONE: Record<TreatmentStatus, string> = {
+  ATIVO: 'bg-emerald-50 text-emerald-700',
+  PAUSADO: 'bg-amber-50 text-amber-700',
+  CONCLUIDO: 'bg-[var(--color-surface-bg)] text-[var(--color-text-muted)]',
+};
+
+// ─────────────────────────────────────────────────────────────
+// Página
+// ─────────────────────────────────────────────────────────────
+
+export function TreatmentDetailPage() {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { id } = useParams<{ id: string }>();
+  const { activeProfile } = useProfile();
+
+  const { data: treatment, isLoading, isError } = useTreatment(id);
+  const { data: allSchedules = [] } = useTreatmentSchedules(
+    id ? { treatment_id: id, ordering: '-scheduled_datetime' } : {},
+  );
+  const { interactions: profileInteractions } = useProfileInteractions(
+    treatment?.profile,
+  );
+
+  const treatmentProfileId = treatment?.profile ?? activeProfile?.id ?? '';
+  const updateMutation = useUpdateTreatment(treatmentProfileId);
+  const deleteMutation = useDeleteTreatment(treatmentProfileId);
+  const confirmMutation = useConfirmDose(treatmentProfileId);
+
+  const [editOpen, setEditOpen] = useState(false);
+  const [feedback, setFeedback] = useState<{
+    type: 'success' | 'error';
+    message: string;
+  } | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+
+  // Tick a cada 30s para atualizar "em Xh" / "há Xmin"
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(t);
+  }, []);
+
+  // Auto-dismiss feedback
+  useEffect(() => {
+    if (!feedback) return;
+    const t = setTimeout(() => setFeedback(null), 4000);
+    return () => clearTimeout(t);
+  }, [feedback]);
+
+  if (isLoading) {
+    return (
+      <div className="mx-auto max-w-3xl space-y-4">
+        <div className="h-6 w-32 animate-pulse rounded bg-[var(--color-surface-card)]" />
+        <div className="h-56 animate-pulse rounded-2xl bg-[var(--color-surface-card)]" />
+        <div className="h-24 animate-pulse rounded-2xl bg-[var(--color-surface-card)]" />
+        <div className="h-56 animate-pulse rounded-2xl bg-[var(--color-surface-card)]" />
+      </div>
+    );
+  }
+
+  if (isError || !treatment) {
+    return (
+      <div className="mx-auto max-w-3xl">
+        <div className="flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-[var(--color-border-subtle)] bg-[var(--color-surface-card)] p-10 text-center">
+          <XCircle className="h-10 w-10 text-[var(--color-sos)]" />
+          <p className="text-base font-semibold text-[var(--color-text-main)]">
+            Tratamento não encontrado
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate(ROUTE_PATHS.TREATMENTS)}
+            className="mt-2 rounded-xl bg-[var(--color-vitaly-primary)] px-4 py-2.5 text-sm font-bold text-white hover:bg-[var(--color-vitaly-dark)]"
+          >
+            Voltar para tratamentos
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const stock = calcStockStatus(treatment);
+  const name = medicationDisplayName(treatment);
+  const isPaused = treatment.status === 'PAUSADO';
+  const isConcluded = treatment.status === 'CONCLUIDO';
+
+  const upcoming = allSchedules
+    .filter((s) => s.status === 'PENDENTE')
+    .sort((a, b) => a.scheduled_datetime.localeCompare(b.scheduled_datetime));
+  const history = allSchedules.filter((s) => s.status !== 'PENDENTE').slice(0, 20);
+
+  // Interações só deste medicamento com outros ativos do perfil
+  const relatedInteractions = treatment.medication
+    ? profileInteractions.filter(
+        (i) =>
+          i.medication_a === treatment.medication ||
+          i.medication_b === treatment.medication,
+      )
+    : [];
+
+  // ── Actions ────────────────────────────────────────────
+  const handleConfirm = async (scheduleId: string) => {
+    try {
+      await confirmMutation.mutateAsync({
+        treatmentId: treatment.id,
+        scheduleId,
+      });
+      await queryClient.invalidateQueries({ queryKey: ['treatment-schedules'] });
+      setFeedback({ type: 'success', message: 'Dose confirmada com sucesso!' });
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { detail?: string } } })?.response?.data
+          ?.detail ?? 'Erro ao confirmar dose.';
+      setFeedback({ type: 'error', message: msg });
+      await queryClient.invalidateQueries({ queryKey: ['treatment-schedules'] });
+    }
+  };
+
+  const handleToggleStatus = async () => {
+    const nextStatus: TreatmentStatus = isPaused ? 'ATIVO' : 'PAUSADO';
+    try {
+      await updateMutation.mutateAsync({
+        id: treatment.id,
+        payload: { status: nextStatus },
+      });
+      setFeedback({
+        type: 'success',
+        message: isPaused ? 'Tratamento retomado.' : 'Tratamento pausado.',
+      });
+    } catch {
+      setFeedback({ type: 'error', message: 'Erro ao atualizar status.' });
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!window.confirm(`Excluir o tratamento "${name}"? Esta ação não pode ser desfeita.`))
+      return;
+    try {
+      await deleteMutation.mutateAsync(treatment.id);
+      navigate(ROUTE_PATHS.TREATMENTS);
+    } catch {
+      setFeedback({ type: 'error', message: 'Erro ao excluir tratamento.' });
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-3xl">
+      {/* Header */}
+      <button
+        type="button"
+        onClick={() => navigate(ROUTE_PATHS.TREATMENTS)}
+        className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-vitaly-primary)] hover:underline"
+      >
+        <ArrowLeft className="h-3.5 w-3.5" />
+        Voltar para tratamentos
+      </button>
+
+      {/* Feedback */}
+      {feedback && (
+        <div
+          role="alert"
+          className={`mb-4 flex items-start gap-2 rounded-xl border px-4 py-3 text-sm ${
+            feedback.type === 'success'
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+              : 'border-red-200 bg-red-50 text-[var(--color-sos)]'
+          }`}
+        >
+          {feedback.type === 'success' ? (
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+          ) : (
+            <XCircle className="h-4 w-4 shrink-0" />
+          )}
+          <span>{feedback.message}</span>
+        </div>
+      )}
+
+      {/* Card principal */}
+      <div className="mb-4 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-card)] p-5">
+        <div className="flex items-start gap-3">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--color-vitaly-light)] text-[var(--color-vitaly-primary)]">
+            <Pill className="h-6 w-6" />
+          </span>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-xl font-bold text-[var(--color-text-main)]">
+                {name}
+              </h1>
+              <span
+                className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${STATUS_TONE[treatment.status]}`}
+              >
+                {STATUS_LABEL[treatment.status]}
+              </span>
+              {treatment.is_prn && (
+                <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700">
+                  Se necessário
+                </span>
+              )}
+            </div>
+            <p className="mt-1 text-sm text-[var(--color-text-muted)]">
+              {treatment.dosage_instruction}
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-4 grid gap-3 border-t border-[var(--color-border-subtle)] pt-4 sm:grid-cols-2">
+          <MetaItem
+            icon={<Clock className="h-4 w-4" />}
+            label="Agendamento"
+            value={describeSchedule(treatment)}
+          />
+          {treatment.prescribing_doctor_name && (
+            <MetaItem
+              icon={<User className="h-4 w-4" />}
+              label="Médico prescritor"
+              value={treatment.prescribing_doctor_name}
+            />
+          )}
+          <MetaItem
+            icon={<Calendar className="h-4 w-4" />}
+            label="Início"
+            value={new Date(treatment.start_datetime).toLocaleString('pt-BR', {
+              dateStyle: 'short',
+              timeStyle: 'short',
+            })}
+          />
+          {treatment.end_datetime && (
+            <MetaItem
+              icon={<Calendar className="h-4 w-4" />}
+              label="Término"
+              value={new Date(treatment.end_datetime).toLocaleDateString('pt-BR')}
+            />
+          )}
+          {treatment.administration_route && (
+            <MetaItem
+              icon={<Pill className="h-4 w-4" />}
+              label="Via"
+              value={treatment.administration_route}
+            />
+          )}
+          <MetaItem
+            icon={<Clock className="h-4 w-4" />}
+            label="Janela de tolerância"
+            value={`${treatment.tolerance_window_minutes} min`}
+          />
+        </div>
+
+        <div className="mt-4 flex flex-wrap gap-2 border-t border-[var(--color-border-subtle)] pt-4">
+          <button
+            type="button"
+            onClick={() => setEditOpen(true)}
+            className="inline-flex items-center gap-2 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-bg)] px-4 py-2.5 text-sm font-semibold text-[var(--color-text-main)] transition hover:border-[var(--color-vitaly-border)] hover:bg-[var(--color-vitaly-light)]/40"
+          >
+            <Pencil className="h-4 w-4" />
+            Editar
+          </button>
+          {!isConcluded && (
+            <button
+              type="button"
+              onClick={handleToggleStatus}
+              disabled={updateMutation.isPending}
+              className="inline-flex items-center gap-2 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-bg)] px-4 py-2.5 text-sm font-semibold text-[var(--color-text-main)] transition hover:border-[var(--color-vitaly-border)] hover:bg-[var(--color-vitaly-light)]/40 disabled:opacity-50"
+            >
+              {isPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
+              {isPaused ? 'Retomar' : 'Pausar'}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={handleDelete}
+            disabled={deleteMutation.isPending}
+            className="inline-flex items-center gap-2 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-bg)] px-4 py-2.5 text-sm font-semibold text-[var(--color-sos)] transition hover:border-red-200 hover:bg-red-50 disabled:opacity-50"
+          >
+            <Trash2 className="h-4 w-4" />
+            Excluir
+          </button>
+        </div>
+      </div>
+
+      {/* Estoque */}
+      {(treatment.inventory_remaining_units != null ||
+        treatment.inventory_total_units != null) && (
+        <StockSection treatment={treatment} status={stock} />
+      )}
+
+      {/* Interações */}
+      {relatedInteractions.length > 0 && (
+        <InteractionsInline interactions={relatedInteractions} name={name} />
+      )}
+
+      {/* Próximas doses */}
+      {!isConcluded && (
+        <SchedulesSection
+          title="Próximas doses"
+          subtitle={`${upcoming.length} pendente${upcoming.length === 1 ? '' : 's'}`}
+          schedules={upcoming}
+          now={now}
+          onConfirm={handleConfirm}
+          isConfirming={confirmMutation.isPending}
+          emptyMessage="Nenhuma dose pendente no momento."
+        />
+      )}
+
+      {/* Histórico */}
+      {history.length > 0 && (
+        <SchedulesSection
+          title="Histórico de doses"
+          subtitle={`Últimas ${history.length}`}
+          schedules={history}
+          now={now}
+          isHistory
+        />
+      )}
+
+      {/* Modal de edição rápida */}
+      {editOpen && (
+        <EditTreatmentModal
+          treatment={treatment}
+          onClose={() => setEditOpen(false)}
+          onSave={async (payload) => {
+            await updateMutation.mutateAsync({ id: treatment.id, payload });
+            setFeedback({ type: 'success', message: 'Tratamento atualizado.' });
+            setEditOpen(false);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
+// Sub-componentes
+// ─────────────────────────────────────────────────────────────
+
+function MetaItem({
+  icon,
+  label,
+  value,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+}) {
+  return (
+    <div>
+      <div className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-[var(--color-text-muted)]">
+        {icon}
+        {label}
+      </div>
+      <p className="mt-1 text-sm font-medium text-[var(--color-text-main)]">
+        {value}
+      </p>
+    </div>
+  );
+}
+
+function StockSection({
+  treatment,
+  status,
+}: {
+  treatment: Treatment;
+  status: TreatmentStockStatus;
+}) {
+  const total = treatment.inventory_total_units ?? 0;
+  const remaining = treatment.inventory_remaining_units ?? 0;
+  const percent = total > 0 ? Math.round((remaining / total) * 100) : 0;
+
+  const barTone =
+    status === 'esgotado'
+      ? 'bg-red-500'
+      : status === 'estoque_baixo'
+      ? 'bg-amber-500'
+      : 'bg-emerald-500';
+
+  return (
+    <section className="mb-4 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-card)] p-5">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--color-vitaly-light)] text-[var(--color-vitaly-primary)]">
+            <Package className="h-4 w-4" />
+          </span>
+          <h2 className="text-sm font-bold text-[var(--color-text-main)]">
+            Estoque
+          </h2>
+        </div>
+        <span className="text-xs tabular-nums text-[var(--color-text-muted)]">
+          {remaining} / {total} unidades
+        </span>
+      </div>
+
+      <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--color-surface-bg)]">
+        <div
+          className={`h-full rounded-full transition-all ${barTone}`}
+          style={{ width: `${Math.min(percent, 100)}%` }}
+        />
+      </div>
+
+      {status === 'estoque_baixo' && (
+        <div className="mt-3 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <span>
+            Estoque baixo (limite de alerta:{' '}
+            {treatment.inventory_alert_threshold ?? '—'}).
+          </span>
+        </div>
+      )}
+
+      {status === 'esgotado' && (
+        <div className="mt-3 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-[var(--color-sos)]">
+          <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <span>Estoque esgotado. Reponha antes de continuar o tratamento.</span>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function InteractionsInline({
+  interactions,
+  name,
+}: {
+  interactions: MedicationInteraction[];
+  name: string;
+}) {
+  const hasCritical = interactions.some(
+    (i) => i.severity === 'GRAVE' || i.severity === 'MODERADA',
+  );
+
+  const tone = hasCritical
+    ? 'border-red-200 bg-red-50/50'
+    : 'border-amber-200 bg-amber-50/50';
+
+  return (
+    <section className={`mb-4 rounded-2xl border-2 p-4 sm:p-5 ${tone}`}>
+      <header className="mb-3 flex items-start gap-3">
+        <span
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+            hasCritical
+              ? 'bg-red-100 text-red-700'
+              : 'bg-amber-100 text-amber-800'
+          }`}
+        >
+          <AlertTriangle className="h-4 w-4" />
+        </span>
+        <div>
+          <h2 className="text-sm font-bold text-[var(--color-text-main)]">
+            {name} interage com outros medicamentos
+          </h2>
+          <p className="text-xs text-[var(--color-text-muted)]">
+            Consulte um profissional antes de combinar.
+          </p>
+        </div>
+      </header>
+
+      <ul className="space-y-2">
+        {interactions.map((inter) => {
+          const other =
+            inter.medication_a_name === name
+              ? inter.medication_b_name
+              : inter.medication_a_name;
+
+          const sevTone =
+            inter.severity === 'GRAVE'
+              ? 'bg-red-100 text-red-700'
+              : inter.severity === 'MODERADA'
+              ? 'bg-amber-100 text-amber-800'
+              : 'bg-blue-100 text-blue-800';
+
+          return (
+            <li
+              key={inter.id}
+              className="rounded-xl border border-[var(--color-border-subtle)] bg-white p-3 text-sm"
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-semibold text-[var(--color-text-main)]">
+                  ↔ {other}
+                </span>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${sevTone}`}
+                >
+                  {inter.severity}
+                </span>
+              </div>
+              {inter.description && (
+                <p className="mt-1 text-xs text-[var(--color-text-muted)]">
+                  {inter.description}
+                </p>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function SchedulesSection({
+  title,
+  subtitle,
+  schedules,
+  now,
+  onConfirm,
+  isConfirming,
+  isHistory,
+  emptyMessage,
+}: {
+  title: string;
+  subtitle?: string;
+  schedules: TreatmentSchedule[];
+  now: number;
+  onConfirm?: (id: string) => void;
+  isConfirming?: boolean;
+  isHistory?: boolean;
+  emptyMessage?: string;
+}) {
+  return (
+    <section className="mb-4 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-card)]">
+      <div className="border-b border-[var(--color-border-subtle)] p-5">
+        <h2 className="text-base font-bold text-[var(--color-text-main)]">
+          {title}
+        </h2>
+        {subtitle && (
+          <p className="text-xs text-[var(--color-text-muted)]">{subtitle}</p>
+        )}
+      </div>
+
+      <div className="p-5">
+        {schedules.length === 0 ? (
+          <p className="py-6 text-center text-sm text-[var(--color-text-muted)]">
+            {emptyMessage ?? 'Nenhum registro.'}
+          </p>
+        ) : (
+          <ul className="space-y-2">
+            {schedules.map((s) => (
+              <ScheduleRow
+                key={s.id}
+                schedule={s}
+                now={now}
+                onConfirm={onConfirm}
+                isConfirming={isConfirming}
+                isHistory={isHistory}
+              />
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function ScheduleRow({
+  schedule,
+  now,
+  onConfirm,
+  isConfirming,
+  isHistory,
+}: {
+  schedule: TreatmentSchedule;
+  now: number;
+  onConfirm?: (id: string) => void;
+  isConfirming?: boolean;
+  isHistory?: boolean;
+}) {
+  const isPending = schedule.status === 'PENDENTE';
+  const canConfirm = isPending && schedule.can_confirm;
+  const isOverdue = isPending && schedule.is_late;
+  const isLost = isPending && !schedule.can_confirm;
+  const isTaken = schedule.status === 'TOMADO';
+
+  const statusLabel = isTaken
+    ? 'Tomada'
+    : isLost
+    ? 'Perdida'
+    : isOverdue
+    ? 'Atrasada'
+    : 'Agendada';
+
+  const statusTone = isTaken
+    ? 'bg-emerald-50 text-emerald-700'
+    : isLost
+    ? 'bg-[var(--color-surface-bg)] text-[var(--color-text-muted)]'
+    : isOverdue
+    ? 'bg-amber-50 text-amber-800'
+    : 'bg-blue-50 text-blue-700';
+
+  return (
+    <li
+      className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 ${
+        isLost
+          ? 'border-[var(--color-border-subtle)] bg-[var(--color-surface-bg)]'
+          : 'border-[var(--color-border-subtle)]'
+      }`}
+    >
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-baseline gap-2">
+          <span className="text-sm font-semibold text-[var(--color-text-main)]">
+            {relativeDayLabel(schedule.scheduled_datetime)},{' '}
+            {timeOfDay(schedule.scheduled_datetime)}
+          </span>
+          <span
+            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${statusTone}`}
+          >
+            {statusLabel}
+          </span>
+        </div>
+        <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
+          {isHistory && isTaken && schedule.taken_datetime
+            ? `Tomada em ${timeOfDay(schedule.taken_datetime)}`
+            : isHistory
+            ? `Agendada para ${timeOfDay(schedule.scheduled_datetime)}`
+            : canConfirm
+            ? deltaLabel(schedule.scheduled_datetime, now)
+            : isLost
+            ? 'Fora da janela de tolerância'
+            : ''}
+        </p>
+      </div>
+
+      {!isHistory && onConfirm && (
+        <button
+          type="button"
+          onClick={() => onConfirm(schedule.id)}
+          disabled={!canConfirm || isConfirming}
+          className="
+            shrink-0 rounded-xl bg-[var(--color-vitaly-primary)] px-4 py-2
+            text-xs font-bold text-white transition
+            hover:bg-[var(--color-vitaly-dark)]
+            disabled:cursor-not-allowed disabled:opacity-50
+          "
+        >
+          {isConfirming ? 'Confirmando…' : 'Confirmar dose'}
+        </button>
+      )}
+    </li>
+  );
+}
+
+function EditTreatmentModal({
+  treatment,
+  onClose,
+  onSave,
+}: {
+  treatment: Treatment;
+  onClose: () => void;
+  onSave: (payload: Partial<Treatment>) => Promise<void>;
+}) {
+  const [dosage, setDosage] = useState(treatment.dosage_instruction);
+  const [doctor, setDoctor] = useState(treatment.prescribing_doctor_name ?? '');
+  const [endDatetime, setEndDatetime] = useState(
+    treatment.end_datetime
+      ? new Date(treatment.end_datetime).toISOString().slice(0, 16)
+      : '',
+  );
+  const [tolerance, setTolerance] = useState(
+    String(treatment.tolerance_window_minutes),
+  );
+  const [stockRemaining, setStockRemaining] = useState(
+    treatment.inventory_remaining_units != null
+      ? String(treatment.inventory_remaining_units)
+      : '',
+  );
+  const [stockAlert, setStockAlert] = useState(
+    treatment.inventory_alert_threshold != null
+      ? String(treatment.inventory_alert_threshold)
+      : '',
+  );
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+
+    if (!dosage.trim()) {
+      setError('A posologia é obrigatória.');
+      return;
+    }
+
+    const payload: Partial<Treatment> = {
+      dosage_instruction: dosage.trim(),
+      prescribing_doctor_name: doctor.trim() || null,
+      end_datetime: endDatetime
+        ? new Date(endDatetime).toISOString()
+        : null,
+      tolerance_window_minutes: Number(tolerance) || undefined,
+      inventory_remaining_units:
+        stockRemaining !== '' ? Number(stockRemaining) : null,
+      inventory_alert_threshold:
+        stockAlert !== '' ? Number(stockAlert) : null,
+    };
+
+    try {
+      setSaving(true);
+      await onSave(payload);
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { detail?: string } } })?.response?.data
+          ?.detail ?? 'Erro ao salvar.';
+      setError(msg);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Modal
+      isOpen
+      onClose={onClose}
+      title="Editar tratamento"
+      description="Ajustes rápidos. Para alterar o agendamento completo, pause e crie um novo."
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label htmlFor="dosage_instruction" className={labelClass}>
+            Posologia *
+          </label>
+          <input
+            id="dosage_instruction"
+            type="text"
+            value={dosage}
+            onChange={(e) => setDosage(e.target.value)}
+            className={inputClass}
+            required
+          />
+        </div>
+
+        <div>
+          <label htmlFor="prescribing_doctor" className={labelClass}>
+            Médico prescritor
+          </label>
+          <input
+            id="prescribing_doctor"
+            type="text"
+            value={doctor}
+            onChange={(e) => setDoctor(e.target.value)}
+            className={inputClass}
+          />
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label htmlFor="end_datetime" className={labelClass}>
+              Término
+            </label>
+            <input
+              id="end_datetime"
+              type="datetime-local"
+              value={endDatetime}
+              onChange={(e) => setEndDatetime(e.target.value)}
+              className={inputClass}
+            />
+          </div>
+          <div>
+            <label htmlFor="tolerance" className={labelClass}>
+              Tolerância (min)
+            </label>
+            <input
+              id="tolerance"
+              type="number"
+              min={0}
+              value={tolerance}
+              onChange={(e) => setTolerance(e.target.value)}
+              className={inputClass}
+            />
+          </div>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label htmlFor="stock_remaining" className={labelClass}>
+              Unidades restantes
+            </label>
+            <input
+              id="stock_remaining"
+              type="number"
+              min={0}
+              value={stockRemaining}
+              onChange={(e) => setStockRemaining(e.target.value)}
+              placeholder="Vazio = sem controle"
+              className={inputClass}
+            />
+          </div>
+          <div>
+            <label htmlFor="stock_alert" className={labelClass}>
+              Alerta quando restar
+            </label>
+            <input
+              id="stock_alert"
+              type="number"
+              min={0}
+              value={stockAlert}
+              onChange={(e) => setStockAlert(e.target.value)}
+              placeholder="Ex: 5"
+              className={inputClass}
+            />
+          </div>
+        </div>
+
+        {error && <div className={errorClass}>{error}</div>}
+
+        <div className={buttonRowClass}>
+          <button type="button" onClick={onClose} className={secondaryButtonClass}>
+            Cancelar
+          </button>
+          <button type="submit" disabled={saving} className={primaryButtonClass}>
+            {saving ? 'Salvando…' : 'Salvar alterações'}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}

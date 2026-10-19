@@ -87,7 +87,16 @@ export interface TreatmentSchedule {
   scheduled_datetime: DateTimeString;
   taken_datetime: DateTimeString | null;
   status: TreatmentScheduleStatus;
+  status_display: string;
   administered_by_user: UUID | null;
+  // Derivados:
+  medication_name: string | null;
+  custom_medication_name: string | null;
+  dosage_instruction: string;
+  tolerance_window_minutes: number;
+  can_confirm: boolean;
+  is_late: boolean;
+  window_expires_at: DateTimeString | null;
 }
 
 export interface ConfirmDosePayload {

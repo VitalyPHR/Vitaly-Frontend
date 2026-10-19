@@ -7,6 +7,9 @@ import { useProfile } from '@/hooks/useProfile';
 import { ROUTE_PATHS } from '@/routes/routePaths';
 import { TreatmentCard } from '@/components/treatments/TreatmentCard';
 import type { TreatmentStatus } from '@/types';
+import { useProfileInteractions } from '@/hooks/useProfileInteractions';
+import { InteractionAlerts } from '@/components/treatments/InteractionAlerts';
+
 
 type FilterStatus = 'ALL' | TreatmentStatus;
 
@@ -26,6 +29,8 @@ export function TreatmentsPage() {
     activeProfile?.id,
     status === 'ALL' ? {} : { status },
   );
+
+  const { interactions } = useProfileInteractions(activeProfile?.id);
 
   if (!activeProfile) {
     return (
@@ -69,6 +74,8 @@ export function TreatmentsPage() {
           Novo tratamento
         </button>
       </div>
+
+      <InteractionAlerts interactions={interactions} />
 
       {/* Filtros */}
       <div className="mb-4 flex flex-wrap gap-1.5">
