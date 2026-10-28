@@ -8,7 +8,6 @@ import { HomePage } from '@/features/auth/pages/HomePage';
 import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { ForgotPasswordPage } from '@/features/auth/pages/ForgotPasswordPage';
 import { ResetPasswordConfirmPage } from '@/features/auth/pages/ResetPasswordConfirmPage';
-import { VitalyDashboard } from '@/features/auth/pages/DashboardPage';
 import { LogoutPage } from '@/features/auth/pages/LogoutPage';
 import { ProntuariosPage } from '@/features/auth/pages/ProntuarioPage';
 import { ProfilePage } from '@/features/auth/pages/ProfilePage';
@@ -24,6 +23,7 @@ import { AcceptInvitePage } from '@/features/caregiver/pages/AcceptInvitePage';
 import { TreatmentsPage } from '@/features/treatments/pages/TreatmentsPage';
 import { TreatmentNewPage } from '@/features/treatments/pages/TreatmentNewPage';
 import { TreatmentDetailPage } from '@/features/treatments/pages/TreatmentDetailPage';
+import { DocumentsPage } from '@/features/documents/pages/DocumentsPage';
 
 type RouteConfig = {
   path: string;
@@ -72,7 +72,7 @@ export const privateRoutes: RouteConfig[] = [
   { path: ROUTE_PATHS.SETTINGS, element: <div>Settings Page</div> },
   { path: ROUTE_PATHS.AI_DIAGNOSIS, element: <div>IA Diagnóstico Page</div> },
   { path: ROUTE_PATHS.VITAL_SIGNS, element: <div>Sinais Vitais Page</div> },
-  { path: ROUTE_PATHS.DOCUMENTS, element: <div>Documents Page</div> },
+  { path: ROUTE_PATHS.DOCUMENTS, element: <DocumentsPage /> },
   { path: ROUTE_PATHS.DOCUMENT_UPLOAD, element: <div>Upload Document Page</div> },
   { path: ROUTE_PATHS.DOCUMENT_DETAIL, element: <div>Document Detail Page</div> },
   { path: ROUTE_PATHS.OCR_REVIEW, element: <div>OCR Review Page</div> },
