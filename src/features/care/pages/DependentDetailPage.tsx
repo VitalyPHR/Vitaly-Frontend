@@ -155,9 +155,9 @@ export function DependentDetailPage() {
               label="Gênero"
               value={dep.gender_biologic === 'M' ? 'Masculino' : 'Feminino'}
             />
-            <InfoRowWhite
-              label="Nascimento"
-              value={new Date(dep.date_of_birth).toLocaleDateString('pt-BR')}
+            <InfoRowWhite 
+              label="Nascimento" 
+              value={dep.date_of_birth.split('-').reverse().join('/')} 
             />
           </div>
         </div>
