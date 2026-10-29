@@ -14,10 +14,9 @@ export interface UploadDocumentPayload {
 
 export const documentService = {
   async list(profileId: string): Promise<MedicalDocument[]> {
-    const { data } = await api.get<ListResponse<MedicalDocument>>(
-      '/documents/',
-      { params: { profile_id: profileId } },
-    );
+    const { data } = await api.get<ListResponse<MedicalDocument>>('/documents/', {
+      params: { profile_id: profileId, page_size: 50 },
+    });
     return unwrapList(data);
   },
 
@@ -32,8 +31,7 @@ export const documentService = {
     form.append('document_type', payload.document_type);
     form.append('title', payload.title);
     form.append('file', payload.file);
-    if (payload.document_date)
-      form.append('document_date', payload.document_date);
+    if (payload.document_date) form.append('document_date', payload.document_date);
     if (payload.issuing_doctor_name)
       form.append('issuing_doctor_name', payload.issuing_doctor_name);
     if (payload.issuing_institution)

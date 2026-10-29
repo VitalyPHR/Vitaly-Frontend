@@ -22,6 +22,7 @@ import { AcceptInvitePage } from '@/features/caregiver/pages/AcceptInvitePage';
 import { TreatmentsPage } from '@/features/treatments/pages/TreatmentsPage';
 import { TreatmentNewPage } from '@/features/treatments/pages/TreatmentNewPage';
 import { TreatmentDetailPage } from '@/features/treatments/pages/TreatmentDetailPage';
+import { DocumentsPage } from '@/features/documents/pages/DocumentsPage';
 
 type RouteConfig = {
   path: string;

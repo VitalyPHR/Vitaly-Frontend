@@ -38,6 +38,8 @@ Copie o arquivo `.env.example` e renomeie para:
 ```
 
 Configure a URL do backend, caso seja necessário.
+* **VITE_API_BASE_URL**:
+    * **http://localhost:8000/api**
 
 ## 5. Execute o projeto
 
