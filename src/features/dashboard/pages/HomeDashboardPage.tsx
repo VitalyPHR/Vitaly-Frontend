@@ -347,12 +347,6 @@ export function HomeDashboardPage() {
                 to={ROUTE_PATHS.PRONTUARIOS}
               />
               <QuickLink
-                icon={CalendarDays}
-                label="Agendar consulta"
-                description="Organize seu próximo atendimento"
-                to={ROUTE_PATHS.AGENDAR_CONSULTA}
-              />
-              <QuickLink
                 icon={QrCode}
                 label="QR Code médico"
                 description="Acesse seu cartão de emergência"

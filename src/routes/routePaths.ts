@@ -16,8 +16,6 @@ export const ROUTE_PATHS = {
   PROFILE: '/profile',
   SETTINGS: '/settings',
   AI_DIAGNOSIS: '/ia-diagnostico',
-  VITAL_SIGNS: '/sinais-vitais',
-  AGENDAR_CONSULTA: '/consulta',
   AGENDA: '/agenda',
 
   // Health Record
@@ -60,7 +58,6 @@ export const PUBLIC_ROUTE_PATHS: readonly string[] = [
   ROUTE_PATHS.REGISTER,
   ROUTE_PATHS.FORGOT_PASSWORD,
   ROUTE_PATHS.RESET_PASSWORD_CONFIRM,
-  ROUTE_PATHS.AGENDAR_CONSULTA,
   // Rotas de teste
   '/test',
   '/test/theme-toggle',

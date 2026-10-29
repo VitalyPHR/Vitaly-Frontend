@@ -8,11 +8,9 @@ import { HomePage } from '@/features/auth/pages/HomePage';
 import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { ForgotPasswordPage } from '@/features/auth/pages/ForgotPasswordPage';
 import { ResetPasswordConfirmPage } from '@/features/auth/pages/ResetPasswordConfirmPage';
-import { VitalyDashboard } from '@/features/auth/pages/DashboardPage';
 import { LogoutPage } from '@/features/auth/pages/LogoutPage';
 import { ProntuariosPage } from '@/features/auth/pages/ProntuarioPage';
 import { ProfilePage } from '@/features/auth/pages/ProfilePage';
-import { AgendarConsultaPage } from '@/features/auth/pages/AgendarConsultaPage';
 import { HomeDashboardPage } from '@/features/dashboard/pages/HomeDashboardPage';
 import { PUBLIC_ROUTE_PATHS } from './routePaths';
 import { DependentsPage } from '@/features/care/pages/DependentsPage';
@@ -41,7 +39,6 @@ export const publicRoutes: RouteConfig[] = [
   { path: ROUTE_PATHS.REGISTER, element: <RegisterPage /> },
   { path: ROUTE_PATHS.FORGOT_PASSWORD, element: <ForgotPasswordPage /> },
   { path: ROUTE_PATHS.RESET_PASSWORD_CONFIRM, element: <ResetPasswordConfirmPage /> },
-  { path: ROUTE_PATHS.AGENDAR_CONSULTA, element: <AgendarConsultaPage /> },
   { path: ROUTE_PATHS.TERMS,
   element: <TermsPage /> },
   { path: ROUTE_PATHS.PRIVACY,
@@ -71,7 +68,6 @@ export const privateRoutes: RouteConfig[] = [
 
   { path: ROUTE_PATHS.SETTINGS, element: <div>Settings Page</div> },
   { path: ROUTE_PATHS.AI_DIAGNOSIS, element: <div>IA Diagnóstico Page</div> },
-  { path: ROUTE_PATHS.VITAL_SIGNS, element: <div>Sinais Vitais Page</div> },
   { path: ROUTE_PATHS.DOCUMENTS, element: <div>Documents Page</div> },
   { path: ROUTE_PATHS.DOCUMENT_UPLOAD, element: <div>Upload Document Page</div> },
   { path: ROUTE_PATHS.DOCUMENT_DETAIL, element: <div>Document Detail Page</div> },

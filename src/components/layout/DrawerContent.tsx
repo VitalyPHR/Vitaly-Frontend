@@ -1,7 +1,6 @@
 import { type ReactNode } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
-  Activity,
   AlertTriangle,
   Brain,
   CalendarDays,
@@ -13,7 +12,6 @@ import {
   QrCode,
   Settings,
   ShieldCheck,
-  Stethoscope,
   UserCircle,
   Users,
   type LucideIcon,
@@ -39,10 +37,8 @@ const SECTIONS: DrawerSection[] = [
   {
     title: 'Saúde',
     items: [
-      { to: ROUTE_PATHS.VITAL_SIGNS, label: 'Sinais vitais', icon: Activity },
       { to: ROUTE_PATHS.AI_DIAGNOSIS, label: 'IA Diagnóstico', icon: Brain },
       { to: ROUTE_PATHS.DOCUMENTS, label: 'Documentos', icon: FileText },
-      { to: ROUTE_PATHS.AGENDAR_CONSULTA, label: 'Agendar consulta', icon: Stethoscope },
     ],
   },
   {
