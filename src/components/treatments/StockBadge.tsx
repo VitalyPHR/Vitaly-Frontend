@@ -44,7 +44,11 @@ export function StockBadge({ status, remaining }: StockBadgeProps) {
     <span
       className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${className}`}
     >
-      <Icon className="h-3 w-3" />
+      <Icon
+        className="h-3.5 w-3.5 shrink-0"
+        strokeWidth={1.75}
+        aria-hidden="true"
+      />
       {text}
     </span>
   );
