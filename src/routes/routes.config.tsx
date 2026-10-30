@@ -19,6 +19,7 @@ import { DependentDetailPage } from '@/features/care/pages/DependentDetailPage';
 import { TermsPage } from '@/features/auth/pages/TermsPage';
 import { PrivacyPage } from '@/features/auth/pages/PrivacyPage';
 import { AcceptInvitePage } from '@/features/caregiver/pages/AcceptInvitePage';
+import { CarerPage } from '@/features/caregiver/pages/CarerPage';
 import { TreatmentsPage } from '@/features/treatments/pages/TreatmentsPage';
 import { TreatmentNewPage } from '@/features/treatments/pages/TreatmentNewPage';
 import { TreatmentDetailPage } from '@/features/treatments/pages/TreatmentDetailPage';
@@ -81,7 +82,7 @@ export const privateRoutes: RouteConfig[] = [
   { path: ROUTE_PATHS.EMERGENCY_PROFILE, element: <div>Emergency Profile Page</div> },
   { path: ROUTE_PATHS.EMERGENCY_QRCODE, element: <div>QR Code Page</div> },
   { path: ROUTE_PATHS.EMERGENCY_SOS, element: <div>SOS Page</div> },
-  { path: ROUTE_PATHS.CAREGIVER_DASHBOARD, element: <div>Caregiver Dashboard Page</div> },
+  { path: ROUTE_PATHS.CAREGIVER_DASHBOARD, element: <CarerPage /> },
 ];
 
 export { NotFoundPage };
