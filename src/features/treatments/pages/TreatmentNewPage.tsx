@@ -52,7 +52,8 @@ const ROUTE_LABEL: Record<Exclude<AdministrationRoute, ''>, string> = {
  */
 function normalizeDateTime(localValue: string): string {
   if (!localValue) return '';
-  return localValue.length === 16 ? `${localValue}:00` : localValue;
+  // `datetime-local` é hora LOCAL → toISOString() converte pra UTC
+  return new Date(localValue).toISOString();
 }
 
 export function TreatmentNewPage() {

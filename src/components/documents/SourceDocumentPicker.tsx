@@ -248,7 +248,10 @@ export function SourceDocumentPicker({
           profileId={profileId}
           defaultDocumentType={defaultDocumentType}
           onClose={() => setUploadOpen(false)}
-          onUploaded={(doc) => onChange(doc.id)}
+          onUploaded={() => {
+            setUploadOpen(false);
+            setListOpen(true);
+          }}
         />
       )}
     </div>

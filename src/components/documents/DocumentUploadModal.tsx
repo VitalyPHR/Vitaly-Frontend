@@ -16,7 +16,7 @@ import type { DocumentType, MedicalDocument } from '@/types';
 interface DocumentUploadModalProps {
   profileId: string;
   onClose: () => void;
-  onUploaded?: (doc: MedicalDocument) => void; 
+  onUploaded?: () => void; 
   defaultDocumentType?: DocumentType;   
 }
 
@@ -81,8 +81,7 @@ export function DocumentUploadModal({
     }
   };
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async () => {
     setError(null);
 
     if (!file) {
@@ -104,7 +103,7 @@ export function DocumentUploadModal({
         issuing_doctor_name: doctorName.trim() || null,
         issuing_institution: institution.trim() || null,
       });
-      onUploaded?.(created);
+      onUploaded?.();
       onClose();
     } catch (err: unknown) {
       const data = (err as { response?: { data?: Record<string, unknown> } })
@@ -126,7 +125,7 @@ export function DocumentUploadModal({
       title="Enviar documento"
       description="PDF ou imagem · máx. 20 MB"
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="space-y-4">
         {/* File picker */}
         <div>
           <label className={labelClass}>Arquivo *</label>
@@ -267,14 +266,15 @@ export function DocumentUploadModal({
             Cancelar
           </button>
           <button
-            type="submit"
+            type="button"
+            onClick={handleSubmit}
             className={primaryButtonClass}
             disabled={uploadMutation.isPending}
           >
             {uploadMutation.isPending ? 'Enviando…' : 'Enviar documento'}
           </button>
         </div>
-      </form>
+      </div>
     </Modal>
   );
 }

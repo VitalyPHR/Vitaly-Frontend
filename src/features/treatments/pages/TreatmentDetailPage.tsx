@@ -52,6 +52,7 @@ import type {
   TreatmentStockStatus,
   MedicationInteraction,
 } from '@/types';
+import { SourceDocumentLink } from '@/components/documents/SourceDocumentLink';
 
 // ─────────────────────────────────────────────────────────────
 // Helpers de data
@@ -434,6 +435,15 @@ export function TreatmentDetailPage() {
             value={`${treatment.tolerance_window_minutes} min`}
           />
         </div>
+
+        {treatment.source_document && (
+          <div className="mt-4 border-t border-[var(--color-border-subtle)] pt-4">
+            <SourceDocumentLink
+              documentId={treatment.source_document}
+              variant="card"
+            />
+          </div>
+        )}
 
         <div className="mt-4 flex flex-wrap gap-2 border-t border-[var(--color-border-subtle)] pt-4">
           <button

@@ -25,6 +25,8 @@ import {
   primaryButtonClass,
 } from '@/components/ui/formStyles';
 import type { VaccinationRecord } from '@/types';
+import { SourceDocumentPicker } from '@/components/documents/SourceDocumentPicker';
+import { SourceDocumentLink } from '@/components/documents/SourceDocumentLink';
 
 interface VaccinationsTabProps {
   profileId: string;
@@ -58,10 +60,12 @@ export function VaccinationsTab({ profileId }: VaccinationsTabProps) {
   const [editing, setEditing] = useState<VaccinationRecord | null>(null);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [formError, setFormError] = useState<string | null>(null);
+  const [sourceDocument, setSourceDocument] = useState<string | null>(null);
 
   const openAdd = () => {
     setEditing(null);
     setForm(EMPTY_FORM);
+    setSourceDocument(null);                     
     setFormError(null);
     setModalOpen(true);
   };
@@ -76,6 +80,7 @@ export function VaccinationsTab({ profileId }: VaccinationsTabProps) {
       next_dose_due_at: v.next_dose_due_at ?? '',
       administered_at_location: v.administered_at_location ?? '',
     });
+    setSourceDocument(v.source_document ?? null);  
     setFormError(null);
     setModalOpen(true);
   };
@@ -92,6 +97,7 @@ export function VaccinationsTab({ profileId }: VaccinationsTabProps) {
       administered_at: form.administered_at,
       next_dose_due_at: form.next_dose_due_at || null,
       administered_at_location: form.administered_at_location.trim() || null,
+      source_document: sourceDocument,
     };
 
     try {
@@ -223,6 +229,15 @@ export function VaccinationsTab({ profileId }: VaccinationsTabProps) {
                             </span>
                           )}
                         </div>
+
+                        {v.source_document && (
+                          <div className="mt-2">
+                            <SourceDocumentLink
+                              documentId={v.source_document}
+                              variant="compact"
+                            />
+                          </div>
+                        )}
 
                         {v.next_dose_due_at && (
                           <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
@@ -392,6 +407,15 @@ export function VaccinationsTab({ profileId }: VaccinationsTabProps) {
               className={inputClass}
             />
           </div>
+
+          <SourceDocumentPicker
+            profileId={profileId}
+            value={sourceDocument}
+            onChange={setSourceDocument}
+            defaultDocumentType="CARTEIRA_VACINACAO"
+            label="Carteira de vacinação de origem"
+            hint="Vincule a carteira que comprova esta dose (opcional)."
+          />
 
           {formError && <div className={errorClass}>{formError}</div>}
 

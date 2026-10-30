@@ -14,6 +14,16 @@ export function useDocuments(profileId: string | undefined) {
   });
 }
 
+export function useDocument(id: string | null | undefined) {
+  return useQuery({
+    queryKey: ['documents', 'detail', id],
+    queryFn: () => documentService.get(id!),
+    enabled: !!id,
+    staleTime: 1000 * 60 * 10,  
+    retry: 0,       
+  });
+}
+
 export function useUploadDocument(profileId: string) {
   const qc = useQueryClient();
   return useMutation({

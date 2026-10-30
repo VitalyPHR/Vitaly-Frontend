@@ -26,6 +26,8 @@ import {
   primaryButtonClass,
 } from '@/components/ui/formStyles';
 import type { LabResult } from '@/types';
+import { SourceDocumentPicker } from '@/components/documents/SourceDocumentPicker';
+import { SourceDocumentLink } from '@/components/documents/SourceDocumentLink';
 
 interface ExamsTabProps {
   profileId: string;
@@ -64,10 +66,12 @@ export function ExamsTab({ profileId }: ExamsTabProps) {
   const [editing, setEditing] = useState<LabResult | null>(null);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [formError, setFormError] = useState<string | null>(null);
+  const [sourceDocument, setSourceDocument] = useState<string | null>(null);
 
   const openAdd = () => {
     setEditing(null);
     setForm(EMPTY_FORM);
+    setSourceDocument(null);
     setFormError(null);
     setModalOpen(true);
   };
@@ -82,6 +86,7 @@ export function ExamsTab({ profileId }: ExamsTabProps) {
       reference_range_high: r.reference_range_high ?? '',
       collected_at: r.collected_at,
     });
+    setSourceDocument(r.source_document ?? null);
     setFormError(null);
     setModalOpen(true);
   };
@@ -98,6 +103,7 @@ export function ExamsTab({ profileId }: ExamsTabProps) {
       reference_range_low: form.reference_range_low.trim() || null,
       reference_range_high: form.reference_range_high.trim() || null,
       collected_at: form.collected_at,
+      source_document: sourceDocument,
     };
 
     try {
@@ -276,6 +282,16 @@ export function ExamsTab({ profileId }: ExamsTabProps) {
                             </span>
                           )}
                         </div>
+
+                        {r.source_document && (
+                          <div className="mt-2">
+                            <SourceDocumentLink
+                              documentId={r.source_document}
+                              variant="compact"
+                            />
+                          </div>
+                        )}
+
                       </div>
 
                       <div className="flex shrink-0 items-center gap-2">
@@ -428,6 +444,15 @@ export function ExamsTab({ profileId }: ExamsTabProps) {
               required
             />
           </div>
+
+          <SourceDocumentPicker
+            profileId={profileId}
+            value={sourceDocument}
+            onChange={setSourceDocument}
+            defaultDocumentType="EXAME_LABORATORIAL"
+            label="Exame de origem"
+            hint="Vincule o PDF/imagem do exame (opcional)."
+          />
 
           {formError && <div className={errorClass}>{formError}</div>}
 
