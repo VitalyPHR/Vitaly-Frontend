@@ -145,99 +145,63 @@ export function HomePage() {
           </nav>
         </header>
         <main id="conteudo">
-          <section
-            className="home-hero home-container"
-            aria-labelledby="hero-title"
-          >
-            <motion.div
-              initial={reduceMotion ? false : { opacity: 0, y: 22 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6 }}
-              className="home-hero-copy"
-            >
-              <p className="home-eyebrow home-hero-eyebrow">
-                <span /> TECNOLOGIA QUE APROXIMA DO CUIDADO
-              </p>
-              <h1 id="hero-title">
-                Sua saúde merece
-                <br />
-                <em>o papel principal.</em>
-              </h1>
-              <p className="home-hero-description">
-                Seu histórico, seus tratamentos e o cuidado com quem você ama.
-                No Vitaly, tudo se conecta para você viver cada capítulo com
-                mais tranquilidade.
-              </p>
-              <div className="home-hero-actions">
-                <Link
-                  to={ROUTE_PATHS.LOGIN}
-                  className="home-button home-button-mint"
-                >
-                  Começar meu cuidado{' '}
-                  <ArrowRight size={18} aria-hidden="true" />
-                </Link>
-                <a href="#sobre" className="home-text-link">
-                  Conhecer o projeto{' '}
-                  <span>
-                    <ArrowDown size={16} aria-hidden="true" />
-                  </span>
-                </a>
-              </div>
-              <div className="home-hero-note">
-                <span className="home-mini-icon">
-                  <HeartHandshake size={18} aria-hidden="true" />
-                </span>
-                <p>
-                  Feito para você.
-                  <br />
-                  <strong>E para quem você cuida.</strong>
+          <section className="home-hero" aria-labelledby="hero-title">
+            <img
+              className="home-hero-backdrop"
+              src={familyCarePhoto}
+              fetchPriority="high"
+              alt=""
+              aria-hidden="true"
+              decoding="async"
+            />
+            <div className="home-hero-inner home-container">
+              <motion.div
+                initial={reduceMotion ? false : { opacity: 0, y: 22 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6 }}
+                className="home-hero-copy"
+              >
+                <p className="home-eyebrow home-hero-eyebrow">
+                  <span /> TECNOLOGIA QUE APROXIMA DO CUIDADO
                 </p>
-              </div>
-            </motion.div>
-
-            <motion.div
-              initial={reduceMotion ? false : { opacity: 0, y: 26 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, delay: 0.15 }}
-              className="home-banner-visual"
-            >
-              <div className="home-banner-halo" aria-hidden="true" />
-              <figure className="home-banner-photo">
-                <img
-                  src={personalCarePhoto}
-                  alt="Mulher feliz usando o celular em casa"
-                  width={1536}
-                  height={1024}
-                  fetchPriority="high"
-                  decoding="async"
-                />
-                <figcaption>
-                  <span>MAIS PERTO DE VOC?</span>
-                  <p>
-                    O cuidado cabe
-                    <br />
-                    na sua vida.
-                  </p>
-                </figcaption>
-              </figure>
-              <div className="home-banner-card">
-                <span>
-                  <HeartHandshake size={24} aria-hidden="true" />
-                </span>
-                <div>
-                  Você no centro.<small>Sua saúde em um só lugar.</small>
-                </div>
-                <Check size={17} aria-hidden="true" />
-              </div>
-              <span className="home-banner-seal">
-                <Heart size={19} aria-hidden="true" />
-                <span>
-                  FEITO PARA
+                <h1 id="hero-title">
+                  Sua saúde merece
                   <br />
-                  <strong>CUIDAR</strong>
-                </span>
-              </span>
-            </motion.div>
+                  <em>o papel principal.</em>
+                </h1>
+                <p className="home-hero-description">
+                  Seu histórico, seus tratamentos e o cuidado com quem você ama.
+                  No Vitaly, tudo se conecta para você viver cada capítulo com
+                  mais tranquilidade.
+                </p>
+                <div className="home-hero-actions">
+                  <Link
+                    to={ROUTE_PATHS.LOGIN}
+                    className="home-button home-button-mint"
+                  >
+                    Começar meu cuidado{' '}
+                    <ArrowRight size={18} aria-hidden="true" />
+                  </Link>
+                  <a href="#sobre" className="home-text-link">
+                    Conhecer o projeto{' '}
+                    <span>
+                      <ArrowDown size={16} aria-hidden="true" />
+                    </span>
+                  </a>
+                </div>
+                <div className="home-hero-note">
+                  <span className="home-mini-icon">
+                    <HeartHandshake size={18} aria-hidden="true" />
+                  </span>
+                  <p>
+                    Feito para você.
+                    <br />
+                    <strong>E para quem você cuida.</strong>
+                  </p>
+                </div>
+              </motion.div>
+
+            </div>
           </section>
           <div className="home-promise-bar home-container">
             <span>UM ESPAÇO, MUITAS FORMAS DE CUIDAR</span>
