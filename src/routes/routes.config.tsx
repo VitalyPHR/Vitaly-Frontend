@@ -23,6 +23,7 @@ import { TreatmentsPage } from '@/features/treatments/pages/TreatmentsPage';
 import { TreatmentNewPage } from '@/features/treatments/pages/TreatmentNewPage';
 import { TreatmentDetailPage } from '@/features/treatments/pages/TreatmentDetailPage';
 import { DocumentsPage } from '@/features/documents/pages/DocumentsPage';
+import { EmergencyProfilePage } from '@/features/auth/pages/EmergencyProfile';
 
 type RouteConfig = {
   path: string;
@@ -77,7 +78,7 @@ export const privateRoutes: RouteConfig[] = [
   { path: ROUTE_PATHS.TREATMENT_NEW, element: <TreatmentNewPage /> },
   { path: ROUTE_PATHS.TREATMENT_DETAIL, element: <TreatmentDetailPage /> },
   { path: ROUTE_PATHS.TIMELINE, element: <div>Timeline Page</div> },
-  { path: ROUTE_PATHS.EMERGENCY_PROFILE, element: <div>Emergency Profile Page</div> },
+  { path: ROUTE_PATHS.EMERGENCY_PROFILE, element: <EmergencyProfilePage /> },
   { path: ROUTE_PATHS.EMERGENCY_QRCODE, element: <div>QR Code Page</div> },
   { path: ROUTE_PATHS.EMERGENCY_SOS, element: <div>SOS Page</div> },
   { path: ROUTE_PATHS.CAREGIVER_DASHBOARD, element: <div>Caregiver Dashboard Page</div> },

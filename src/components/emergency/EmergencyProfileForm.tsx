@@ -5,11 +5,7 @@ import {
   useEmergencyProfile,
   useUpdateEmergencyProfile,
 } from '@/hooks/useEmergency';
-import {
-  inputClass,
-  labelClass,
-  errorClass,
-} from '@/components/ui/formStyles';
+import { inputClass, labelClass, errorClass } from '@/components/ui/formStyles';
 import type { BloodType } from '@/types';
 
 interface EmergencyProfileFormProps {
@@ -17,7 +13,15 @@ interface EmergencyProfileFormProps {
 }
 
 const BLOOD_TYPES: BloodType[] = [
-  'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'DESCONHECIDO',
+  'A+',
+  'A-',
+  'B+',
+  'B-',
+  'AB+',
+  'AB-',
+  'O+',
+  'O-',
+  'DESCONHECIDO',
 ];
 
 interface FormState {
@@ -41,6 +45,9 @@ const EMPTY_FORM: FormState = {
   surgical_history: '',
   additional_notes: '',
 };
+
+const WEIGHT_MAX_LENGTH = 6;
+const PROFILE_TEXT_MAX_LENGTH = 500;
 
 export function EmergencyProfileForm({ profileId }: EmergencyProfileFormProps) {
   const { data: profile, isLoading } = useEmergencyProfile(profileId);
@@ -75,10 +82,21 @@ export function EmergencyProfileForm({ profileId }: EmergencyProfileFormProps) {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+    const weight = form.weight_kg.trim();
+
+    if (
+      weight &&
+      (!/^\d{1,3}([.,]\d{1,2})?$/.test(weight) ||
+        Number(weight.replace(',', '.')) <= 0)
+    ) {
+      setError('Informe um peso válido, com até 3 dígitos e 2 casas decimais.');
+      return;
+    }
+
     try {
       await updateMutation.mutateAsync({
         blood_type: form.blood_type || null,
-        weight_kg: form.weight_kg.trim() || null,
+        weight_kg: weight || null,
         is_organ_donor: form.is_organ_donor,
         allergies_list: form.allergies_list.trim() || null,
         continuous_medications: form.continuous_medications.trim() || null,
@@ -157,6 +175,8 @@ export function EmergencyProfileForm({ profileId }: EmergencyProfileFormProps) {
               }
               placeholder="Ex: 72.5"
               className={inputClass}
+              maxLength={WEIGHT_MAX_LENGTH}
+              inputMode="decimal"
             />
           </div>
 
@@ -213,7 +233,9 @@ export function EmergencyProfileForm({ profileId }: EmergencyProfileFormProps) {
           id="continuous_medications"
           label="Medicamentos contínuos"
           value={form.continuous_medications}
-          onChange={(v) => setForm((f) => ({ ...f, continuous_medications: v }))}
+          onChange={(v) =>
+            setForm((f) => ({ ...f, continuous_medications: v }))
+          }
           placeholder="Ex: Losartana 50mg, Metformina 500mg…"
           rows={2}
         />
@@ -291,6 +313,7 @@ function Field({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         rows={rows}
+        maxLength={PROFILE_TEXT_MAX_LENGTH}
         className={`
           w-full rounded-xl border border-[var(--color-border-subtle)]
           bg-[var(--color-surface-bg)] p-3 text-sm

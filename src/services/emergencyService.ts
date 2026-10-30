@@ -14,13 +14,14 @@ export interface CreateEmergencyContactPayload {
   priority_order?: number;
 }
 
-export type UpdateEmergencyContactPayload = Partial<CreateEmergencyContactPayload>;
+export type UpdateEmergencyContactPayload =
+  Partial<CreateEmergencyContactPayload>;
 
 export const emergencyService = {
   /** Perfil crítico + contatos aninhados. Cria default se não existir? Não — o backend só retorna. */
   async getProfile(profileId: string): Promise<EmergencyProfile> {
     const { data } = await api.get<EmergencyProfile>(
-      `/emergency/profiles/${profileId}/`,
+      `/emergency/profiles/${profileId}/`
     );
     return data;
   },
@@ -28,11 +29,11 @@ export const emergencyService = {
   /** PATCH — cria se não existir, atualiza se existir. */
   async updateProfile(
     profileId: string,
-    payload: UpdateEmergencyProfilePayload,
+    payload: UpdateEmergencyProfilePayload
   ): Promise<EmergencyProfile> {
     const { data } = await api.patch<EmergencyProfile>(
       `/emergency/profiles/${profileId}/`,
-      payload,
+      payload
     );
     return data;
   },
@@ -40,29 +41,29 @@ export const emergencyService = {
   // ── CONTATOS ──────────────────────────────────────────────
   async listContacts(profileId: string): Promise<EmergencyContact[]> {
     const { data } = await api.get<ListResponse<EmergencyContact>>(
-      `/emergency/profiles/${profileId}/contacts/`,
+      `/emergency/profiles/${profileId}/contacts/`
     );
     return unwrapList(data);
   },
 
   async createContact(
     profileId: string,
-    payload: CreateEmergencyContactPayload,
+    payload: CreateEmergencyContactPayload
   ): Promise<EmergencyContact> {
     const { data } = await api.post<EmergencyContact>(
       `/emergency/profiles/${profileId}/contacts/`,
-      payload,
+      payload
     );
     return data;
   },
 
   async updateContact(
     contactId: string,
-    payload: UpdateEmergencyContactPayload,
+    payload: UpdateEmergencyContactPayload
   ): Promise<EmergencyContact> {
     const { data } = await api.patch<EmergencyContact>(
       `/emergency/contacts/${contactId}/`,
-      payload,
+      payload
     );
     return data;
   },
@@ -74,5 +75,14 @@ export const emergencyService = {
   /** Retorna a URL absoluta do QR Code (PNG). */
   qrcodeUrl(profileId: string): string {
     return `${api.defaults.baseURL}/emergency/profiles/${profileId}/qrcode/`;
+  },
+
+  /** Baixa o QR Code autenticado como arquivo PNG. */
+  async downloadQrcode(profileId: string): Promise<Blob> {
+    const { data } = await api.get<Blob>(
+      `/emergency/profiles/${profileId}/qrcode/`,
+      { responseType: 'blob' }
+    );
+    return data;
   },
 };
