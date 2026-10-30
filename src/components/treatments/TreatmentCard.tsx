@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Pill, Clock, User, Calendar, Pause, CheckCircle2 } from 'lucide-react';
+import { Pill, Clock3, Stethoscope, CalendarDays } from 'lucide-react';
 
 import { ROUTE_PATHS } from '@/routes/routePaths';
 import { StockBadge } from './StockBadge';
@@ -43,8 +43,8 @@ export function TreatmentCard({ treatment }: TreatmentCardProps) {
       "
     >
       <div className="flex items-start gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--color-vitaly-light)] text-[var(--color-vitaly-primary)]">
-          <Pill className="h-5 w-5" />
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--color-vitaly-light)] text-[var(--color-vitaly-primary)] ring-1 ring-inset ring-[var(--color-vitaly-border)]">
+          <Pill className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
         </span>
 
         <div className="min-w-0 flex-1">
@@ -70,19 +70,31 @@ export function TreatmentCard({ treatment }: TreatmentCardProps) {
 
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--color-text-muted)]">
             <span className="inline-flex items-center gap-1">
-              <Clock className="h-3 w-3" />
+              <Clock3
+                className="h-3.5 w-3.5 shrink-0"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
               {describeSchedule(treatment)}
             </span>
 
             {treatment.prescribing_doctor_name && (
               <span className="inline-flex items-center gap-1">
-                <User className="h-3 w-3" />
+                <Stethoscope
+                  className="h-3.5 w-3.5 shrink-0"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
                 {treatment.prescribing_doctor_name}
               </span>
             )}
 
             <span className="inline-flex items-center gap-1">
-              <Calendar className="h-3 w-3" />
+              <CalendarDays
+                className="h-3.5 w-3.5 shrink-0"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
               início{' '}
               {new Date(treatment.start_datetime).toLocaleDateString('pt-BR')}
             </span>
