@@ -69,7 +69,7 @@ export const privateRoutes: RouteConfig[] = [
 
   { path: ROUTE_PATHS.SETTINGS, element: <div>Settings Page</div> },
   { path: ROUTE_PATHS.AI_DIAGNOSIS, element: <div>IA Diagnóstico Page</div> },
-  { path: ROUTE_PATHS.DOCUMENTS, element: <div>Documents Page</div> },
+  { path: ROUTE_PATHS.DOCUMENTS, element: <DocumentsPage /> },
   { path: ROUTE_PATHS.DOCUMENT_UPLOAD, element: <div>Upload Document Page</div> },
   { path: ROUTE_PATHS.DOCUMENT_DETAIL, element: <div>Document Detail Page</div> },
   { path: ROUTE_PATHS.OCR_REVIEW, element: <div>OCR Review Page</div> },

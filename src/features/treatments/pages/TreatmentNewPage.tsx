@@ -16,6 +16,7 @@ import {
   errorClass,
 } from '@/components/ui/formStyles';
 import type { SchedulingMode } from '@/types';
+import { SourceDocumentPicker } from '@/components/documents/SourceDocumentPicker';
 
 type AdministrationRoute =
   | ''
@@ -62,6 +63,7 @@ export function TreatmentNewPage() {
   const [formError, setFormError] = useState<string | null>(null);
 
   // ── Estado do form ────────────────────────────────────────
+  const [sourceDocument, setSourceDocument] = useState<string | null>(null);
   const [medication, setMedication] = useState<MedicationValue>({
     medication_id: null,
     custom_name: null,
@@ -138,6 +140,7 @@ export function TreatmentNewPage() {
         ? null
         : medication.custom_name?.trim() || null,
       dosage_instruction: dosageInstruction.trim(),
+      source_document: sourceDocument,
       prescribing_doctor_name: prescribingDoctor.trim() || null,
       administration_route: administrationRoute || null,
       is_prn: isPrn,
@@ -271,6 +274,14 @@ export function TreatmentNewPage() {
               </select>
             </div>
           </div>
+
+          <SourceDocumentPicker
+            profileId={activeProfile.id}
+            value={sourceDocument}
+            onChange={setSourceDocument}
+            defaultDocumentType="RECEITA_MEDICA"
+            label="Receita que originou este tratamento"
+          />
         </Section>
 
         {/* Agendamento */}

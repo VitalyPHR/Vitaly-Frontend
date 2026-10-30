@@ -11,11 +11,13 @@ import {
   primaryButtonClass,
 } from '@/components/ui/formStyles';
 import { useUploadDocument } from '@/hooks/useDocuments';
-import type { DocumentType } from '@/types';
+import type { DocumentType, MedicalDocument } from '@/types';
 
 interface DocumentUploadModalProps {
   profileId: string;
   onClose: () => void;
+  onUploaded?: (doc: MedicalDocument) => void; 
+  defaultDocumentType?: DocumentType;   
 }
 
 const MAX_SIZE_BYTES = 20 * 1024 * 1024; // 20 MB
@@ -37,14 +39,15 @@ function formatFileSize(bytes: number): string {
 export function DocumentUploadModal({
   profileId,
   onClose,
+  onUploaded,
+  defaultDocumentType = 'RECEITA_MEDICA',
 }: DocumentUploadModalProps) {
   const uploadMutation = useUploadDocument(profileId);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [file, setFile] = useState<File | null>(null);
   const [title, setTitle] = useState('');
-  const [documentType, setDocumentType] =
-    useState<DocumentType>('RECEITA_MEDICA');
+  const [documentType, setDocumentType] = useState<DocumentType>(defaultDocumentType);
   const [documentDate, setDocumentDate] = useState('');
   const [doctorName, setDoctorName] = useState('');
   const [institution, setInstitution] = useState('');
@@ -92,7 +95,7 @@ export function DocumentUploadModal({
     }
 
     try {
-      await uploadMutation.mutateAsync({
+      const created = await uploadMutation.mutateAsync({
         profile: profileId,
         document_type: documentType,
         title: title.trim(),
@@ -101,6 +104,7 @@ export function DocumentUploadModal({
         issuing_doctor_name: doctorName.trim() || null,
         issuing_institution: institution.trim() || null,
       });
+      onUploaded?.(created);
       onClose();
     } catch (err: unknown) {
       const data = (err as { response?: { data?: Record<string, unknown> } })
