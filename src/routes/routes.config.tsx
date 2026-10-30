@@ -22,6 +22,7 @@ import { AcceptInvitePage } from '@/features/caregiver/pages/AcceptInvitePage';
 import { TreatmentsPage } from '@/features/treatments/pages/TreatmentsPage';
 import { TreatmentNewPage } from '@/features/treatments/pages/TreatmentNewPage';
 import { TreatmentDetailPage } from '@/features/treatments/pages/TreatmentDetailPage';
+import { IADiagnosticoPage } from '@/features/auth/pages/IADiagnosticoPage';
 import { DocumentsPage } from '@/features/documents/pages/DocumentsPage';
 
 type RouteConfig = {
@@ -68,7 +69,7 @@ export const privateRoutes: RouteConfig[] = [
 
 
   { path: ROUTE_PATHS.SETTINGS, element: <div>Settings Page</div> },
-  { path: ROUTE_PATHS.AI_DIAGNOSIS, element: <div>IA Diagnóstico Page</div> },
+  { path: ROUTE_PATHS.AI_DIAGNOSIS, element: <IADiagnosticoPage /> },
   { path: ROUTE_PATHS.DOCUMENTS, element: <DocumentsPage /> },
   { path: ROUTE_PATHS.DOCUMENT_UPLOAD, element: <div>Upload Document Page</div> },
   { path: ROUTE_PATHS.DOCUMENT_DETAIL, element: <div>Document Detail Page</div> },
