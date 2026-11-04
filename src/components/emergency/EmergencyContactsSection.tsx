@@ -38,6 +38,10 @@ const EMPTY_FORM: FormState = {
   priority_order: '1',
 };
 
+const CONTACT_NAME_MAX_LENGTH = 100;
+const PHONE_LENGTH = 11;
+const RELATIONSHIP_MAX_LENGTH = 50;
+
 export function EmergencyContactsSection({
   profileId,
 }: EmergencyContactsSectionProps) {
@@ -62,8 +66,9 @@ export function EmergencyContactsSection({
     setEditing(c);
     setForm({
       contact_name: c.contact_name,
-      phone_number: c.phone_number,
-      phone_secondary: c.phone_secondary ?? '',
+      phone_number: c.phone_number.replace(/\D/g, '').slice(0, PHONE_LENGTH),
+      phone_secondary:
+        c.phone_secondary?.replace(/\D/g, '').slice(0, PHONE_LENGTH) ?? '',
       relationship: c.relationship ?? '',
       priority_order: String(c.priority_order ?? 1),
     });
@@ -75,11 +80,35 @@ export function EmergencyContactsSection({
     e.preventDefault();
     setFormError(null);
 
+    const contactName = form.contact_name.trim();
+    const phoneNumber = form.phone_number.trim();
+    const phoneSecondary = form.phone_secondary.trim();
+    const relationship = form.relationship.trim();
+
+    if (contactName.length < 2) {
+      setFormError('Informe um nome válido com pelo menos 2 caracteres.');
+      return;
+    }
+
+    if (phoneNumber.length !== PHONE_LENGTH) {
+      setFormError(
+        `O telefone deve conter exatamente ${PHONE_LENGTH} dígitos.`
+      );
+      return;
+    }
+
+    if (phoneSecondary && phoneSecondary.length !== PHONE_LENGTH) {
+      setFormError(
+        `O telefone alternativo deve conter exatamente ${PHONE_LENGTH} dígitos.`
+      );
+      return;
+    }
+
     const payload = {
-      contact_name: form.contact_name.trim(),
-      phone_number: form.phone_number.trim(),
-      phone_secondary: form.phone_secondary.trim() || null,
-      relationship: form.relationship.trim() || null,
+      contact_name: contactName,
+      phone_number: phoneNumber,
+      phone_secondary: phoneSecondary || null,
+      relationship: relationship || null,
       priority_order: Number(form.priority_order) || 1,
     };
 
@@ -251,6 +280,8 @@ export function EmergencyContactsSection({
               }
               placeholder="Ex: Maria Silva"
               className={inputClass}
+              maxLength={CONTACT_NAME_MAX_LENGTH}
+              minLength={2}
               required
             />
           </div>
@@ -265,10 +296,19 @@ export function EmergencyContactsSection({
                 type="tel"
                 value={form.phone_number}
                 onChange={(e) =>
-                  setForm((f) => ({ ...f, phone_number: e.target.value }))
+                  setForm((f) => ({
+                    ...f,
+                    phone_number: e.target.value
+                      .replace(/\D/g, '')
+                      .slice(0, PHONE_LENGTH),
+                  }))
                 }
-                placeholder="(11) 99999-9999"
+                placeholder="11999999999"
                 className={inputClass}
+                inputMode="numeric"
+                maxLength={PHONE_LENGTH}
+                minLength={PHONE_LENGTH}
+                pattern="[0-9]{11}"
                 required
               />
             </div>
@@ -281,10 +321,19 @@ export function EmergencyContactsSection({
                 type="tel"
                 value={form.phone_secondary}
                 onChange={(e) =>
-                  setForm((f) => ({ ...f, phone_secondary: e.target.value }))
+                  setForm((f) => ({
+                    ...f,
+                    phone_secondary: e.target.value
+                      .replace(/\D/g, '')
+                      .slice(0, PHONE_LENGTH),
+                  }))
                 }
-                placeholder="Opcional"
+                placeholder="11999999999"
                 className={inputClass}
+                inputMode="numeric"
+                maxLength={PHONE_LENGTH}
+                minLength={PHONE_LENGTH}
+                pattern="[0-9]{11}"
               />
             </div>
           </div>
@@ -303,6 +352,7 @@ export function EmergencyContactsSection({
                 }
                 placeholder="Ex: Mãe, cônjuge"
                 className={inputClass}
+                maxLength={RELATIONSHIP_MAX_LENGTH}
               />
             </div>
             <div>
@@ -316,9 +366,14 @@ export function EmergencyContactsSection({
                 max={99}
                 value={form.priority_order}
                 onChange={(e) =>
-                  setForm((f) => ({ ...f, priority_order: e.target.value }))
+                  setForm((f) => ({
+                    ...f,
+                    priority_order: e.target.value.slice(0, 2),
+                  }))
                 }
                 className={inputClass}
+                inputMode="numeric"
+                maxLength={2}
               />
             </div>
           </div>
@@ -338,7 +393,11 @@ export function EmergencyContactsSection({
               disabled={isSaving}
               className={primaryButtonClass}
             >
-              {isSaving ? 'Salvando…' : editing ? 'Salvar alterações' : 'Adicionar'}
+              {isSaving
+                ? 'Salvando…'
+                : editing
+                  ? 'Salvar alterações'
+                  : 'Adicionar'}
             </button>
           </div>
         </form>

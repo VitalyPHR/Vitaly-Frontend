@@ -1,4 +1,5 @@
 import { QrCode, Download, ExternalLink } from 'lucide-react';
+import { useState } from 'react';
 
 import { emergencyService } from '@/services/emergencyService';
 import { useEmergencyProfile } from '@/hooks/useEmergency';
@@ -10,6 +11,8 @@ interface EmergencyQrCardProps {
 export function EmergencyQrCard({ profileId }: EmergencyQrCardProps) {
   const { data: profile } = useEmergencyProfile(profileId);
   const qrUrl = emergencyService.qrcodeUrl(profileId);
+  const [isDownloading, setIsDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
 
   // Se o perfil nem tem dados críticos, ainda assim mostra o card
   // mas avisa que o QR não faz sentido sem dados.
@@ -18,6 +21,27 @@ export function EmergencyQrCard({ profileId }: EmergencyQrCardProps) {
     (profile.blood_type ||
       profile.allergies_list ||
       profile.chronic_conditions_list);
+
+  const handleDownload = async () => {
+    setDownloadError(null);
+    setIsDownloading(true);
+
+    try {
+      const blob = await emergencyService.downloadQrcode(profileId);
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = objectUrl;
+      link.download = `qrcode-${profileId}.png`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(objectUrl);
+    } catch {
+      setDownloadError('Não foi possível baixar o QR Code. Tente novamente.');
+    } finally {
+      setIsDownloading(false);
+    }
+  };
 
   return (
     <section className="rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-card)]">
@@ -51,7 +75,7 @@ export function EmergencyQrCard({ profileId }: EmergencyQrCardProps) {
                 'h-40',
                 'w-40',
                 'text-xs',
-                'text-red-500',
+                'text-red-500'
               );
               e.currentTarget.parentElement!.textContent =
                 'QR Code indisponível';
@@ -62,21 +86,22 @@ export function EmergencyQrCard({ profileId }: EmergencyQrCardProps) {
         <div className="min-w-0 flex-1 space-y-3 text-sm">
           {!hasData ? (
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-              Preencha o perfil crítico acima antes de mostrar este QR Code
-              para um socorrista — sem dados, ele não é útil.
+              Preencha o perfil crítico acima antes de mostrar este QR Code para
+              um socorrista — sem dados, ele não é útil.
             </div>
           ) : (
             <p className="text-[var(--color-text-muted)]">
-              Imprima, salve na tela de bloqueio do celular, ou compartilhe.
-              Ao ser escaneado, o socorrista vê apenas as informações críticas
-              — nada de exames, receitas ou dados sensíveis além do necessário.
+              Imprima, salve na tela de bloqueio do celular, ou compartilhe. Ao
+              ser escaneado, o socorrista vê apenas as informações críticas —
+              nada de exames, receitas ou dados sensíveis além do necessário.
             </p>
           )}
 
           <div className="flex flex-wrap gap-2">
-            <a
-              href={qrUrl}
-              download={`qrcode-${profileId}.png`}
+            <button
+              type="button"
+              onClick={handleDownload}
+              disabled={isDownloading}
               className="
                 inline-flex items-center gap-2 rounded-xl
                 border border-[var(--color-border-subtle)]
@@ -84,11 +109,12 @@ export function EmergencyQrCard({ profileId }: EmergencyQrCardProps) {
                 text-xs font-semibold text-[var(--color-text-main)]
                 transition hover:border-[var(--color-vitaly-border)]
                 hover:bg-[var(--color-vitaly-light)]/40
+                disabled:cursor-wait disabled:opacity-60
               "
             >
               <Download className="h-3.5 w-3.5" />
-              Baixar PNG
-            </a>
+              {isDownloading ? 'Baixando…' : 'Baixar PNG'}
+            </button>
 
             <a
               href={qrUrl}
@@ -107,6 +133,11 @@ export function EmergencyQrCard({ profileId }: EmergencyQrCardProps) {
               Abrir em nova aba
             </a>
           </div>
+          {downloadError && (
+            <p role="alert" className="text-xs text-red-600">
+              {downloadError}
+            </p>
+          )}
         </div>
       </div>
     </section>
