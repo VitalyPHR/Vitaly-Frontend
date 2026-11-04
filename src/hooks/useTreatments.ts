@@ -87,6 +87,7 @@ export function useConfirmDose(profileId: string) {
       scheduleId: string;
     }) => treatmentService.confirmDose(treatmentId, scheduleId),
     onSuccess: (_data, vars) => {
+      qc.invalidateQueries({ queryKey: ['treatment-schedules'] });
       qc.invalidateQueries({ queryKey: ['treatments', profileId] });
       qc.invalidateQueries({ queryKey: qk.treatment(vars.treatmentId) });
       qc.invalidateQueries({ queryKey: qk.treatmentStock(vars.treatmentId) });

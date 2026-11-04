@@ -26,6 +26,7 @@ import { TreatmentDetailPage } from '@/features/treatments/pages/TreatmentDetail
 import { IADiagnosticoPage } from '@/features/auth/pages/IADiagnosticoPage';
 import { DocumentsPage } from '@/features/documents/pages/DocumentsPage';
 import { EmergencyProfilePage } from '@/features/auth/pages/EmergencyProfile';
+import { TimelinePage } from '@/features/timeline/pages/TimelinePage';
 
 type RouteConfig = {
   path: string;
@@ -79,7 +80,7 @@ export const privateRoutes: RouteConfig[] = [
   { path: ROUTE_PATHS.TREATMENTS, element: <TreatmentsPage /> },
   { path: ROUTE_PATHS.TREATMENT_NEW, element: <TreatmentNewPage /> },
   { path: ROUTE_PATHS.TREATMENT_DETAIL, element: <TreatmentDetailPage /> },
-  { path: ROUTE_PATHS.TIMELINE, element: <div>Timeline Page</div> },
+  { path: ROUTE_PATHS.TIMELINE, element: <TimelinePage /> },
   { path: ROUTE_PATHS.EMERGENCY_PROFILE, element: <EmergencyProfilePage /> },
   { path: ROUTE_PATHS.EMERGENCY_QRCODE, element: <div>QR Code Page</div> },
   { path: ROUTE_PATHS.EMERGENCY_SOS, element: <div>SOS Page</div> },
