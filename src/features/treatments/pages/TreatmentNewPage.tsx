@@ -17,6 +17,8 @@ import {
 } from '@/components/ui/formStyles';
 import type { SchedulingMode } from '@/types';
 import { SourceDocumentPicker } from '@/components/documents/SourceDocumentPicker';
+import { useMedicationInteractionsWithProfile } from '@/hooks/useMedicationInteractions';
+import { MedicationInteractionAlert } from '@/components/treatments/MedicationInteractionAlert';
 
 type AdministrationRoute =
   | ''
@@ -68,7 +70,16 @@ export function TreatmentNewPage() {
   const [medication, setMedication] = useState<MedicationValue>({
     medication_id: null,
     custom_name: null,
+    active_principle: null,
   });
+  const {
+    interactions: newMedicationInteractions,
+    isLoading: checkingInteractions,
+    rawCount,
+  } = useMedicationInteractionsWithProfile(
+    medication.active_principle,
+    activeProfile.id,
+  );
   const [dosageInstruction, setDosageInstruction] = useState('');
   const [prescribingDoctor, setPrescribingDoctor] = useState('');
   const [administrationRoute, setAdministrationRoute] =
@@ -218,6 +229,22 @@ export function TreatmentNewPage() {
         {/* Medicamento */}
         <Section title="Medicamento" subtitle="Do catálogo ANVISA ou livre">
           <MedicationPicker value={medication} onChange={setMedication} />
+
+          {medication.active_principle && (
+            <MedicationInteractionAlert
+              interactions={newMedicationInteractions}
+              isLoading={checkingInteractions}
+              showEmpty
+              variant="banner"
+            />
+          )}
+
+          {medication.custom_name && !medication.medication_id && (
+            <p className="text-xs text-[var(--color-text-muted)]">
+              Medicamentos digitados manualmente não passam pela verificação
+              automática de interação.
+            </p>
+          )}
         </Section>
 
         {/* Prescrição */}

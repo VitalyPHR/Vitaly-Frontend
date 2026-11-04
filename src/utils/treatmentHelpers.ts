@@ -48,6 +48,19 @@ export function describeSchedule(t: Treatment): string {
 }
 
 /**
+ * Quebra `active_principle` em princípios individuais.
+ * Suporta os separadores que existem nos dados: `;`, `+`, `,`.
+ * Ex: "Losartana; Hidroclorotiazida" → ["Losartana", "Hidroclorotiazida"]
+ */
+export function parsePrinciples(raw: string | null | undefined): string[] {
+  if (!raw) return [];
+  return raw
+    .split(/[;+,]/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+}
+
+/**
  * Texto legível para o nome do medicamento (catálogo ou livre).
  */
 export function medicationDisplayName(t: Treatment): string {

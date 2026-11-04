@@ -33,6 +33,7 @@ export interface Treatment {
   profile: UUID;
   medication: UUID | null;
   medication_name: string | null; // source='medication.commercial_name'
+  medication_principle: string | null; 
   custom_medication_name: string | null;
   source_document: UUID | null;
   prescribing_doctor_name: string | null;
