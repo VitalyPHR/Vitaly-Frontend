@@ -84,12 +84,12 @@ export function DependentDetailPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="dependent-detail mx-auto max-w-3xl">
       <button
         type="button"
         onClick={() => navigate(ROUTE_PATHS.DEPENDENTS)}
         className="
-          mb-4 inline-flex items-center gap-1.5 text-xs font-semibold
+          mb-4 inline-flex min-h-12 items-center gap-1.5 text-sm font-semibold
           text-[var(--color-vitaly-primary)] hover:underline
         "
       >
@@ -100,18 +100,18 @@ export function DependentDetailPage() {
       {/* Card identidade */}
       <div
         className="
-          mb-5 overflow-hidden rounded-2xl
+          dependent-identity mb-5 overflow-hidden rounded-2xl
           bg-gradient-to-br from-[var(--color-vitaly-primary)] to-[var(--color-vitaly-dark)]
           shadow-md
         "
       >
         <div className="p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="flex items-center gap-4">
+            <div className="flex min-w-0 items-center gap-4">
               {/* Avatar translúcido */}
               <span
                 className="
-                  flex h-16 w-16 shrink-0 items-center justify-center
+                  dependent-avatar flex h-16 w-16 shrink-0 items-center justify-center
                   rounded-2xl border border-white/25 bg-white/15
                   text-2xl font-bold text-white backdrop-blur-sm
                   sm:h-20 sm:w-20 sm:text-3xl
@@ -136,7 +136,7 @@ export function DependentDetailPage() {
                 navigate(ROUTE_PATHS.DEPENDENT_EDIT.replace(':id', dep.id))
               }
               className="
-                inline-flex items-center gap-2 rounded-xl
+                dependent-edit inline-flex items-center gap-2 rounded-xl
                 border border-white/30 bg-white/10 px-4 py-2
                 text-sm font-semibold text-white transition
                 hover:bg-white/20
@@ -149,7 +149,7 @@ export function DependentDetailPage() {
             </button>
           </div>
 
-          <div className="mt-5 grid gap-4 border-t border-white/20 pt-4 sm:grid-cols-3">
+          <div className="dependent-info mt-5 grid gap-4 border-t border-white/20 pt-4 sm:grid-cols-3">
             <InfoRowWhite label="CPF" value={dep.cpf ?? 'Não informado'} />
             <InfoRowWhite
               label="Gênero"

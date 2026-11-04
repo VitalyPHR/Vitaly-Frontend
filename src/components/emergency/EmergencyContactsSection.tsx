@@ -136,8 +136,8 @@ export function EmergencyContactsSection({
 
   return (
     <>
-      <section className="rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-card)]">
-        <div className="flex items-center justify-between gap-3 border-b border-[var(--color-border-subtle)] p-5">
+      <section className="emergency-contacts clinical-panel rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-card)]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border-subtle)] p-5">
           <div className="flex items-center gap-3">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-vitaly-light)] text-[var(--color-vitaly-primary)]">
               <Users className="h-5 w-5" />

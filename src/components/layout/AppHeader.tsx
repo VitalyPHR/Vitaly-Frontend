@@ -81,7 +81,7 @@ export function AppHeader({ onOpenDrawer }: AppHeaderProps) {
   return (
     <header
       className="
-        sticky top-0 z-40 w-full
+        app-header sticky top-0 z-40 w-full
         bg-[var(--color-surface-card)]
         border-b border-[var(--color-border-subtle)]
         shadow-sm
@@ -99,7 +99,7 @@ export function AppHeader({ onOpenDrawer }: AppHeaderProps) {
         aria-hidden
       />
 
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-3 sm:px-6">
+      <div className="app-header-inner mx-auto flex h-16 w-full items-center gap-2 px-3 sm:px-6">
         {/* Hamburger (mobile) */}
         <button
           type="button"
@@ -125,15 +125,13 @@ export function AppHeader({ onOpenDrawer }: AppHeaderProps) {
             hover:bg-[var(--color-vitaly-light)]
           "
         >
-          <img
-            src={logoVitaly}
-            alt="Vitaly"
-            className="h-8 w-auto"
-          />
+          <span className="app-logo-frame">
+            <img src={logoVitaly} alt="Vitaly" className="app-logo-image" />
+          </span>
         </Link>
 
         {/* Seletor de perfil */}
-        <div ref={profileMenuRef} className="relative min-w-0 flex-1">
+        <div ref={profileMenuRef} className="app-profile-switcher relative min-w-0 flex-1">
           <button
             type="button"
             onClick={() => {
@@ -279,6 +277,7 @@ export function AppHeader({ onOpenDrawer }: AppHeaderProps) {
                 setUserMenuOpen((v) => !v);
                 setProfileMenuOpen(false);
               }}
+              aria-label="Abrir menu da conta"
               aria-haspopup="menu"
               aria-expanded={userMenuOpen}
               className="

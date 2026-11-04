@@ -1,5 +1,5 @@
 export const inputClass = `
-  h-12 w-full rounded-xl
+  clinical-field h-12 w-full rounded-xl
   border border-[var(--color-border-subtle)]
   bg-[var(--color-surface-bg)] px-4 text-sm
   text-[var(--color-text-main)] placeholder:text-[var(--color-text-muted)]
@@ -15,7 +15,7 @@ export const labelClass = `
 `;
 
 export const errorClass = `
-  rounded-xl border border-red-200 bg-red-50
+  clinical-error rounded-xl border border-red-200 bg-red-50
   px-4 py-3 text-sm text-[var(--color-sos)]
 `;
 
@@ -31,7 +31,7 @@ export const secondaryButtonClass = `
 `;
 
 export const primaryButtonClass = `
-  flex-1 rounded-xl bg-[var(--color-vitaly-primary)]
+  clinical-primary flex-1 rounded-xl bg-[var(--color-vitaly-primary)]
   px-4 py-3 text-sm font-bold text-white transition
   hover:bg-[var(--color-vitaly-dark)]
   disabled:cursor-not-allowed disabled:opacity-60

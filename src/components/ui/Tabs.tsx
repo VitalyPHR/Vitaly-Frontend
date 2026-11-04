@@ -28,7 +28,7 @@ export function Tabs<K extends string = string>({
       role="tablist"
       aria-label={ariaLabel}
       className={`
-        -mx-1 flex gap-1 overflow-x-auto pb-1
+        clinical-tabs -mx-1 flex gap-1 overflow-x-auto pb-1
         [scrollbar-width:none] [&::-webkit-scrollbar]:hidden
         ${className}
       `}
@@ -43,7 +43,23 @@ export function Tabs<K extends string = string>({
             aria-selected={isActive}
             aria-controls={`tabpanel-${item.key}`}
             id={`tab-${item.key}`}
+            tabIndex={isActive ? 0 : -1}
             onClick={() => onChange(item.key)}
+            onKeyDown={(event) => {
+              const index = items.findIndex((tab) => tab.key === item.key);
+              let next = index;
+              if (event.key === 'ArrowRight') next = (index + 1) % items.length;
+              else if (event.key === 'ArrowLeft')
+                next = (index + items.length - 1) % items.length;
+              else if (event.key === 'Home') next = 0;
+              else if (event.key === 'End') next = items.length - 1;
+              else return;
+              event.preventDefault();
+              onChange(items[next].key);
+              event.currentTarget.parentElement
+                ?.querySelectorAll<HTMLButtonElement>('[role="tab"]')
+                [next]?.focus();
+            }}
             className={`
               group relative flex shrink-0 items-center gap-2
               rounded-xl px-4 py-2.5 text-sm font-semibold
@@ -58,7 +74,10 @@ export function Tabs<K extends string = string>({
             `}
           >
             {item.icon && (
-              <span className="flex h-4 w-4 items-center justify-center" aria-hidden>
+              <span
+                className="flex h-4 w-4 items-center justify-center"
+                aria-hidden
+              >
                 {item.icon}
               </span>
             )}

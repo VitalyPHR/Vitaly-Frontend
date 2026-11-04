@@ -44,7 +44,7 @@ export function EmergencyQrCard({ profileId }: EmergencyQrCardProps) {
   };
 
   return (
-    <section className="rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-card)]">
+    <section className="emergency-qr clinical-panel rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-card)]">
       <div className="flex items-center gap-3 border-b border-[var(--color-border-subtle)] p-5">
         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-vitaly-light)] text-[var(--color-vitaly-primary)]">
           <QrCode className="h-5 w-5" />
@@ -59,7 +59,7 @@ export function EmergencyQrCard({ profileId }: EmergencyQrCardProps) {
         </div>
       </div>
 
-      <div className="flex flex-col items-center gap-4 p-5 sm:flex-row sm:items-start">
+      <div className="emergency-qr-body flex flex-col items-center gap-4 p-5 sm:flex-row sm:items-start">
         <div className="shrink-0 rounded-2xl border border-[var(--color-border-subtle)] bg-white p-3">
           <img
             src={qrUrl}
@@ -85,7 +85,7 @@ export function EmergencyQrCard({ profileId }: EmergencyQrCardProps) {
 
         <div className="min-w-0 flex-1 space-y-3 text-sm">
           {!hasData ? (
-            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+            <div className="emergency-guidance rounded-xl border p-3 text-sm">
               Preencha o perfil crítico acima antes de mostrar este QR Code para
               um socorrista — sem dados, ele não é útil.
             </div>

@@ -120,8 +120,8 @@ export function EmergencyProfileForm({ profileId }: EmergencyProfileFormProps) {
   }
 
   return (
-    <section className="rounded-2xl border-2 border-red-200 bg-red-50/40">
-      <div className="flex items-center gap-3 border-b border-red-200 p-5">
+    <section className="emergency-form-panel rounded-2xl">
+      <div className="emergency-form-header flex items-center gap-3 border-b p-5">
         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-100 text-[var(--color-sos)]">
           <AlertTriangle className="h-5 w-5" />
         </span>
@@ -176,7 +176,6 @@ export function EmergencyProfileForm({ profileId }: EmergencyProfileFormProps) {
               placeholder="Ex: 72.5"
               className={inputClass}
               maxLength={WEIGHT_MAX_LENGTH}
-              inputMode="decimal"
             />
           </div>
 
@@ -271,7 +270,7 @@ export function EmergencyProfileForm({ profileId }: EmergencyProfileFormProps) {
             type="submit"
             disabled={updateMutation.isPending}
             className="
-              inline-flex items-center gap-2 rounded-xl
+              clinical-primary inline-flex items-center gap-2 rounded-xl
               bg-[var(--color-vitaly-primary)] px-5 py-2.5
               text-sm font-bold text-white transition
               hover:bg-[var(--color-vitaly-dark)]
@@ -315,7 +314,7 @@ function Field({
         rows={rows}
         maxLength={PROFILE_TEXT_MAX_LENGTH}
         className={`
-          w-full rounded-xl border border-[var(--color-border-subtle)]
+          clinical-field w-full rounded-xl border border-[var(--color-border-subtle)]
           bg-[var(--color-surface-bg)] p-3 text-sm
           text-[var(--color-text-main)] placeholder:text-[var(--color-text-muted)]
           transition

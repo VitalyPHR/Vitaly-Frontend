@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { Plus, UserPlus, Users, Pencil, Trash2, ShieldCheck } from 'lucide-react';
+import { Plus, UserPlus, Users, Pencil, Trash2 } from 'lucide-react';
 
 import { useDependents, useDeleteDependent } from '@/hooks/useDependents';
 import { ROUTE_PATHS } from '@/routes/routePaths';
@@ -31,9 +31,9 @@ export function DependentsPage() {
   };
 
   return (
-    <div>
+    <div className="family-page">
       {/* Header da página */}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+      <div className="page-heading mb-6 flex flex-wrap items-center justify-between gap-5">
         <div className="flex items-center gap-3">
           <span
             className="
@@ -47,7 +47,7 @@ export function DependentsPage() {
             <h1 className="text-xl font-bold text-[var(--color-text-main)] sm:text-2xl">
               Meus dependentes
             </h1>
-            <p className="text-xs text-[var(--color-text-muted)]">
+            <p className="mt-2 text-sm text-[var(--color-text-muted)]">
               Gerencie os prontuários das pessoas sob sua responsabilidade.
             </p>
           </div>
@@ -57,7 +57,7 @@ export function DependentsPage() {
           type="button"
           onClick={() => navigate(ROUTE_PATHS.DEPENDENT_NEW)}
           className="
-            inline-flex items-center gap-2 rounded-xl
+            clinical-primary inline-flex items-center gap-2 rounded-xl
             bg-[var(--color-vitaly-primary)] px-4 py-2.5
             text-sm font-bold text-white transition
             hover:bg-[var(--color-vitaly-dark)]
@@ -74,7 +74,7 @@ export function DependentsPage() {
 
       {/* Estados */}
       {isLoading && (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="family-grid grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {[1, 2, 3].map((i) => (
             <div
               key={i}
@@ -85,7 +85,7 @@ export function DependentsPage() {
       )}
 
       {isError && (
-        <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center text-sm text-[var(--color-sos)]">
+        <div className="clinical-error rounded-2xl border p-6 text-center text-sm">
           Erro ao carregar dependentes. Tente novamente.
         </div>
       )}
@@ -123,12 +123,12 @@ export function DependentsPage() {
       )}
 
       {!isLoading && !isError && dependents && dependents.length > 0 && (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="family-grid grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {dependents.map((dep) => (
             <article
               key={dep.id}
               className="
-                flex flex-col gap-4 rounded-2xl
+                dependent-card flex flex-col gap-4 rounded-2xl
                 border border-[var(--color-border-subtle)]
                 bg-[var(--color-surface-card)] p-5
                 transition hover:border-[var(--color-vitaly-border)]
@@ -155,14 +155,14 @@ export function DependentsPage() {
                 </div>
               </div>
 
-              <div className="flex flex-wrap gap-2">
+              <div className="dependent-actions flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={() =>
                     navigate(ROUTE_PATHS.DEPENDENT_DETAIL.replace(':id', dep.id))
                   }
                   className="
-                    flex-1 rounded-xl bg-[var(--color-vitaly-primary)]
+                    clinical-primary flex-1 rounded-xl bg-[var(--color-vitaly-primary)]
                     px-3 py-2 text-xs font-bold text-white transition
                     hover:bg-[var(--color-vitaly-dark)]
                   "

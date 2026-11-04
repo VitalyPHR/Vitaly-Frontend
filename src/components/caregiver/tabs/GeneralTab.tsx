@@ -7,7 +7,6 @@ import {
   Syringe,
   FlaskConical,
   ChevronRight,
-  ShieldCheck,
 } from 'lucide-react';
 
 import { useDependentOverview } from '@/hooks/useDependentOverview';
@@ -33,7 +32,7 @@ export function GeneralTab({ profileId }: GeneralTabProps) {
     <div className="space-y-4">
       {/* Resumo crítico */}
       {hasCriticalInfo && (
-        <section className="rounded-2xl border-2 border-red-200 bg-red-50/50 p-4 sm:p-5">
+        <section className="critical-summary rounded-2xl border p-4 sm:p-5">
           <div className="mb-3 flex items-center gap-2">
             <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-red-100 text-[var(--color-sos)]">
               <AlertTriangle className="h-4 w-4" />
@@ -185,7 +184,7 @@ function CriticalItem({
   value: string;
 }) {
   return (
-    <div className="rounded-xl border border-red-100 bg-white p-3">
+    <div className="critical-summary-item rounded-xl border p-3">
       <div className="mb-1 flex items-center gap-1.5 text-[var(--color-sos)]">
         {icon}
         <span className="text-[11px] font-bold uppercase tracking-wide">

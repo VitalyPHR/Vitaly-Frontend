@@ -149,7 +149,7 @@ export function DrawerContent({ variant, onNavigate }: DrawerContentProps) {
             onClick={onNavigate}
             className={({ isActive }) =>
               `
-                mb-2 flex items-center gap-3 rounded-xl
+                app-nav-sos mb-2 flex items-center gap-3 rounded-xl
                 bg-gradient-to-r from-red-500 to-red-600
                 px-4 py-3.5 text-white shadow-md
                 transition hover:from-red-600 hover:to-red-700
@@ -224,7 +224,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
     <div className="mt-5 px-3 first:mt-3">
       <h3
         className="
-          mb-1.5 px-2 text-[11px] font-bold uppercase tracking-wider
+          app-nav-section-title mb-1.5 px-2 text-[11px] font-bold uppercase tracking-wider
           text-[var(--color-vitaly-primary)]
         "
       >
@@ -249,7 +249,7 @@ function NavItem({
       onClick={onNavigate}
       className={({ isActive }) =>
         `
-          flex items-center gap-3 rounded-xl px-3 py-2.5
+          app-nav-link flex items-center gap-3 rounded-xl px-3 py-2.5
           text-sm font-medium transition
           ${
             isActive

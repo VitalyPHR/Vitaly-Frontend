@@ -19,6 +19,7 @@ import logoVitaly from '@/assets/logo-vitaly.svg';
 import personalCarePhoto from '@/assets/home-personal-care.png';
 import familyCarePhoto from '@/assets/home-family-care.png';
 import './HomePage.css';
+import './HomePage.redesign.css';
 
 const previews = [
   {
@@ -376,7 +377,7 @@ export function HomePage() {
                 <div className="home-product-tour-copy">
                   <p className="home-eyebrow">CONHEÇA SEU ESPAÇO</p>
                   <h2 id="product-tour-title">
-                    Tudo Começa com voce.
+                    Tudo começa com você.
                     <br />
                     <em>Explore o Vitaly.</em>
                   </h2>

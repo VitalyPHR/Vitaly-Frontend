@@ -34,12 +34,12 @@ const DOSE_STATUS: Record<
   { label: string; style: string }
 > = {
   TOMADO: { label: 'Tomada', style: 'bg-vitaly-light text-vitaly-primary' },
-  PENDENTE: { label: 'Pendente', style: 'bg-surface-bg text-text-muted' },
-  ATRASADO: { label: 'Atrasada', style: 'bg-amber-500/10 text-text-main' },
-  FALHADO: { label: 'Não tomada', style: 'bg-red-500/10 text-sos' },
+  PENDENTE: { label: 'Pendente', style: 'dose-pending' },
+  ATRASADO: { label: 'Atrasada', style: 'dose-late' },
+  FALHADO: { label: 'Não tomada', style: 'dose-missed' },
 };
 const panel =
-  'rounded-2xl border border-border-subtle bg-surface-card shadow-sm';
+  'clinical-panel rounded-2xl border border-border-subtle bg-surface-card shadow-sm';
 const focus =
   'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-vitaly-primary';
 
@@ -83,7 +83,7 @@ export function HomeDashboardPage() {
 
   return (
     <div className="space-y-6 pb-4 text-text-main sm:space-y-8">
-      <header className="flex flex-col justify-between gap-5 border-b border-border-subtle pb-6 sm:flex-row sm:items-center">
+      <header className="page-heading flex flex-col justify-between gap-5 border-b border-border-subtle pb-6 sm:flex-row sm:items-center">
         <div>
           <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-vitaly-primary">
             Visão geral do cuidado
@@ -117,7 +117,7 @@ export function HomeDashboardPage() {
 
       <section
         aria-label="Perfil em acompanhamento"
-        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-vitaly-border bg-vitaly-light px-4 py-3"
+        className="dashboard-profile flex flex-wrap items-center justify-between gap-3 rounded-xl border border-vitaly-border bg-vitaly-light px-4 py-3"
       >
         <div className="flex min-w-0 items-center gap-3">
           <ShieldCheck
@@ -259,7 +259,7 @@ export function HomeDashboardPage() {
                           to={generatePath(ROUTE_PATHS.TREATMENT_DETAIL, {
                             id: dose.treatment,
                           })}
-                          className={`flex flex-wrap items-center gap-3 rounded-lg py-4 transition hover:bg-surface-bg sm:gap-4 ${focus}`}
+                          className={`dashboard-dose flex flex-wrap items-center gap-3 rounded-lg py-4 transition hover:bg-surface-bg sm:gap-4 ${focus}`}
                         >
                           <time
                             dateTime={dose.scheduled_datetime}
@@ -371,7 +371,7 @@ export function HomeDashboardPage() {
             <ArrowRight className="ml-auto h-4 w-4" aria-hidden="true" />
           </Link>
           <section
-            className="relative overflow-hidden rounded-2xl bg-vitaly-dark p-6 text-white"
+            className="care-promotion relative overflow-hidden rounded-2xl bg-vitaly-dark p-6 text-white"
             aria-labelledby="care-title"
           >
             <div
@@ -488,7 +488,7 @@ function SummaryCard({
   return (
     <Link
       to={ROUTE_PATHS.TREATMENTS}
-      className={`${panel} group p-5 transition hover:border-vitaly-border ${focus}`}
+      className={`${panel} dashboard-summary group p-5 transition hover:border-vitaly-border ${focus}`}
     >
       <div className="flex items-center justify-between gap-2">
         <span className="text-sm font-medium text-text-muted">{label}</span>
