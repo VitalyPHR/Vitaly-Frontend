@@ -207,10 +207,21 @@ export function LoginPage() {
         gender: 'M', birthDate: '', terms: false, privacy: false, marketingConsent: false,
       });
     } catch (error: any) {
+      const responseData = error?.response?.data;
+      const fieldError = responseData && typeof responseData === 'object'
+        ? Object.entries(responseData).find(([, value]) =>
+            typeof value === 'string' ||
+            (Array.isArray(value) && typeof value[0] === 'string'),
+          )
+        : undefined;
+      const validationMessage = fieldError
+        ? `${fieldError[0]}: ${Array.isArray(fieldError[1]) ? fieldError[1][0] : fieldError[1]}`
+        : undefined;
       setToast({
         message:
-          error?.response?.data?.detail ||
-          error?.response?.data?.message ||
+          responseData?.detail ||
+          responseData?.message ||
+          validationMessage ||
           'Erro ao cadastrar.',
         type: 'error',
       });
