@@ -1,20 +1,25 @@
 import { type FormEvent, useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import axios from 'axios';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  Check,
+  CheckCircle2,
+  Lock,
+  ShieldCheck,
+  XCircle,
+} from 'lucide-react';
 
 import { ROUTE_PATHS } from '@/routes/routePaths';
 import { useTheme } from '@/hooks/useTheme';
 import logoVitaly from '@/assets/logo-vitaly.svg';
-import { Icon } from '@/components/Icons';
 import { authService } from '@/services/authService';
 import { AuthPageShell } from '@/components/layout/AuthPageShell';
 import { AuthBrandPanel } from '@/components/layout/AuthBrandPanel';
 import { AuthPasswordInput, AuthButton } from '@/components/ui';
 
-// ─────────────────────────────────────────────────────────────
-// Tipagens e utilitários
-// ─────────────────────────────────────────────────────────────
 type ToastType = 'success' | 'error';
 
 function getPasswordStrength(password: string) {
@@ -27,22 +32,22 @@ function getPasswordStrength(password: string) {
   if (!password) {
     return {
       score: 0,
-      label: 'Digite uma senha',
+      label: 'Digite uma nova senha segura',
       percent: 0,
-      color: 'rgba(255,255,255,0.4)',
+      color: '#cbd5e1',
     };
   }
   if (score === 1)
-    return { score, label: 'Senha fraca', percent: 25, color: '#d9534f' };
+    return { score, label: 'Senha fraca', percent: 25, color: '#dc2626' };
   if (score === 2)
-    return { score, label: 'Senha média', percent: 50, color: '#f59e0b' };
+    return { score, label: 'Senha média', percent: 50, color: '#d97706' };
   if (score === 3)
-    return { score, label: 'Senha boa', percent: 75, color: '#2e9d6f' };
+    return { score, label: 'Senha boa', percent: 75, color: '#0d9488' };
   return {
     score,
     label: 'Senha forte',
     percent: 100,
-    color: '#48cae4',
+    color: '#15803d',
   };
 }
 
@@ -71,9 +76,6 @@ function getErrorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'Erro ao redefinir a senha.';
 }
 
-// ─────────────────────────────────────────────────────────────
-// Componente principal
-// ─────────────────────────────────────────────────────────────
 export function ResetPasswordConfirmPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -158,27 +160,17 @@ export function ResetPasswordConfirmPage() {
     }
   };
 
-  // ─────────────────────────────────────────────────────────────
-  // Render do conteúdo (por estado)
-  // ─────────────────────────────────────────────────────────────
   const renderContent = () => {
-    // ── Token ausente ──────────────────────────────────
     if (!token) {
       return (
         <div className="animate-fadeIn py-2 text-center">
-          <div
-            className="
-              mx-auto mb-4 flex h-16 w-16 items-center justify-center
-              rounded-full border border-red-400/30 bg-red-500/20
-              text-2xl text-red-100 backdrop-blur-md
-            "
-          >
-            <Icon name="exclamationTriangle" />
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-red-600">
+            <AlertTriangle className="h-7 w-7" />
           </div>
-          <h2 className="mb-2 text-2xl font-bold text-white">
-            Link inválido
+          <h2 className="mb-2 text-xl font-bold text-slate-900">
+            Link inválido ou expirado
           </h2>
-          <p className="mb-6 text-sm leading-relaxed text-white/80">
+          <p className="mb-6 text-sm leading-relaxed text-slate-600">
             O link de recuperação está incompleto ou expirou. Solicite um novo
             e-mail de redefinição para continuar.
           </p>
@@ -192,23 +184,16 @@ export function ResetPasswordConfirmPage() {
       );
     }
 
-    // ── Sucesso ────────────────────────────────────────
     if (isSuccess) {
       return (
         <div className="animate-fadeIn py-2 text-center">
-          <div
-            className="
-              mx-auto mb-4 flex h-16 w-16 items-center justify-center
-              rounded-full border border-white/30 bg-white/20
-              text-2xl font-bold text-white backdrop-blur-md
-            "
-          >
-            <Icon name="check" />
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-teal-50 text-[#0f766e]">
+            <CheckCircle2 className="h-7 w-7" />
           </div>
-          <h2 className="mb-2 text-2xl font-bold text-white">
+          <h2 className="mb-2 text-xl font-bold text-slate-900">
             Senha redefinida!
           </h2>
-          <p className="mb-6 text-sm leading-relaxed text-white/80">
+          <p className="mb-6 text-sm leading-relaxed text-slate-600">
             Sua nova senha já está ativa. Você já pode entrar na sua conta com
             as novas credenciais.
           </p>
@@ -222,21 +207,18 @@ export function ResetPasswordConfirmPage() {
       );
     }
 
-    // ── Formulário ─────────────────────────────────────
     return (
       <div className="animate-fadeIn">
-        <div className="mb-6">
-          <h2 className="text-2xl font-bold text-white sm:text-3xl">
+        <div className="mb-5">
+          <h2 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
             Defina sua nova senha
           </h2>
-          <p className="mt-1 text-sm text-white/70">
-            Escolha uma senha forte e diferente da anterior para proteger sua
-            conta.
+          <p className="mt-1 text-xs text-slate-500 sm:text-sm">
+            Escolha uma senha forte e exclusiva para proteger seu prontuário.
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Nova senha */}
           <div>
             <AuthPasswordInput
               label="Nova senha"
@@ -248,33 +230,31 @@ export function ResetPasswordConfirmPage() {
               required
             />
 
-            {/* Força da senha */}
             <div className="mt-2">
-              <div className="h-1 w-full overflow-hidden rounded-full bg-white/20">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
                 <div
-                  className="h-full transition-all duration-300"
+                  className="h-full rounded-full transition-all duration-300"
                   style={{
                     width: `${passwordStrength.percent}%`,
                     backgroundColor: passwordStrength.color,
                   }}
                 />
               </div>
-              <small className="mt-1 block text-xs text-white/70">
+              <small className="mt-1 block text-xs text-slate-500">
                 {passwordStrength.label}
               </small>
             </div>
 
-            {/* Regras */}
-            <ul className="mt-3 space-y-1">
+            <ul className="mt-2.5 space-y-1">
               {rules.map((rule) => (
                 <li
                   key={rule.label}
-                  className={`flex items-center gap-2 text-xs ${
-                    rule.ok ? 'text-emerald-300' : 'text-white/50'
+                  className={`flex items-center gap-1.5 text-xs ${
+                    rule.ok ? 'font-medium text-emerald-700' : 'text-slate-500'
                   }`}
                 >
                   <span className="inline-flex h-4 w-4 items-center justify-center">
-                    {rule.ok ? <Icon name="check" /> : '•'}
+                    {rule.ok ? <Check className="h-3.5 w-3.5" /> : '•'}
                   </span>
                   {rule.label}
                 </li>
@@ -282,7 +262,6 @@ export function ResetPasswordConfirmPage() {
             </ul>
           </div>
 
-          {/* Confirmação */}
           <div>
             <AuthPasswordInput
               label="Confirme a nova senha"
@@ -295,7 +274,7 @@ export function ResetPasswordConfirmPage() {
             />
 
             {confirmPassword && confirmPassword !== password && (
-              <small className="mt-1 block text-xs text-red-300">
+              <small className="mt-1 block text-xs font-medium text-red-600">
                 As senhas não coincidem.
               </small>
             )}
@@ -309,77 +288,78 @@ export function ResetPasswordConfirmPage() {
     );
   };
 
-  // ─────────────────────────────────────────────────────────────
-  // Render principal
-  // ─────────────────────────────────────────────────────────────
   return (
     <>
       <AuthPageShell
         brandPanel={
           <AuthBrandPanel
             title="Quase pronto para voltar."
-            description="Crie uma senha forte para proteger seu histórico de saúde. Recomendamos usar uma combinação única que você não utilize em outros serviços."
+            description="Crie uma senha forte para proteger seu histórico de saúde. Recomendamos usar uma combinação exclusiva que você não utilize em outros serviços."
             benefits={[
               {
-                icon: <Icon name="shieldHalved" />,
+                icon: <ShieldCheck className="h-5 w-5" />,
                 title: 'Senha forte',
                 desc: 'Use letras maiúsculas, números e caracteres especiais.',
               },
               {
-                icon: <Icon name="lock" />,
-                title: 'Uso único',
+                icon: <Lock className="h-5 w-5" />,
+                title: 'Uso exclusivo',
                 desc: 'Não reutilize senhas de outros sites ou serviços.',
               },
             ]}
           />
         }
       >
-        {/* Logo mobile */}
-        <div className="lg:hidden mb-6 flex items-center justify-center">
-          <img
-            src={logoVitaly}
-            alt="Vitaly"
-            className="h-16 w-auto brightness-0 invert object-contain"
-          />
+        <div className="mb-5 flex items-center justify-center lg:hidden">
+          <Link to={ROUTE_PATHS.HOMEPAGE} className="inline-flex items-center">
+            <span className="app-logo-frame">
+              <img src={logoVitaly} alt="Vitaly" className="app-logo-image" />
+            </span>
+          </Link>
         </div>
 
         <button
           type="button"
           onClick={() => navigate(ROUTE_PATHS.LOGIN)}
           className="
-            mb-6 flex cursor-pointer items-center gap-1.5
-            text-xs font-semibold text-white underline-offset-2
-            transition hover:underline
+            mb-5 inline-flex cursor-pointer items-center gap-1.5
+            text-xs font-semibold text-[#0f766e] hover:underline
           "
         >
-          ← Voltar para o login
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Voltar para o login
         </button>
 
         {renderContent()}
       </AuthPageShell>
 
-      {/* ═══════════════════ TOAST ═══════════════════ */}
       {toast && (
         <motion.div
-          initial={{ opacity: 0, y: 50 }}
+          initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 50 }}
+          exit={{ opacity: 0, y: 24 }}
+          role="alert"
           className={`
-            fixed bottom-6 right-6 z-50 flex items-center gap-3
-            rounded-2xl border px-5 py-3.5 text-sm font-medium text-white
-            shadow-2xl backdrop-blur-xl
+            fixed bottom-6 right-6 z-50 flex max-w-md items-center gap-3
+            rounded-2xl border px-4 py-3.5 text-sm font-medium shadow-xl
             ${
               toast.type === 'success'
-                ? 'border-emerald-400/30 bg-emerald-600/90'
-                : 'border-red-400/30 bg-red-600/90'
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                : 'border-red-200 bg-red-50 text-red-900'
             }
           `}
         >
-          <span>{toast.message}</span>
+          {toast.type === 'success' ? (
+            <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
+          ) : (
+            <XCircle className="h-5 w-5 shrink-0 text-red-600" />
+          )}
+          <span className="flex-1">{toast.message}</span>
           <button
             type="button"
             onClick={() => setToast(null)}
-            className="ml-2 cursor-pointer font-bold text-white/70 hover:text-white"
+            aria-label="Fechar aviso"
+            className="ml-1 cursor-pointer rounded-lg p-1 text-xs font-bold opacity-60 hover:opacity-100"
           >
             ✕
           </button>

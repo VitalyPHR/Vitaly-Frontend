@@ -26,6 +26,8 @@ import { TreatmentDetailPage } from '@/features/treatments/pages/TreatmentDetail
 import { IADiagnosticoPage } from '@/features/auth/pages/IADiagnosticoPage';
 import { DocumentsPage } from '@/features/documents/pages/DocumentsPage';
 import { EmergencyProfilePage } from '@/features/auth/pages/EmergencyProfile';
+import { EmergencyQrCodePage } from '@/features/emergency/pages/EmergencyQrCodePage';
+import { EmergencyPublicCardPage } from '@/features/emergency/pages/EmergencyPublicCardPage';
 import { TimelinePage } from '@/features/timeline/pages/TimelinePage';
 import { SettingsPage } from '@/features/settings/pages/SettingsPage';
 
@@ -51,6 +53,7 @@ export const publicRoutes: RouteConfig[] = [
   element: <PrivacyPage />,
   },
   { path: ROUTE_PATHS.CAREGIVER_ACCEPT, element: <AcceptInvitePage /> },
+  { path: ROUTE_PATHS.EMERGENCY_PUBLIC_CARD, element: <EmergencyPublicCardPage /> },
   // Rotas de teste (podem ser removidas em prod)
   { path: '/test', element: <TestPage /> },
   { path: '/test/theme-toggle', element: <ThemeTest /> },
@@ -83,8 +86,8 @@ export const privateRoutes: RouteConfig[] = [
   { path: ROUTE_PATHS.TREATMENT_DETAIL, element: <TreatmentDetailPage /> },
   { path: ROUTE_PATHS.TIMELINE, element: <TimelinePage /> },
   { path: ROUTE_PATHS.EMERGENCY_PROFILE, element: <EmergencyProfilePage /> },
-  { path: ROUTE_PATHS.EMERGENCY_QRCODE, element: <div>QR Code Page</div> },
-  { path: ROUTE_PATHS.EMERGENCY_SOS, element: <div>SOS Page</div> },
+  { path: ROUTE_PATHS.EMERGENCY_QRCODE, element: <EmergencyQrCodePage /> },
+  { path: ROUTE_PATHS.EMERGENCY_SOS, element: <EmergencyQrCodePage /> },
   { path: ROUTE_PATHS.CAREGIVER_DASHBOARD, element: <CarerPage /> },
 ];
 

@@ -6,9 +6,9 @@ interface AuthInputProps extends ComponentProps<'input'> {
 }
 
 /**
- * Input com estilo "glass" para páginas de autenticação (fundo escuro).
- * - Texto, label e placeholder em branco
- * - Focus com anel ciano
+ * Input leve e acessível para páginas de autenticação.
+ * - Superfície clara (#F8FAFC -> #FFFFFF no foco)
+ * - Contraste elevado (Slate 900) e anel de foco Teal clínico
  */
 export const AuthInput = forwardRef<HTMLInputElement, AuthInputProps>(
   ({ label, id, error, className = '', ...props }, ref) => (
@@ -16,7 +16,7 @@ export const AuthInput = forwardRef<HTMLInputElement, AuthInputProps>(
       {label && (
         <label
           htmlFor={id}
-          className="mb-1.5 block text-sm font-semibold text-white"
+          className="mb-1.5 block text-xs font-semibold text-slate-700"
         >
           {label}
         </label>
@@ -25,19 +25,22 @@ export const AuthInput = forwardRef<HTMLInputElement, AuthInputProps>(
         id={id}
         ref={ref}
         className={`
-          h-12 w-full rounded-xl px-4
-          border border-white/20 bg-white/10
-          text-white placeholder:text-white/50
+          h-11 w-full rounded-xl px-3.5 text-sm
+          border border-slate-200 bg-slate-50/70
+          text-slate-900 placeholder:text-slate-400
           transition
-          focus:border-cyan-300/60 focus:bg-white/20
-          focus:outline-none focus:ring-2 focus:ring-cyan-300
-          ${error ? 'border-red-400' : ''}
+          hover:border-slate-300
+          focus:border-[#0f766e] focus:bg-white
+          focus:outline-none focus:ring-3 focus:ring-[#0f766e]/15
+          ${error ? 'border-red-500 focus:border-red-500 focus:ring-red-500/15' : ''}
           ${className}
         `}
         {...props}
       />
       {error && (
-        <small className="mt-1 block text-xs text-red-300">{error}</small>
+        <small className="mt-1 block text-xs font-medium text-red-600">
+          {error}
+        </small>
       )}
     </div>
   ),

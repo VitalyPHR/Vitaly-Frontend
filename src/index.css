@@ -1,50 +1,59 @@
 @import "tailwindcss";
 
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(10px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .animate-fadeIn {
-  animation: fadeIn 0.3s ease forwards;
+  animation: fadeIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 @theme {
   /* ==========================================
-   * 1. IDENTIDADE VISUAL E CORES (VITALY)
+   * 1. IDENTIDADE VISUAL E CORES (VITALY HEALTHTECH)
+   * Paleta sóbria, clínica e de alto contraste (WCAG AA+)
    * ========================================== */
-  --color-vitaly-primary: #147d72;      /* Cor Base Oficial */
-  --color-vitaly-dark: #0e5951;         /* Hover e Pressionado */
-  --color-vitaly-light: #e8f4f3;        /* Fundo de Cards Ativos */
-  --color-vitaly-border: #a2d2cc;       /* Bordas de Destaque */
+  --color-vitaly-primary: #0f766e;      /* Teal 700 - Ação Primária Calma e Clínica */
+  --color-vitaly-dark: #115e59;         /* Teal 800 - Hover e Estado Pressionado */
+  --color-vitaly-light: #f0fdfa;        /* Teal 50  - Superfície de Seleção Sutil */
+  --color-vitaly-border: #99f6e4;       /* Teal 200 - Bordas de Destaque Clínico */
 
-  /* Cores Semânticas de Saúde */
-  --color-sos: #dc2626;                 /* Botão SOS / Alertas Críticos */
-  --color-sos-hover: #b91c1c;
-  --color-warning: #f59e0b;             /* Alerta de Estoque Baixo */
-  --color-success: #16a34a;             /* Dose Confirmada/Tomada */
+  /* Cores Semânticas de Saúde (Reservadas para Avisos Reais) */
+  --color-sos: #b91c1c;                 /* Red 700 - Emergência / Interação Grave */
+  --color-sos-hover: #991b1b;           /* Red 800 */
+  --color-warning: #b45309;             /* Amber 700 - Atraso / Estoque Baixo */
+  --color-success: #15803d;             /* Green 700 - Dose Confirmada / Em Dia */
 
   /* Modos Especiais */
   --color-high-contrast: #000000;       /* Texto Alto Contraste (Modo Idoso) */
 
-  /* Neutros e Superfícies (Mobile Layout) */
-  --color-surface-bg: #f8fafc;          /* Fundo da Tela */
-  --color-surface-card: #ffffff;        /* Fundo dos Cards */
-  --color-text-main: #0f172a;           /* Títulos e Textos Principais */
-  --color-text-muted: #64748b;          /* Horários, Subtítulos e Muted */
-  --color-border-subtle: #e2e8f0;       /* Linhas e Divisores */
+  /* Neutros e Superfícies (Off-White & Slate Equilibrados) */
+  --color-surface-bg: #f8fafc;          /* Slate 50  - Fundo Base Off-White */
+  --color-surface-card: #ffffff;        /* Branco Puro - Superfície de Cards */
+  --color-surface-subtle: #f1f5f9;      /* Slate 100 - Accordions e Áreas Secundárias */
+  --color-text-main: #0f172a;           /* Slate 900 - Títulos e Dados Principais */
+  --color-text-secondary: #334155;      /* Slate 700 - Posologia e Corpo Clínico */
+  --color-text-muted: #475569;          /* Slate 600 - Metadados (Contraste WCAG AA 7:1) */
+  --color-border-subtle: #e2e8f0;       /* Slate 200 - Divisores Minimalistas 1px */
 
   /* ==========================================
    * 2. TIPOGRAFIA E ESCALA DE TAMANHOS DE TEXTO
    * ========================================== */
-  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 
-  /* Tamanhos Padrão (Mobile First) */
-  --text-xs: 0.75rem;     /* 12px - Subtextos, Badges, Horários secundários */
-  --text-sm: 0.875rem;    /* 14px - Descrições e Legendas */
-  --text-base: 1rem;      /* 16px - Texto do Corpo Padrão */
-  --text-lg: 1.125rem;    /* 18px - Subtítulos e Nomes de Medicamentos */
-  --text-xl: 1.25rem;     /* 20px - Títulos de Seção */
+  /* Tamanhos Padrão (Legibilidade Clínica) */
+  --text-xs: 0.75rem;     /* 12px - Badges, Rótulos e Metadados */
+  --text-sm: 0.875rem;    /* 14px - Posologia, Descrições e Subtítulos */
+  --text-base: 1rem;      /* 16px - Títulos de Card e Corpo Principal */
+  --text-lg: 1.125rem;    /* 18px - Horários Tabulares e Subtítulos de Seção */
+  --text-xl: 1.25rem;     /* 20px - Títulos de Painel */
   --text-2xl: 1.5rem;     /* 24px - Títulos de Tela */
 
   /* Tamanhos Especiais para Acessibilidade (Modo Idoso) */
@@ -53,41 +62,42 @@
   --text-elderly-button: 1.5rem;   /* 24px - Texto de Botões Grandes */
 
   /* ==========================================
-   * 3. ALTURAS E ÁREAS DE TOQUE (TOUCH TARGETS)
+   * 3. ALTURAS E ÁREAS DE TOQUE (WCAG >= 44x44px)
    * ========================================== */
-  --spacing-touch-default: 3rem;    /* 48px - Mínimo recomendado para área de toque */
-  --spacing-touch-elderly: 4rem;    /* 64px - Botões ampliados para o Modo Idoso */
-  --spacing-touch-sos: 5.5rem;      /* 88px - Botão SOS de Acesso Rápido */
+  --spacing-touch-default: 2.75rem; /* 44px - Mínimo acessível WCAG */
+  --spacing-touch-elderly: 3.75rem; /* 60px - Botões ampliados para o Modo Idoso */
+  --spacing-touch-sos: 4.5rem;      /* 72px - Botão SOS de Acesso Rápido */
 
   /* ==========================================
-   * 4. ARREDONDAMENTO DE BORDAS (BORDER RADIUS)
+   * 4. ARREDONDAMENTO DE BORDAS (GRID 8PX)
    * ========================================== */
-  --radius-button: 0.75rem;         /* 12px - Botões Padrão */
-  --radius-card: 1rem;              /* 16px - Cards de Remédios/Exames */
-  --radius-elderly: 1.25rem;        /* 20px - Elementos do Modo Idoso */
-  --radius-full: 9999px;            /* Totalmente redondo (Badges, Avatar, SOS) */
+  --radius-button: 0.625rem;        /* 10px - Botões Padrão */
+  --radius-card: 0.875rem;          /* 14px - Cards Minimalistas */
+  --radius-elderly: 1rem;           /* 16px - Elementos do Modo Idoso */
+  --radius-full: 9999px;            /* Pílulas e Avatares */
 }
 
 .modo-idoso {
-  /* Sobrescreve as variáveis padrão com valores maiores */
   --text-base: var(--text-elderly-body);
   --text-lg: var(--text-elderly-title);
   --spacing-touch-default: var(--spacing-touch-elderly);
   --radius-button: var(--radius-elderly);
-  
-  /* Aumenta o contraste (opcional) */
   --color-text-muted: var(--color-high-contrast);
 }
 
 /* ==========================================
- * Modo Escuro
+ * Modo Escuro Clínico
  * ========================================== */
 .modo-escuro {
-  --color-surface-bg: #0f172a;
-  --color-surface-card: #1e293b;
-  --color-text-main: #f1f5f9;
+  --color-surface-bg: #0b1120;
+  --color-surface-card: #111827;
+  --color-surface-subtle: #1e293b;
+  --color-text-main: #f8fafc;
+  --color-text-secondary: #cbd5e1;
   --color-text-muted: #94a3b8;
-  --color-border-subtle: #334155;
-  --color-vitaly-light: #1a2e2c;
-  --color-vitaly-border: #2d5a54;
+  --color-border-subtle: #1f2937;
+  --color-vitaly-primary: #14b8a6;
+  --color-vitaly-dark: #0d9488;
+  --color-vitaly-light: #132a28;
+  --color-vitaly-border: #115e59;
 }

@@ -2,8 +2,8 @@ import { type ComponentProps } from 'react';
 
 interface AuthButtonProps extends ComponentProps<'button'> {
   /**
-   * - `primary`: fundo branco, texto teal — alto contraste
-   * - `glass`: fundo translúcido, texto branco — para ações secundárias
+   * - `primary`: fundo teal clínico (#0f766e), texto branco
+   * - `glass`: superfície clara com borda sutil (para login social e ações secundárias)
    */
   variant?: 'primary' | 'glass';
   isLoading?: boolean;
@@ -20,8 +20,8 @@ export function AuthButton({
   ...props
 }: AuthButtonProps) {
   const base = `
-    flex h-12 w-full items-center justify-center gap-2
-    rounded-xl text-sm font-bold transition
+    flex h-11 w-full items-center justify-center gap-2.5
+    rounded-xl px-4 text-sm font-semibold transition
     cursor-pointer
     focus-visible:outline-2 focus-visible:outline-offset-2
     disabled:cursor-not-allowed disabled:opacity-60
@@ -29,16 +29,16 @@ export function AuthButton({
 
   const variants = {
     primary: `
-      bg-white text-[#0e7168] shadow-md
-      hover:bg-white/90
+      bg-[#0f766e] text-white shadow-xs
+      hover:bg-[#115e59]
       active:scale-[0.99]
-      focus-visible:outline-white
+      focus-visible:outline-[#0f766e]
     `,
     glass: `
-      border border-white/20 bg-white/10 text-white
-      hover:bg-white/20
+      border border-slate-200 bg-white text-slate-700 shadow-2xs
+      hover:border-slate-300 hover:bg-slate-50
       active:scale-[0.99]
-      focus-visible:outline-white
+      focus-visible:outline-[#0f766e]
     `,
   };
 

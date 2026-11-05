@@ -1,5 +1,5 @@
 import { useState, forwardRef, type ComponentProps } from 'react';
-import { Icon } from '@/components/Icons';
+import { Eye, EyeOff } from 'lucide-react';
 
 interface AuthPasswordInputProps extends ComponentProps<'input'> {
   label?: string;
@@ -7,8 +7,7 @@ interface AuthPasswordInputProps extends ComponentProps<'input'> {
 }
 
 /**
- * Input de senha com botão "olho" para alternar visibilidade.
- * Mesmo estilo glass do AuthInput.
+ * Input de senha leve e acessível com alternância de visibilidade.
  */
 export const AuthPasswordInput = forwardRef<
   HTMLInputElement,
@@ -21,7 +20,7 @@ export const AuthPasswordInput = forwardRef<
       {label && (
         <label
           htmlFor={id}
-          className="mb-1.5 block text-sm font-semibold text-white"
+          className="mb-1.5 block text-xs font-semibold text-slate-700"
         >
           {label}
         </label>
@@ -32,13 +31,14 @@ export const AuthPasswordInput = forwardRef<
           ref={ref}
           type={show ? 'text' : 'password'}
           className={`
-            h-12 w-full rounded-xl px-4 pr-12
-            border border-white/20 bg-white/10
-            text-white placeholder:text-white/50
+            h-11 w-full rounded-xl px-3.5 pr-11 text-sm
+            border border-slate-200 bg-slate-50/70
+            text-slate-900 placeholder:text-slate-400
             transition
-            focus:border-cyan-300/60 focus:bg-white/20
-            focus:outline-none focus:ring-2 focus:ring-cyan-300
-            ${error ? 'border-red-400' : ''}
+            hover:border-slate-300
+            focus:border-[#0f766e] focus:bg-white
+            focus:outline-none focus:ring-3 focus:ring-[#0f766e]/15
+            ${error ? 'border-red-500 focus:border-red-500 focus:ring-red-500/15' : ''}
             ${className}
           `}
           {...props}
@@ -48,15 +48,18 @@ export const AuthPasswordInput = forwardRef<
           aria-label={show ? 'Ocultar senha' : 'Mostrar senha'}
           onClick={() => setShow((prev) => !prev)}
           className="
-            absolute right-3 top-1/2 -translate-y-1/2 p-2
-            text-white/60 transition hover:text-white cursor-pointer
+            absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2
+            cursor-pointer items-center justify-center rounded-lg
+            text-slate-400 transition hover:bg-slate-100 hover:text-slate-700
           "
         >
-          <Icon name={show ? 'eye' : 'eyeSlash'} />
+          {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
         </button>
       </div>
       {error && (
-        <small className="mt-1 block text-xs text-red-300">{error}</small>
+        <small className="mt-1 block text-xs font-medium text-red-600">
+          {error}
+        </small>
       )}
     </div>
   );

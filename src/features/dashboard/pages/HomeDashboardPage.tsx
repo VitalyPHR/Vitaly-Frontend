@@ -1,14 +1,17 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
   CalendarDays,
   Check,
+  ChevronDown,
   ChevronRight,
   CircleCheck,
   Clock3,
+  Droplets,
   FileText,
-  HeartPulse,
+  FolderOpen,
+  Heart,
   Pill,
   Plus,
   QrCode,
@@ -19,39 +22,63 @@ import {
 import { Link, generatePath } from 'react-router-dom';
 import { useProfile } from '@/hooks/useProfile';
 import { useAuth } from '@/hooks/useAuth';
-import { useTreatments } from '@/hooks/useTreatments';
+import { useTreatments, useConfirmDose } from '@/hooks/useTreatments';
 import { useTreatmentSchedules } from '@/hooks/useTreatmentSchedules';
+import { useEmergencyProfile } from '@/hooks/useEmergency';
+import { useProfileInteractions } from '@/hooks/useProfileInteractions';
 import { ROUTE_PATHS } from '@/routes/routePaths';
-import type { TreatmentScheduleStatus } from '@/types';
+import type { TreatmentSchedule, TreatmentScheduleStatus } from '@/types';
 
 const PROFILE_LABEL: Record<string, string> = {
-  TITULAR: 'Titular',
-  DEPENDENTE_CRIANCA: 'Dependente · criança',
-  DEPENDENTE_IDOSO: 'Dependente · idoso',
+  TITULAR: 'Paciente Titular',
+  DEPENDENTE_CRIANCA: 'Dependente · Criança',
+  DEPENDENTE_IDOSO: 'Dependente · Idoso',
 };
+
 const DOSE_STATUS: Record<
   TreatmentScheduleStatus,
-  { label: string; style: string }
+  { label: string; badgeClass: string; dotClass: string }
 > = {
-  TOMADO: { label: 'Tomada', style: 'bg-vitaly-light text-vitaly-primary' },
-  PENDENTE: { label: 'Pendente', style: 'dose-pending' },
-  ATRASADO: { label: 'Atrasada', style: 'dose-late' },
-  FALHADO: { label: 'Não tomada', style: 'dose-missed' },
+  TOMADO: {
+    label: 'Confirmada',
+    badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+    dotClass: 'bg-emerald-600',
+  },
+  PENDENTE: {
+    label: 'No horário',
+    badgeClass:
+      'bg-[var(--color-surface-subtle)] text-[var(--color-text-secondary)] border-[var(--color-border-subtle)]',
+    dotClass: 'bg-teal-600',
+  },
+  ATRASADO: {
+    label: 'Em atraso',
+    badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
+    dotClass: 'bg-amber-600',
+  },
+  FALHADO: {
+    label: 'Não tomada',
+    badgeClass: 'bg-red-50 text-red-700 border-red-200',
+    dotClass: 'bg-red-600',
+  },
 };
-const panel =
-  'clinical-panel rounded-2xl border border-border-subtle bg-surface-card shadow-sm';
-const focus =
-  'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-vitaly-primary';
+
+const cardClass =
+  'rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-card)] shadow-2xs';
 
 export function HomeDashboardPage() {
   const { user } = useAuth();
-  const { activeProfile, availableProfiles } = useProfile();
+  const { activeProfile, availableProfiles, setActiveProfile } = useProfile();
   const [now, setNow] = useState(() => new Date());
+  const [completedOpen, setCompletedOpen] = useState(false);
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
+
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 60_000);
     return () => window.clearInterval(timer);
   }, []);
+
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
   const treatments = useTreatments(activeProfile?.id, { status: 'ATIVO' });
   const doses = useTreatmentSchedules({
     profile_id: activeProfile?.id,
@@ -59,412 +86,542 @@ export function HomeDashboardPage() {
     to_date: today,
     ordering: 'scheduled_datetime',
   });
+  const emergency = useEmergencyProfile(activeProfile?.id);
+  const { interactions } = useProfileInteractions(activeProfile?.id);
+  const confirmMutation = useConfirmDose(activeProfile?.id ?? '');
+
   const schedules = doses.data ?? [];
-  const taken = schedules.filter((dose) => dose.status === 'TOMADO').length;
-  const pending = schedules.filter(
-    (dose) => dose.status === 'PENDENTE' || dose.status === 'ATRASADO'
+  const takenList = schedules.filter((dose) => dose.status === 'TOMADO');
+  const actionableList = schedules.filter((dose) => dose.status !== 'TOMADO');
+  const lateCount = schedules.filter(
+    (dose) => dose.status === 'ATRASADO' || (dose.status === 'PENDENTE' && dose.is_late),
   ).length;
+  const pendingCount = schedules.filter(
+    (dose) => dose.status === 'PENDENTE' || dose.status === 'ATRASADO',
+  ).length;
+
   const progress = schedules.length
-    ? Math.round((taken / schedules.length) * 100)
+    ? Math.round((takenList.length / schedules.length) * 100)
     : 0;
-  const dependents = availableProfiles.filter(
-    (profile) => profile.profile_type !== 'TITULAR'
+
+  const criticalInteractions = interactions.filter(
+    (i) => i.severity === 'GRAVE' || i.severity === 'MODERADA',
   );
+
+  const dependents = availableProfiles.filter(
+    (profile) => profile.profile_type !== 'TITULAR',
+  );
+
   const firstName =
     activeProfile?.full_name?.trim().split(/\s+/)[0] ||
     user?.email?.split('@')[0];
+
   const greeting =
     now.getHours() < 12
       ? 'Bom dia'
       : now.getHours() < 18
         ? 'Boa tarde'
         : 'Boa noite';
+
   const dosesReady = !!activeProfile && doses.isSuccess;
 
+  const handleQuickConfirm = async (dose: TreatmentSchedule) => {
+    if (!activeProfile) return;
+    setConfirmingId(dose.id);
+    try {
+      await confirmMutation.mutateAsync({
+        treatmentId: dose.treatment,
+        scheduleId: dose.id,
+      });
+    } catch {
+      // Caso ocorra erro, o usuário pode abrir os detalhes do tratamento
+    } finally {
+      setConfirmingId(null);
+    }
+  };
+
   return (
-    <div className="space-y-6 pb-4 text-text-main sm:space-y-8">
-      <header className="page-heading flex flex-col justify-between gap-5 border-b border-border-subtle pb-6 sm:flex-row sm:items-center">
+    <div className="space-y-6 pb-6 text-[var(--color-text-main)]">
+      {/* 1. CABEÇALHO CLÍNICO COMPACTO COM ADESÃO DIÁRIA */}
+      <header className="flex flex-col justify-between gap-4 border-b border-[var(--color-border-subtle)] pb-5 lg:flex-row lg:items-center">
         <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-vitaly-primary">
-            Visão geral do cuidado
-          </p>
+          <div className="mb-1.5 flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[var(--color-vitaly-primary)]">
+              Visão Geral do Dia
+            </span>
+            {activeProfile && (
+              <>
+                <span className="text-slate-300">•</span>
+                <span className="rounded-md bg-[var(--color-vitaly-light)] px-2 py-0.5 text-xs font-medium text-[var(--color-vitaly-primary)]">
+                  {activeProfile.full_name} (
+                  {PROFILE_LABEL[activeProfile.profile_type] ??
+                    activeProfile.profile_type}
+                  )
+                </span>
+              </>
+            )}
+          </div>
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
             {greeting}
-            {firstName ? `, ${firstName}` : ''}.
+            {firstName ? `, ${firstName}` : ''}
           </h1>
-          <p className="mt-2 text-sm leading-relaxed text-text-muted">
-            Sua rotina de saúde, organizada em um só lugar.
+          <p className="mt-1 text-sm text-[var(--color-text-muted)]">
+            {now.toLocaleDateString('pt-BR', {
+              weekday: 'long',
+              day: 'numeric',
+              month: 'long',
+              year: 'numeric',
+            })}
           </p>
         </div>
-        <div className="flex items-center gap-3 text-sm text-text-muted">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-border-subtle bg-surface-card">
-            <CalendarDays className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <div>
-            <p className="text-xs capitalize">
-              {now.toLocaleDateString('pt-BR', { weekday: 'long' })}
-            </p>
-            <time dateTime={today} className="font-semibold text-text-main">
-              {now.toLocaleDateString('pt-BR', {
-                day: 'numeric',
-                month: 'long',
-                year: 'numeric',
-              })}
-            </time>
-          </div>
+
+        {/* Barra de Adesão + Ação Primária */}
+        <div className="flex flex-wrap items-center gap-3">
+          {dosesReady && schedules.length > 0 && (
+            <div className="flex items-center gap-3 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-card)] px-3.5 py-2">
+              <div className="min-w-[120px]">
+                <div className="mb-1 flex items-center justify-between gap-2 text-xs">
+                  <span className="font-medium text-[var(--color-text-muted)]">
+                    Adesão hoje
+                  </span>
+                  <span className="font-bold tabular-nums text-[var(--color-text-main)]">
+                    {takenList.length}/{schedules.length} ({progress}%)
+                  </span>
+                </div>
+                <div
+                  role="progressbar"
+                  aria-label="Progresso de doses tomadas hoje"
+                  aria-valuenow={progress}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  className="h-1.5 overflow-hidden rounded-full bg-[var(--color-surface-subtle)]"
+                >
+                  <div
+                    className="h-full rounded-full bg-[var(--color-vitaly-primary)] transition-all duration-300"
+                    style={{ width: `${progress}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          <Link
+            to={ROUTE_PATHS.TREATMENT_NEW}
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--color-vitaly-primary)] px-4 py-2.5 text-sm font-semibold text-white shadow-2xs transition hover:bg-[var(--color-vitaly-dark)]"
+          >
+            <Plus className="h-4 w-4" aria-hidden />
+            Novo medicamento
+          </Link>
         </div>
       </header>
 
-      <section
-        aria-label="Perfil em acompanhamento"
-        className="dashboard-profile flex flex-wrap items-center justify-between gap-3 rounded-xl border border-vitaly-border bg-vitaly-light px-4 py-3"
-      >
-        <div className="flex min-w-0 items-center gap-3">
-          <ShieldCheck
-            className="h-5 w-5 shrink-0 text-vitaly-primary"
-            aria-hidden="true"
-          />
-          <p className="min-w-0 text-sm">
-            <span className="text-text-muted">Perfil em acompanhamento: </span>
-            <span className="font-semibold">
-              {activeProfile?.full_name ?? 'Carregando perfil…'}
+      {/* 2. BANNER DE ALERTA CRÍTICO (Exibido apenas se houver atraso ou interação grave) */}
+      {(lateCount > 0 || criticalInteractions.length > 0) && (
+        <section
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/80 px-4 py-3.5 text-amber-900"
+        >
+          <div className="flex items-start gap-3">
+            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-800">
+              <AlertTriangle className="h-4 w-4" aria-hidden />
             </span>
-          </p>
-        </div>
-        {activeProfile && (
-          <span className="rounded-md bg-surface-card px-2.5 py-1 text-xs font-medium text-vitaly-primary">
-            {PROFILE_LABEL[activeProfile.profile_type]}
-          </span>
-        )}
-      </section>
+            <div>
+              <p className="text-sm font-semibold">
+                Atenção necessária na rotina de hoje
+              </p>
+              <p className="mt-0.5 text-xs text-amber-800">
+                {lateCount > 0 &&
+                  `${lateCount} ${lateCount === 1 ? 'dose está em atraso' : 'doses estão em atraso'}. `}
+                {criticalInteractions.length > 0 &&
+                  `${criticalInteractions.length} ${criticalInteractions.length === 1 ? 'interação medicamentosa requer' : 'interações medicamentosas requerem'} revisão.`}
+              </p>
+            </div>
+          </div>
+          <Link
+            to={ROUTE_PATHS.TREATMENTS}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 shadow-2xs transition hover:bg-amber-100/60"
+          >
+            Revisar medicamentos
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+          </Link>
+        </section>
+      )}
 
+      {/* 3. FAIXA DE INDICADORES RÁPIDOS (Minimalista e Escaneável) */}
       <section
-        aria-label="Resumo da rotina"
-        className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+        aria-label="Resumo numérico da rotina"
+        className="grid grid-cols-2 gap-3 lg:grid-cols-4"
       >
-        <SummaryCard
+        <KpiPill
           icon={Pill}
-          label="Tratamentos ativos"
+          label="Medicamentos ativos"
           value={
             activeProfile && treatments.isSuccess
               ? String(treatments.data.length)
               : '—'
           }
-          description={
-            treatments.isError
-              ? 'Não foi possível carregar'
-              : 'Acompanhar tratamentos'
-          }
+          to={ROUTE_PATHS.TREATMENTS}
         />
-        <SummaryCard
-          icon={CalendarDays}
-          label="Doses de hoje"
-          value={dosesReady ? String(schedules.length) : '—'}
-          description={
-            doses.isError
-              ? 'Não foi possível carregar'
-              : 'Programadas para este perfil'
-          }
-        />
-        <SummaryCard
-          icon={CircleCheck}
-          label="Doses tomadas"
-          value={dosesReady ? String(taken) : '—'}
-          description="Registros confirmados hoje"
-        />
-        <SummaryCard
+        <KpiPill
           icon={Clock3}
-          label="Doses pendentes"
-          value={dosesReady ? String(pending) : '—'}
-          description="Inclui doses em atraso"
+          label="Pendentes hoje"
+          value={dosesReady ? String(pendingCount) : '—'}
+          tone={lateCount > 0 ? 'warning' : 'default'}
+          subtitle={lateCount > 0 ? `${lateCount} em atraso` : 'Programadas'}
+          to={ROUTE_PATHS.TREATMENTS}
+        />
+        <KpiPill
+          icon={CircleCheck}
+          label="Confirmadas hoje"
+          value={dosesReady ? String(takenList.length) : '—'}
+          tone="success"
+          subtitle={
+            dosesReady && schedules.length > 0
+              ? `de ${schedules.length} previstas`
+              : undefined
+          }
+          to={ROUTE_PATHS.TIMELINE}
+        />
+        <KpiPill
+          icon={FileText}
+          label="Prontuário digital"
+          value="Acessar"
+          subtitle="Exames, vacinas e laudos"
+          to={ROUTE_PATHS.PRONTUARIOS}
         />
       </section>
 
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+      {/* 4. GRID PRINCIPAL (Coluna de Horários 68% + Coluna Contextual 32%) */}
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+        {/* COLUNA ESQUERDA: AGENDA DO DIA + ACESSO RÁPIDO */}
         <div className="min-w-0 space-y-6">
-          <section aria-labelledby="routine-title" className={panel}>
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border-subtle p-5 sm:p-6">
+          <section aria-labelledby="routine-title" className={cardClass}>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border-subtle)] px-5 py-4">
               <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-vitaly-light text-vitaly-primary">
-                  <Pill className="h-5 w-5" aria-hidden="true" />
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--color-vitaly-light)] text-[var(--color-vitaly-primary)]">
+                  <CalendarDays className="h-4 w-4" aria-hidden />
                 </span>
                 <div>
-                  <h2 id="routine-title" className="font-semibold">
-                    Agenda de medicamentos
+                  <h2 id="routine-title" className="text-base font-semibold">
+                    Próximos horários de hoje
                   </h2>
-                  <p className="mt-0.5 text-xs text-text-muted">
-                    Horários e registros de hoje
+                  <p className="text-xs text-[var(--color-text-muted)]">
+                    Confirme as doses diretamente ou consulte a posologia
                   </p>
                 </div>
               </div>
               <Link
-                to={ROUTE_PATHS.TREATMENTS}
-                className={`flex items-center gap-1 text-sm font-semibold text-vitaly-primary hover:underline ${focus}`}
+                to={ROUTE_PATHS.TIMELINE}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--color-vitaly-primary)] hover:underline"
               >
-                Ver tratamentos{' '}
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                Histórico completo
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden />
               </Link>
             </div>
+
             {!activeProfile || doses.isPending ? (
-              <div role="status" className="space-y-4 p-6">
-                <p className="text-sm text-text-muted">Carregando agenda…</p>
+              <div role="status" className="space-y-3 p-5">
                 {[0, 1, 2].map((item) => (
                   <div
                     key={item}
-                    aria-hidden="true"
-                    className="h-14 rounded-xl bg-surface-bg motion-safe:animate-pulse"
+                    aria-hidden
+                    className="h-16 rounded-xl bg-[var(--color-surface-subtle)] motion-safe:animate-pulse"
                   />
                 ))}
               </div>
             ) : doses.isError ? (
-              <div role="alert" className="p-6">
-                <p className="text-sm text-text-muted">
-                  Não foi possível carregar a agenda deste perfil.
+              <div role="alert" className="p-6 text-center">
+                <p className="text-sm text-[var(--color-text-muted)]">
+                  Não foi possível carregar os horários de hoje.
                 </p>
                 <button
                   type="button"
                   onClick={() => void doses.refetch()}
-                  className={`mt-3 min-h-11 text-sm font-semibold text-vitaly-primary hover:underline ${focus}`}
+                  className="mt-3 min-h-11 rounded-xl border border-[var(--color-border-subtle)] px-4 py-2 text-xs font-semibold text-[var(--color-vitaly-primary)] hover:bg-[var(--color-vitaly-light)]"
                 >
                   Tentar novamente
                 </button>
               </div>
             ) : schedules.length === 0 ? (
-              <div className="flex flex-col items-center px-6 py-12 text-center">
-                <span className="mb-4 rounded-2xl bg-vitaly-light p-4 text-vitaly-primary">
-                  <CalendarDays className="h-7 w-7" aria-hidden="true" />
+              <div className="flex flex-col items-center px-6 py-10 text-center">
+                <span className="mb-3 rounded-2xl bg-[var(--color-vitaly-light)] p-3.5 text-[var(--color-vitaly-primary)]">
+                  <Pill className="h-6 w-6" aria-hidden />
                 </span>
-                <h3 className="font-semibold">
-                  Nenhuma dose agendada para hoje
+                <h3 className="text-sm font-semibold">
+                  Nenhuma dose programada para hoje
                 </h3>
-                <p className="mt-2 max-w-sm text-sm leading-relaxed text-text-muted">
-                  Consulte seus tratamentos para acompanhar os horários ou
-                  cadastrar um novo medicamento.
+                <p className="mt-1 max-w-sm text-xs leading-relaxed text-[var(--color-text-muted)]">
+                  Cadastre seus medicamentos de uso contínuo ou temporário para
+                  receber lembretes de horário.
                 </p>
                 <Link
-                  to={ROUTE_PATHS.TREATMENTS}
-                  className={`mt-5 rounded-xl border border-border-subtle px-4 py-3 text-sm font-semibold transition hover:bg-vitaly-light ${focus}`}
+                  to={ROUTE_PATHS.TREATMENT_NEW}
+                  className="mt-4 inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[var(--color-vitaly-primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--color-vitaly-dark)]"
                 >
-                  Acessar tratamentos
+                  <Plus className="h-3.5 w-3.5" aria-hidden />
+                  Cadastrar medicamento
                 </Link>
               </div>
             ) : (
-              <>
-                <ul className="divide-y divide-border-subtle px-5 sm:px-6">
-                  {schedules.slice(0, 6).map((dose) => {
-                    const status = DOSE_STATUS[dose.status];
-                    return (
-                      <li key={dose.id}>
-                        <Link
-                          to={generatePath(ROUTE_PATHS.TREATMENT_DETAIL, {
-                            id: dose.treatment,
-                          })}
-                          className={`dashboard-dose flex flex-wrap items-center gap-3 rounded-lg py-4 transition hover:bg-surface-bg sm:gap-4 ${focus}`}
-                        >
-                          <time
-                            dateTime={dose.scheduled_datetime}
-                            className="w-14 shrink-0 text-base font-semibold tabular-nums"
-                          >
-                            {new Date(
-                              dose.scheduled_datetime
-                            ).toLocaleTimeString('pt-BR', {
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })}
-                          </time>
-                          <span
-                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${dose.status === 'TOMADO' ? 'bg-vitaly-light text-vitaly-primary' : 'bg-surface-bg text-text-muted'}`}
-                          >
-                            {dose.status === 'TOMADO' ? (
-                              <Check className="h-4 w-4" aria-hidden="true" />
-                            ) : (
-                              <Pill className="h-4 w-4" aria-hidden="true" />
-                            )}
-                          </span>
-                          <div className="min-w-0 flex-1">
-                            <p className="break-words text-sm font-semibold">
-                              {dose.medication_name ||
-                                dose.custom_medication_name ||
-                                'Medicamento'}
-                            </p>
-                            <p className="mt-1 break-words text-xs text-text-muted">
-                              {dose.dosage_instruction}
-                            </p>
-                          </div>
-                          <span
-                            className={`rounded-full px-2.5 py-1 text-xs font-medium ${status.style}`}
-                          >
-                            {status.label}
-                          </span>
-                          <ChevronRight
-                            className="hidden h-4 w-4 text-text-muted sm:block"
-                            aria-hidden="true"
-                          />
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-                {schedules.length > 6 && (
-                  <p className="px-6 pb-4 text-xs text-text-muted">
-                    Exibindo 6 de {schedules.length} doses. Veja a agenda
-                    completa em tratamentos.
-                  </p>
+              <div>
+                {/* Lista de Doses Pendentes / Atrasadas (Foco Primário) */}
+                {actionableList.length === 0 ? (
+                  <div className="flex items-center gap-3 px-5 py-6 text-sm text-emerald-800 bg-emerald-50/40">
+                    <CircleCheck className="h-5 w-5 shrink-0 text-emerald-600" />
+                    <div>
+                      <p className="font-semibold">
+                        Todas as doses de hoje foram concluídas!
+                      </p>
+                      <p className="text-xs text-emerald-700">
+                        Você confirmou {takenList.length}{' '}
+                        {takenList.length === 1 ? 'dose' : 'doses'} programadas
+                        para hoje.
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <ul className="divide-y divide-[var(--color-border-subtle)] px-5">
+                    {actionableList.map((dose) => (
+                      <DoseRow
+                        key={dose.id}
+                        dose={dose}
+                        isConfirming={confirmingId === dose.id}
+                        onConfirm={() => void handleQuickConfirm(dose)}
+                      />
+                    ))}
+                  </ul>
                 )}
-                <div className="rounded-b-2xl border-t border-border-subtle bg-surface-bg/60 p-5 sm:px-6">
-                  <div className="mb-2 flex items-center justify-between gap-3 text-sm">
-                    <span className="text-text-muted">Doses confirmadas</span>
-                    <span className="font-semibold">
-                      {taken} de {schedules.length}
-                    </span>
+
+                {/* Divulgação Progressiva: Accordion de Doses Concluídas */}
+                {takenList.length > 0 && (
+                  <div className="border-t border-[var(--color-border-subtle)] bg-[var(--color-surface-bg)]/60">
+                    <button
+                      type="button"
+                      onClick={() => setCompletedOpen((v) => !v)}
+                      aria-expanded={completedOpen}
+                      className="flex min-h-11 w-full items-center justify-between px-5 py-2.5 text-left text-xs font-semibold text-[var(--color-text-secondary)] transition hover:bg-[var(--color-surface-subtle)]"
+                    >
+                      <span className="flex items-center gap-2">
+                        <Check className="h-3.5 w-3.5 text-emerald-600" />
+                        Doses já tomadas hoje ({takenList.length})
+                      </span>
+                      <ChevronDown
+                        className={`h-4 w-4 text-[var(--color-text-muted)] transition-transform ${
+                          completedOpen ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+
+                    {completedOpen && (
+                      <ul className="divide-y divide-[var(--color-border-subtle)] border-t border-[var(--color-border-subtle)] bg-[var(--color-surface-card)] px-5">
+                        {takenList.map((dose) => (
+                          <DoseRow
+                            key={dose.id}
+                            dose={dose}
+                            isConfirming={false}
+                          />
+                        ))}
+                      </ul>
+                    )}
                   </div>
-                  <div
-                    role="progressbar"
-                    aria-label="Doses confirmadas hoje"
-                    aria-valuenow={progress}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    className="h-2 overflow-hidden rounded-full bg-border-subtle"
-                  >
-                    <div
-                      className="h-full rounded-full bg-vitaly-primary"
-                      style={{ width: `${progress}%` }}
-                    />
-                  </div>
-                </div>
-              </>
+                )}
+              </div>
             )}
           </section>
+
+          {/* Navegação Rápida por Pilares */}
           <section aria-labelledby="quick-access-title">
-            <h2 id="quick-access-title" className="mb-4 font-semibold">
-              Acesso rápido
+            <h2
+              id="quick-access-title"
+              className="mb-3 text-sm font-semibold text-[var(--color-text-secondary)]"
+            >
+              Acesso rápido às áreas clínicas
             </h2>
             <div className="grid gap-3 sm:grid-cols-2">
               <QuickLink
                 icon={FileText}
-                label="Meu prontuário"
-                description="Consulte suas informações de saúde"
+                label="Prontuário Digital"
+                description="Exames laboratoriais, vacinas e histórico clínico"
                 to={ROUTE_PATHS.PRONTUARIOS}
               />
               <QuickLink
+                icon={FolderOpen}
+                label="Receitas e Documentos"
+                description="Arquivos PDF, laudos e receitas digitalizadas"
+                to={ROUTE_PATHS.DOCUMENTS}
+              />
+              <QuickLink
                 icon={QrCode}
-                label="QR Code médico"
-                description="Acesse seu cartão de emergência"
+                label="QR Code de Emergência"
+                description="Cartão rápido para pronto-atendimento"
                 to={ROUTE_PATHS.EMERGENCY_QRCODE}
               />
               <QuickLink
-                icon={ShieldCheck}
-                label="Perfil crítico"
-                description="Informações essenciais para atendimento"
-                to={ROUTE_PATHS.EMERGENCY_PROFILE}
+                icon={Heart}
+                label="Compartilhamento e Cuidadores"
+                description="Permissões de acesso para familiares e médicos"
+                to={ROUTE_PATHS.CAREGIVER_DASHBOARD}
               />
             </div>
           </section>
         </div>
-        <div className="space-y-6">
-          <Link
-            to={ROUTE_PATHS.EMERGENCY_SOS}
-            className={`flex min-h-14 items-center gap-3 rounded-xl border border-sos/25 bg-sos/5 px-5 py-4 text-sm font-semibold text-sos transition hover:bg-sos/10 ${focus}`}
-          >
-            <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden="true" />
-            SOS Emergência
-            <ArrowRight className="ml-auto h-4 w-4" aria-hidden="true" />
-          </Link>
+
+        {/* COLUNA DIREITA: FICHA DE EMERGÊNCIA + FAMÍLIA */}
+        <div className="space-y-5">
+          {/* Card 1: Resumo do Perfil de Emergência */}
           <section
-            className="care-promotion relative overflow-hidden rounded-2xl bg-vitaly-dark p-6 text-white"
-            aria-labelledby="care-title"
+            aria-labelledby="emergency-card-title"
+            className={`${cardClass} overflow-hidden`}
           >
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full border-[24px] border-white/5"
-            />
-            <HeartPulse
-              className="mb-6 h-7 w-7 text-teal-200"
-              aria-hidden="true"
-            />
-            <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-teal-200">
-              Sua rotina de cuidado
-            </p>
-            <h2 id="care-title" className="text-xl font-semibold leading-snug">
-              Mais organização.
-              <br />
-              Mais tranquilidade.
-            </h2>
-            <p className="mt-3 text-sm leading-relaxed text-teal-100">
-              Mantenha seus tratamentos atualizados e encontre as informações de
-              que precisa em poucos passos.
-            </p>
-            <Link
-              to={ROUTE_PATHS.TREATMENT_NEW}
-              className={`relative mt-6 flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-semibold text-vitaly-dark transition hover:bg-teal-50 ${focus}`}
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              Novo tratamento
-            </Link>
+            <div className="flex items-center justify-between border-b border-[var(--color-border-subtle)] bg-[var(--color-surface-bg)]/60 px-5 py-3.5">
+              <div className="flex items-center gap-2">
+                <ShieldCheck
+                  className="h-4 w-4 text-[var(--color-vitaly-primary)]"
+                  aria-hidden
+                />
+                <h2
+                  id="emergency-card-title"
+                  className="text-sm font-semibold"
+                >
+                  Ficha de Emergência
+                </h2>
+              </div>
+              <Link
+                to={ROUTE_PATHS.EMERGENCY_PROFILE}
+                className="text-xs font-semibold text-[var(--color-vitaly-primary)] hover:underline"
+              >
+                Editar
+              </Link>
+            </div>
+
+            <div className="space-y-3 p-5">
+              <div className="flex items-center justify-between rounded-xl bg-[var(--color-surface-bg)] px-3.5 py-2.5">
+                <span className="flex items-center gap-2 text-xs text-[var(--color-text-muted)]">
+                  <Droplets className="h-4 w-4 text-red-600" aria-hidden />
+                  Tipo sanguíneo
+                </span>
+                <span className="text-sm font-bold text-[var(--color-text-main)]">
+                  {emergency.data?.blood_type &&
+                  emergency.data.blood_type !== 'DESCONHECIDO'
+                    ? emergency.data.blood_type
+                    : 'Não informado'}
+                </span>
+              </div>
+
+              <div className="rounded-xl border border-[var(--color-border-subtle)] p-3.5">
+                <p className="text-xs font-semibold text-[var(--color-text-secondary)]">
+                  Alergias registradas
+                </p>
+                <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--color-text-muted)]">
+                  {emergency.data?.allergies_list?.trim() ||
+                    'Nenhuma alergia informada até o momento.'}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <Link
+                  to={ROUTE_PATHS.EMERGENCY_QRCODE}
+                  className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-bg)] px-3 py-2 text-xs font-semibold text-[var(--color-text-main)] transition hover:border-[var(--color-vitaly-border)] hover:bg-[var(--color-vitaly-light)]"
+                >
+                  <QrCode className="h-3.5 w-3.5 text-[var(--color-vitaly-primary)]" />
+                  QR Code
+                </Link>
+                <Link
+                  to={ROUTE_PATHS.EMERGENCY_SOS}
+                  className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-100"
+                >
+                  <AlertTriangle className="h-3.5 w-3.5" />
+                  SOS Rápido
+                </Link>
+              </div>
+            </div>
           </section>
+
+          {/* Card 2: Quem Você Cuida (Troca rápida de perfil / Dependentes) */}
           <section
             aria-labelledby="family-title"
-            className={`${panel} p-5 sm:p-6`}
+            className={`${cardClass} p-5`}
           >
-            <div className="mb-4 flex items-center gap-2">
-              <Users
-                className="h-5 w-5 text-vitaly-primary"
-                aria-hidden="true"
-              />
-              <h2 id="family-title" className="font-semibold">
-                Quem você cuida
-              </h2>
+            <div className="mb-3 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Users
+                  className="h-4 w-4 text-[var(--color-vitaly-primary)]"
+                  aria-hidden
+                />
+                <h2 id="family-title" className="text-sm font-semibold">
+                  Pacientes e Dependentes
+                </h2>
+              </div>
+              <span className="rounded-full bg-[var(--color-surface-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--color-text-muted)]">
+                {availableProfiles.length}
+              </span>
             </div>
-            {dependents.length ? (
-              <ul className="space-y-3">
-                {dependents.map((profile) => (
-                  <li key={profile.id}>
-                    <Link
-                      to={generatePath(ROUTE_PATHS.DEPENDENT_DETAIL, {
-                        id: profile.id,
-                      })}
-                      className={`flex items-center gap-3 rounded-xl py-2 transition hover:bg-surface-bg ${focus}`}
+
+            {dependents.length > 0 ? (
+              <ul className="space-y-1.5">
+                {dependents.map((profile) => {
+                  const isSelected = profile.id === activeProfile?.id;
+                  return (
+                    <li
+                      key={profile.id}
+                      className="flex items-center justify-between gap-2 rounded-xl border border-transparent p-2 transition hover:border-[var(--color-border-subtle)] hover:bg-[var(--color-surface-bg)]"
                     >
-                      <span
-                        aria-hidden="true"
-                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-vitaly-light text-sm font-semibold text-vitaly-primary"
+                      <button
+                        type="button"
+                        onClick={() => setActiveProfile(profile)}
+                        className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
                       >
-                        {profile.full_name
-                          .trim()
-                          .split(/\s+/)
-                          .slice(0, 2)
-                          .map((name) => name[0])
-                          .join('')
-                          .toUpperCase()}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-semibold">
-                          {profile.full_name}
+                        <span
+                          aria-hidden
+                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                            isSelected
+                              ? 'bg-[var(--color-vitaly-primary)] text-white'
+                              : 'bg-[var(--color-vitaly-light)] text-[var(--color-vitaly-primary)]'
+                          }`}
+                        >
+                          {profile.full_name
+                            .trim()
+                            .split(/\s+/)
+                            .slice(0, 2)
+                            .map((n) => n[0])
+                            .join('')
+                            .toUpperCase()}
                         </span>
-                        <span className="text-xs text-text-muted">
-                          {PROFILE_LABEL[profile.profile_type]}
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-xs font-semibold text-[var(--color-text-main)]">
+                            {profile.full_name}
+                          </span>
+                          <span className="block text-xs text-[var(--color-text-muted)]">
+                            {PROFILE_LABEL[profile.profile_type]}
+                          </span>
                         </span>
-                      </span>
-                      <ChevronRight
-                        className="h-4 w-4 shrink-0 text-text-muted"
-                        aria-hidden="true"
-                      />
-                    </Link>
-                  </li>
-                ))}
+                      </button>
+                      <Link
+                        to={generatePath(ROUTE_PATHS.DEPENDENT_DETAIL, {
+                          id: profile.id,
+                        })}
+                        aria-label={`Abrir ficha de ${profile.full_name}`}
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--color-text-muted)] hover:bg-[var(--color-surface-card)] hover:text-[var(--color-vitaly-primary)]"
+                      >
+                        <ChevronRight className="h-4 w-4" />
+                      </Link>
+                    </li>
+                  );
+                })}
               </ul>
             ) : (
-              <p className="text-sm leading-relaxed text-text-muted">
-                Reúna os perfis da sua família e acompanhe cada cuidado em um só
-                lugar.
+              <p className="text-xs leading-relaxed text-[var(--color-text-muted)]">
+                Cadastre filhos, idosos ou familiares para acompanhar seus
+                medicamentos e prontuários em um só lugar.
               </p>
             )}
+
             <Link
               to={ROUTE_PATHS.DEPENDENTS}
-              className={`mt-4 flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border-subtle px-3 py-2 text-sm font-semibold text-vitaly-primary transition hover:bg-vitaly-light ${focus}`}
+              className="mt-4 flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-[var(--color-border-subtle)] px-3 py-2 text-xs font-semibold text-[var(--color-vitaly-primary)] transition hover:bg-[var(--color-vitaly-light)]"
             >
-              Gerenciar dependentes{' '}
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              Gerenciar dependentes
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden />
             </Link>
           </section>
         </div>
@@ -473,66 +630,168 @@ export function HomeDashboardPage() {
   );
 }
 
-interface SummaryCardProps {
+function DoseRow({
+  dose,
+  isConfirming,
+  onConfirm,
+}: {
+  dose: TreatmentSchedule;
+  isConfirming: boolean;
+  onConfirm?: () => void;
+}) {
+  const status = DOSE_STATUS[dose.status];
+  const canConfirmNow =
+    (dose.status === 'PENDENTE' || dose.status === 'ATRASADO') &&
+    dose.can_confirm !== false &&
+    !!onConfirm;
+
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-3 py-3.5">
+      <div className="flex min-w-0 flex-1 items-center gap-3.5">
+        <time
+          dateTime={dose.scheduled_datetime}
+          className="w-13 shrink-0 text-base font-bold tabular-nums text-[var(--color-text-main)]"
+        >
+          {new Date(dose.scheduled_datetime).toLocaleTimeString('pt-BR', {
+            hour: '2-digit',
+            minute: '2-digit',
+          })}
+        </time>
+
+        <div className="min-w-0 flex-1">
+          <Link
+            to={generatePath(ROUTE_PATHS.TREATMENT_DETAIL, {
+              id: dose.treatment,
+            })}
+            className="block truncate text-sm font-semibold text-[var(--color-text-main)] hover:text-[var(--color-vitaly-primary)] hover:underline"
+          >
+            {dose.medication_name ||
+              dose.custom_medication_name ||
+              'Medicamento'}
+          </Link>
+          <p className="mt-0.5 truncate text-xs text-[var(--color-text-muted)]">
+            {dose.dosage_instruction}
+          </p>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-2">
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${status.badgeClass}`}
+        >
+          <span className={`h-1.5 w-1.5 rounded-full ${status.dotClass}`} />
+          {status.label}
+        </span>
+
+        {canConfirmNow ? (
+          <button
+            type="button"
+            disabled={isConfirming}
+            onClick={onConfirm}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[var(--color-vitaly-light)] px-3 py-1.5 text-xs font-semibold text-[var(--color-vitaly-primary)] transition hover:bg-[var(--color-vitaly-primary)] hover:text-white disabled:opacity-50"
+          >
+            <Check className="h-3.5 w-3.5" aria-hidden />
+            {isConfirming ? 'Salvando…' : 'Tomar'}
+          </button>
+        ) : (
+          <Link
+            to={generatePath(ROUTE_PATHS.TREATMENT_DETAIL, {
+              id: dose.treatment,
+            })}
+            aria-label="Ver detalhes do medicamento"
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-[var(--color-text-muted)] hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-text-main)]"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </Link>
+        )}
+      </div>
+    </li>
+  );
+}
+
+interface KpiPillProps {
   icon: LucideIcon;
   label: string;
   value: string;
-  description: string;
+  subtitle?: string;
+  tone?: 'default' | 'warning' | 'success';
+  to: string;
 }
-function SummaryCard({
+
+function KpiPill({
   icon: Icon,
   label,
   value,
-  description,
-}: SummaryCardProps) {
+  subtitle,
+  tone = 'default',
+  to,
+}: KpiPillProps) {
+  const iconTone =
+    tone === 'warning'
+      ? 'bg-amber-50 text-amber-700'
+      : tone === 'success'
+        ? 'bg-emerald-50 text-emerald-700'
+        : 'bg-[var(--color-vitaly-light)] text-[var(--color-vitaly-primary)]';
+
   return (
     <Link
-      to={ROUTE_PATHS.TREATMENTS}
-      className={`${panel} dashboard-summary group p-5 transition hover:border-vitaly-border ${focus}`}
+      to={to}
+      className={`${cardClass} group flex items-center gap-3.5 p-4 transition hover:border-[var(--color-vitaly-border)]`}
     >
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-medium text-text-muted">{label}</span>
-        <Icon
-          className="h-5 w-5 shrink-0 text-vitaly-primary"
-          aria-hidden="true"
-        />
+      <span
+        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${iconTone}`}
+      >
+        <Icon className="h-5 w-5" aria-hidden />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-xs font-medium text-[var(--color-text-muted)]">
+          {label}
+        </p>
+        <div className="mt-0.5 flex items-baseline gap-2">
+          <span className="text-xl font-bold tracking-tight tabular-nums text-[var(--color-text-main)]">
+            {value}
+          </span>
+          {subtitle && (
+            <span className="truncate text-xs text-[var(--color-text-muted)]">
+              {subtitle}
+            </span>
+          )}
+        </div>
       </div>
-      <p className="my-3 text-3xl font-semibold tracking-tight tabular-nums">
-        {value}
-      </p>
-      <p className="flex items-center justify-between gap-2 text-xs text-text-muted">
-        {description}
-        <ArrowRight
-          className="h-3.5 w-3.5 shrink-0 transition group-hover:text-vitaly-primary"
-          aria-hidden="true"
-        />
-      </p>
     </Link>
   );
 }
+
 function QuickLink({
   icon: Icon,
   label,
   description,
   to,
-}: Omit<SummaryCardProps, 'value'> & { to: string }) {
+}: {
+  icon: LucideIcon;
+  label: string;
+  description: string;
+  to: string;
+}) {
   return (
     <Link
       to={to}
-      className={`${panel} flex items-center gap-3 p-4 transition hover:border-vitaly-border ${focus}`}
+      className={`${cardClass} flex items-center gap-3.5 p-4 transition hover:border-[var(--color-vitaly-border)]`}
     >
-      <span className="rounded-xl bg-vitaly-light p-3 text-vitaly-primary">
-        <Icon className="h-5 w-5" aria-hidden="true" />
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--color-vitaly-light)] text-[var(--color-vitaly-primary)]">
+        <Icon className="h-5 w-5" aria-hidden />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-semibold">{label}</span>
-        <span className="mt-1 block text-xs leading-relaxed text-text-muted">
+        <span className="block text-sm font-semibold text-[var(--color-text-main)]">
+          {label}
+        </span>
+        <span className="mt-0.5 block truncate text-xs text-[var(--color-text-muted)]">
           {description}
         </span>
       </span>
       <ChevronRight
-        className="h-4 w-4 shrink-0 text-text-muted"
-        aria-hidden="true"
+        className="h-4 w-4 shrink-0 text-[var(--color-text-muted)]"
+        aria-hidden
       />
     </Link>
   );

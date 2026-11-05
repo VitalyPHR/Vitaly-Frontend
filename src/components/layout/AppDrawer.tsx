@@ -13,7 +13,6 @@ interface AppDrawerProps {
 export function AppDrawer({ open, onClose }: AppDrawerProps) {
   const location = useLocation();
 
-  // ESC fecha
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -21,7 +20,6 @@ export function AppDrawer({ open, onClose }: AppDrawerProps) {
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
-  // Trava scroll
   useEffect(() => {
     document.body.style.overflow = open ? 'hidden' : '';
     return () => {
@@ -29,7 +27,6 @@ export function AppDrawer({ open, onClose }: AppDrawerProps) {
     };
   }, [open]);
 
-  // Fecha ao trocar de rota
   useEffect(() => {
     onClose();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -46,7 +43,7 @@ export function AppDrawer({ open, onClose }: AppDrawerProps) {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
             onClick={onClose}
-            className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] lg:hidden"
+            className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[2px] lg:hidden"
             aria-hidden
           />
 
@@ -55,12 +52,12 @@ export function AppDrawer({ open, onClose }: AppDrawerProps) {
             initial={{ x: '-100%' }}
             animate={{ x: 0 }}
             exit={{ x: '-100%' }}
-            transition={{ type: 'tween', duration: 0.25 }}
+            transition={{ type: 'tween', duration: 0.22 }}
             role="dialog"
             aria-modal="true"
             aria-label="Menu principal"
             className="
-              fixed inset-y-0 left-0 z-50 flex w-[85%] max-w-sm flex-col
+              fixed inset-y-0 left-0 z-50 flex w-[85%] max-w-xs flex-col
               bg-[var(--color-surface-card)] shadow-2xl
               lg:hidden
             "
@@ -70,8 +67,8 @@ export function AppDrawer({ open, onClose }: AppDrawerProps) {
               onClick={onClose}
               aria-label="Fechar menu"
               className="
-                absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center
-                rounded-full bg-white/20 text-white transition hover:bg-white/30
+                absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center
+                rounded-xl text-[var(--color-text-muted)] transition hover:bg-[var(--color-surface-card)] hover:text-[var(--color-text-main)]
               "
             >
               <X className="h-5 w-5" />
