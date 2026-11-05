@@ -4,6 +4,7 @@ export type User = {
   id: string;
   email: string;
   role: 'USUARIO_PRINCIPAL' | 'ADMIN' | 'CAREGIVER' | 'DEPENDENTE';
+  profile?: { id: string } | null;
 };
 
 export interface AuthContextData {
