@@ -70,3 +70,19 @@ export function medicationDisplayName(t: Treatment): string {
     'Medicamento sem nome'
   );
 }
+
+
+/**
+ * Normaliza um princípio ativo para comparação (mesma regra do backend):
+ * remove acentos, colapsa espaços, lowercase.
+ * Ex: "Ácido Acetilsalicílico" → "acido acetilsalicilico"
+ */
+export function normalizePrinciple(raw: string | null | undefined): string {
+  if (!raw) return '';
+  return raw
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}

@@ -52,10 +52,10 @@ export function MedicationPicker({ value, onChange }: MedicationPickerProps) {
     onChange({
       medication_id: m.id,
       custom_name: null,
-      active_principle: m.active_principle,   // ⬅️ passa direto
+      active_principle: m.active_principle,
     });
     setSelectedLabel(
-      `${m.commercial_name}${m.presentation ? ` · ${m.presentation}` : ''}`,
+      `${m.active_principle}${m.commercial_name ? ` (${m.commercial_name})` : ''}${m.presentation ? ` · ${m.presentation}` : ''}`,
     );
     setDropdownOpen(false);
     setSearchTerm('');
@@ -180,11 +180,10 @@ export function MedicationPicker({ value, onChange }: MedicationPickerProps) {
                             </span>
                             <div className="min-w-0 flex-1">
                               <p className="truncate text-sm font-semibold text-[var(--color-text-main)]">
-                                {m.commercial_name}
+                                {m.active_principle}
                               </p>
                               <p className="truncate text-xs text-[var(--color-text-muted)]">
-                                {m.active_principle}
-                                {m.presentation ? ` · ${m.presentation}` : ''}
+                                {m.commercial_name}{m.presentation ? ` · ${m.presentation}` : ''}
                               </p>
                             </div>
                           </button>

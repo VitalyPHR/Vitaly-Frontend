@@ -160,10 +160,13 @@ export function TreatmentDetailPage() {
       : {},
   );
 
-  const { interactions: relatedInteractions } = useMedicationInteractionsWithProfile(
-  treatment?.medication_principle,     // ⬅️ direto do tratamento
+  const {
+  interactions: relatedInteractions,
+  allInteractions,
+} = useMedicationInteractionsWithProfile(
+  treatment?.medication_principle,
   treatment?.profile,
-  treatment?.medication,               // exclui ele mesmo do check
+  treatment?.medication,
 );
 
   const treatmentProfileId = treatment?.profile ?? activeProfile?.id ?? '';
@@ -486,6 +489,8 @@ export function TreatmentDetailPage() {
       {relatedInteractions.length > 0 && (
         <MedicationInteractionAlert
           interactions={relatedInteractions}
+          fallbackInteractions={allInteractions}
+          targetPrinciple={treatment.medication_principle ?? name}
           medicationName={name}
           variant="card"
         />

@@ -74,11 +74,12 @@ export function TreatmentNewPage() {
   });
   const {
     interactions: newMedicationInteractions,
+    allInteractions,
     isLoading: checkingInteractions,
-    rawCount,
   } = useMedicationInteractionsWithProfile(
     medication.active_principle,
     activeProfile.id,
+    medication.medication_id,
   );
   const [dosageInstruction, setDosageInstruction] = useState('');
   const [prescribingDoctor, setPrescribingDoctor] = useState('');
@@ -233,6 +234,9 @@ export function TreatmentNewPage() {
           {medication.active_principle && (
             <MedicationInteractionAlert
               interactions={newMedicationInteractions}
+              fallbackInteractions={allInteractions}
+              targetPrinciple={medication.active_principle}
+              medicationName={medication.custom_name ?? undefined}
               isLoading={checkingInteractions}
               showEmpty
               variant="banner"
