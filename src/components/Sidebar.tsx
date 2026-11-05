@@ -15,7 +15,7 @@ export default function Sidebar() {
   const navItems = [
     { label: "Dashboard", path: ROUTE_PATHS.DASHBOARD, icon: LayoutDashboard },
     { label: "Prontuários", path: ROUTE_PATHS.PRONTUARIOS, icon: FileText },
-    { label: "IA Diagnóstico", path: ROUTE_PATHS.AI_DIAGNOSIS, icon: Sparkles, isPro: true },
+    { label: "Assistente Vitaly", path: ROUTE_PATHS.AI_DIAGNOSIS, icon: Sparkles, isPro: true },
     { label: "Prescrições", path: ROUTE_PATHS.TREATMENTS, icon: Pill },
     { label: "Linha do Tempo", path: ROUTE_PATHS.TIMELINE, icon: Clock3 },
   ];

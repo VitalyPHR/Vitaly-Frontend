@@ -37,7 +37,7 @@ const SECTIONS: DrawerSection[] = [
   {
     title: 'Saúde',
     items: [
-      { to: ROUTE_PATHS.AI_DIAGNOSIS, label: 'IA Diagnóstico', icon: Brain },
+      { to: ROUTE_PATHS.AI_DIAGNOSIS, label: 'Assistente Vitaly', icon: Brain },
       { to: ROUTE_PATHS.DOCUMENTS, label: 'Documentos', icon: FileText },
     ],
   },

@@ -1,15 +1,14 @@
+import { useProfile } from '@/hooks/useProfile';
+import { grantAiConsent, sendAiMessage } from '@/services/aiServices';
+import { isAxiosError } from 'axios';
 import { useEffect, useRef, useState } from 'react';
 import {
   BrainCircuit,
   Sparkles,
   Send,
-  Paperclip,
-  ImagePlus,
-  X,
   Pill,
   ShieldAlert,
   ArrowLeftRight,
-  Camera,
   Bot,
   User,
   Trash2,
@@ -19,11 +18,7 @@ type Message = {
   id: string;
   role: 'user' | 'assistant';
   content: string;
-  image?: string;
 };
-
-const integrationNotice =
-  'O assistente de IA está temporariamente indisponível. Suas perguntas e imagens permanecem apenas nesta tela e não serão enviadas.';
 
 const suggestions = [
   {
@@ -44,12 +39,6 @@ const suggestions = [
     description: 'Posso combinar medicamentos?',
     question: 'Como verificar interações entre medicamentos?',
   },
-  {
-    icon: Camera,
-    title: 'Analisar embalagem',
-    description: 'Envie a foto de um remédio',
-    question: '',
-  },
 ];
 
 const welcomeMessage: Message = {
@@ -60,14 +49,21 @@ const welcomeMessage: Message = {
 };
 
 export function IADiagnosticoPage() {
+  const { activeProfile } = useProfile();
+  if (!activeProfile) return <p role="status">Selecione um perfil para usar o assistente.</p>;
+  return <AiChat key={activeProfile.id} profileId={activeProfile.id} />;
+}
+
+function AiChat({ profileId }: { profileId: string }) {
+  const [chatId, setChatId] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const [needsConsent, setNeedsConsent] = useState(false);
+
   const [messages, setMessages] = useState<Message[]>([welcomeMessage]);
 
   const [input, setInput] = useState('');
-  const [image, setImage] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -85,53 +81,58 @@ export function IADiagnosticoPage() {
     textarea.style.height = `${Math.min(textarea.scrollHeight, 160)}px`;
   }, [input]);
 
-  useEffect(() => {
-    return () => {
-      if (imagePreview) URL.revokeObjectURL(imagePreview);
-    };
-  }, [imagePreview]);
-
-  function handleImageSelect(event: React.ChangeEvent<HTMLInputElement>) {
+  async function sendMessage() {
+    const text = input.trim();
+    if (!text || sending || needsConsent) return;
+    setSending(true);
     setError(null);
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
-
-    if (!allowedTypes.includes(file.type)) {
-      setError('Selecione uma imagem JPG, PNG ou WEBP.');
-      event.target.value = '';
-      return;
+    try {
+      const response = await sendAiMessage(profileId, text, chatId ?? undefined);
+      setChatId(response.chat_id);
+      setMessages((current) => [...current,
+        { id: `${response.request_id}-user`, role: 'user', content: text },
+        { id: `${response.request_id}-assistant`, role: 'assistant', content: response.answer },
+      ]);
+      setInput('');
+    } catch (cause) {
+      if (isAxiosError(cause) && cause.response?.status === 403 &&
+          String(cause.response.data?.detail ?? '').includes('consentimento')) {
+        setNeedsConsent(true);
+      } else if (isAxiosError(cause) && cause.response?.status === 429) {
+        setError('Limite de solicitações atingido. Aguarde um minuto e tente novamente.');
+      } else if (isAxiosError(cause) && cause.response?.status === 503) {
+        setError('O assistente está temporariamente indisponível. Tente novamente em instantes.');
+      } else if (isAxiosError(cause) && cause.response?.status === 400) {
+        const detail = cause.response.data?.message ?? cause.response.data?.detail;
+        setError(Array.isArray(detail) ? String(detail[0]) : typeof detail === 'string' ? detail :
+          'Confira a pergunta e tente novamente.');
+      } else {
+        setError('Não foi possível enviar a mensagem. Confira sua conexão e tente novamente.');
+      }
+    } finally {
+      setSending(false);
     }
-
-    if (file.size > 5 * 1024 * 1024) {
-      setError('A imagem deve ter no máximo 5 MB.');
-      event.target.value = '';
-      return;
-    }
-
-    setImage(file);
-    setImagePreview(URL.createObjectURL(file));
-    event.target.value = '';
   }
 
-  function removeImage() {
-    setImage(null);
-    setImagePreview(null);
-  }
-
-  function sendMessage() {
-    if (!input.trim() && !image) return;
-    // Backend contract unavailable: do not send health data to an assumed endpoint.
-    // Keep the draft and attachment until the integration can be confirmed.
-    setError(integrationNotice);
+  async function acceptConsent() {
+    if (sending) return;
+    setSending(true);
+    setError(null);
+    try {
+      await grantAiConsent(profileId);
+      setNeedsConsent(false);
+    } catch {
+      setError('Não foi possível registrar o consentimento. Tente novamente.');
+    } finally {
+      setSending(false);
+    }
   }
 
   function clearConversation() {
     setError(null);
     setMessages([welcomeMessage]);
     setInput('');
-    removeImage();
+    setChatId(null);
   }
 
   function handleKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
@@ -141,7 +142,7 @@ export function IADiagnosticoPage() {
       !event.nativeEvent.isComposing
     ) {
       event.preventDefault();
-      sendMessage();
+      void sendMessage();
     }
   }
 
@@ -157,7 +158,7 @@ export function IADiagnosticoPage() {
 
             <div>
               <h1 className="text-xl font-bold text-slate-900 md:text-2xl">
-                IA Diagnóstico
+                Assistente Vitaly
               </h1>
               <p className="text-sm text-slate-500">
                 Seu assistente inteligente de medicamentos
@@ -168,6 +169,7 @@ export function IADiagnosticoPage() {
           <button
             type="button"
             onClick={clearConversation}
+            disabled={sending}
             aria-label="Nova conversa"
             className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
           >
@@ -176,13 +178,6 @@ export function IADiagnosticoPage() {
           </button>
         </div>
       </div>
-
-      <p
-        role="status"
-        className="shrink-0 border-b border-amber-200 bg-amber-50 px-5 py-3 text-xs text-amber-900"
-      >
-        {integrationNotice}
-      </p>
 
       {/* ÁREA DAS MENSAGENS */}
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6 md:px-8">
@@ -232,14 +227,6 @@ export function IADiagnosticoPage() {
                     : 'rounded-tl-sm border border-slate-200 bg-white text-slate-700'
                 }`}
               >
-                {message.image && (
-                  <img
-                    src={message.image}
-                    alt="Imagem enviada pelo usuário"
-                    className="mb-3 max-h-64 max-w-full rounded-lg object-contain"
-                  />
-                )}
-
                 <p className="whitespace-pre-wrap break-words">
                   {message.content}
                 </p>
@@ -257,13 +244,9 @@ export function IADiagnosticoPage() {
                     key={item.title}
                     type="button"
                     onClick={() => {
-                      if (!item.question) {
-                        fileInputRef.current?.click();
-                      } else {
-                        setInput(item.question);
-                        setError(null);
-                        textareaRef.current?.focus();
-                      }
+                      setInput(item.question);
+                      setError(null);
+                      textareaRef.current?.focus();
                     }}
                     className="rounded-2xl border border-slate-200 bg-white p-4 text-left transition hover:border-[#0e7168] hover:shadow-md"
                   >
@@ -283,12 +266,21 @@ export function IADiagnosticoPage() {
           )}
 
           <div ref={messagesEndRef} />
+          {sending && <p role="status" className="text-center text-sm text-slate-600">Aguardando resposta...</p>}
         </div>
       </div>
 
       {/* CAMPO DE DIGITAÇÃO FIXO NO RODAPÉ DA ÁREA */}
       <div className="shrink-0 border-t border-slate-200 bg-white px-4 py-4 md:px-8">
         <div className="mx-auto max-w-4xl">
+          {needsConsent && (
+            <div className="mb-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+              <p>Para usar o assistente com este perfil, autorize o envio da sua pergunta e das informações de alergias e medicamentos a um provedor externo de IA. A conversa será salva no Vitaly.</p>
+              <button type="button" onClick={() => void acceptConsent()} disabled={sending} className="mt-3 rounded-lg bg-[#0e7168] px-4 py-2 font-semibold text-white disabled:opacity-50">
+                Autorizo o uso da IA
+              </button>
+            </div>
+          )}
           {error && (
             <p
               id="chat-error"
@@ -300,30 +292,12 @@ export function IADiagnosticoPage() {
           )}
 
           <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm transition focus-within:border-[#0e7168]">
-            {imagePreview && (
-              <div className="relative mb-3 inline-block">
-                <img
-                  src={imagePreview}
-                  alt="Pré-visualização do anexo"
-                  className="h-24 w-24 rounded-xl border border-slate-200 object-cover"
-                />
-
-                <button
-                  type="button"
-                  onClick={removeImage}
-                  className="absolute -right-2 -top-2 rounded-full bg-red-500 p-1 text-white"
-                  aria-label="Remover imagem"
-                >
-                  <X size={14} />
-                </button>
-              </div>
-            )}
-
             <textarea
               ref={textareaRef}
               value={input}
               onChange={(event) => setInput(event.target.value)}
               onKeyDown={handleKeyDown}
+              maxLength={4000}
               placeholder="Pergunte qualquer coisa sobre medicamentos..."
               aria-label="Pergunta sobre medicamentos"
               aria-describedby={
@@ -334,44 +308,12 @@ export function IADiagnosticoPage() {
             />
 
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  onChange={handleImageSelect}
-                  className="hidden"
-                />
-
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  title="Anexar imagem"
-                  aria-label="Anexar imagem"
-                  className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-[#0e7168]"
-                >
-                  <Paperclip size={20} />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  title="Enviar foto"
-                  aria-label="Enviar foto"
-                  className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-[#0e7168]"
-                >
-                  <ImagePlus size={20} />
-                </button>
-
-                <span className="hidden text-xs text-slate-400 sm:inline">
-                  PNG, JPG ou WEBP • Até 5 MB
-                </span>
-              </div>
+              <span className="text-xs text-slate-500">Somente texto por enquanto</span>
 
               <button
                 type="button"
                 onClick={() => void sendMessage()}
-                disabled={!input.trim() && !image}
+                disabled={!input.trim() || sending || needsConsent}
                 className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0e7168] text-white transition hover:bg-[#095a52] disabled:cursor-not-allowed disabled:opacity-40"
                 aria-label="Enviar mensagem"
               >
