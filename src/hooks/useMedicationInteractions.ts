@@ -7,30 +7,12 @@ import { parsePrinciples, normalizePrinciple } from '@/utils/treatmentHelpers';
 import type { MedicationInteraction } from '@/types';
 
 export interface ResolvedInteraction {
-  /** O registro cru, como veio da API */
   raw: MedicationInteraction;
-  /** Nome do princípio do "outro lado" (ex: "ACIDO ACETILSALICILICO") */
   otherPrinciple: string;
-  /** Nome comercial do "outro lado" (ex: "TYLENOL") */
   otherCommercialName: string | null;
-  /** UUID do "outro lado" */
   otherMedicationId: string;
 }
 
-/**
- * Interações entre um medicamento-alvo e os medicamentos ativos do perfil,
- * comparando SEMPRE por princípio ativo normalizado (não por UUID).
- *
- * Motivo: o backend grava interações por FK de medicamentos, mas o usuário
- * pode ter cadastrado uma marca diferente do mesmo princípio. Comparar por
- * princípio garante match correto independente da marca escolhida.
- *
- * @param principle           - active_principle do medicamento-alvo
- * @param profileId           - perfil
- * @param targetMedicationId  - UUID do medicamento em análise (opcional; só
- *                              pra desambiguar quando houver 2 lados do
- *                              mesmo princípio — raro mas possível)
- */
 export function useMedicationInteractionsWithProfile(
   principle: string | null | undefined,
   profileId: string | undefined,
@@ -42,7 +24,8 @@ export function useMedicationInteractionsWithProfile(
     [principle],
   );
 
-  const { data: treatments } = useTreatments(profileId, { status: 'ATIVO' });
+  const treatmentsQuery = useTreatments(profileId, { status: 'ATIVO' });
+  const { data: treatments } = treatmentsQuery;
 
   // IDs de medicamentos ativos que NÃO são o target
   const otherActiveIds = useMemo(() => {
@@ -67,54 +50,52 @@ export function useMedicationInteractionsWithProfile(
     })),
   });
 
-  const isLoading = results.some((r) => r.isLoading);
-
-  // ── Resolve cada interação: qual é o "outro lado" e é real? ──
-  const resolveInteraction = (
-    inter: MedicationInteraction,
-  ): ResolvedInteraction | null => {
-    const aPrincipleNorm = normalizePrinciple(inter.medication_a_principle);
-    const bPrincipleNorm = normalizePrinciple(inter.medication_b_principle);
-
-    const aIsTarget = aPrincipleNorm === targetPrincipleNorm;
-    const bIsTarget = bPrincipleNorm === targetPrincipleNorm;
-
-    // Mesmo medicamento dos dois lados → não é interação real
-    if (aIsTarget && bIsTarget) return null;
-
-    // Nenhum lado é o target → não é sobre esse medicamento
-    if (!aIsTarget && !bIsTarget) return null;
-
-    // Escolhe o "outro lado" (aquele que NÃO é o target)
-    const isAB = aIsTarget; // se A é target, o outro é B
-    const otherId = isAB ? inter.medication_b : inter.medication_a;
-    const otherPrinciple = isAB
-      ? inter.medication_b_principle
-      : inter.medication_a_principle;
-    const otherName = isAB
-      ? inter.medication_b_name
-      : inter.medication_a_name;
-
-    return {
-      raw: inter,
-      otherPrinciple,
-      otherCommercialName: otherName ?? null,
-      otherMedicationId: otherId,
-    };
-  };
+  // Inclui loading dos treatments (senão o fallback pisca antes)
+  const isLoading =
+    (!!principle && results.some((r) => r.isLoading)) ||
+    (!!principle && treatmentsQuery.isLoading);
 
   // ── Relevantes (o outro lado está ATIVO no perfil) ──
   const interactions = useMemo<ResolvedInteraction[]>(() => {
+    if (!targetPrincipleNorm) return [];
+
+    const resolve = (
+      inter: MedicationInteraction,
+    ): ResolvedInteraction | null => {
+      const aNorm = normalizePrinciple(inter.medication_a_principle);
+      const bNorm = normalizePrinciple(inter.medication_b_principle);
+
+      const aIsTarget = aNorm === targetPrincipleNorm;
+      const bIsTarget = bNorm === targetPrincipleNorm;
+
+      if (aIsTarget && bIsTarget) return null;
+      if (!aIsTarget && !bIsTarget) return null;
+
+      const isAB = aIsTarget;
+      const otherId = isAB ? inter.medication_b : inter.medication_a;
+      const otherPrinciple = isAB
+        ? inter.medication_b_principle
+        : inter.medication_a_principle;
+      const otherName = isAB
+        ? inter.medication_b_name
+        : inter.medication_a_name;
+
+      return {
+        raw: inter,
+        otherPrinciple,
+        otherCommercialName: otherName ?? null,
+        otherMedicationId: otherId,
+      };
+    };
+
     const seen = new Set<string>();
     const out: ResolvedInteraction[] = [];
 
     for (const r of results) {
       if (!r.data) continue;
       for (const inter of r.data.results) {
-        const resolved = resolveInteraction(inter);
+        const resolved = resolve(inter);
         if (!resolved) continue;
-
-        // O outro lado precisa estar entre os medicamentos ativos do perfil
         if (!otherActiveIds.has(resolved.otherMedicationId)) continue;
 
         const pairKey =
@@ -133,15 +114,47 @@ export function useMedicationInteractionsWithProfile(
     return out;
   }, [results, otherActiveIds, targetPrincipleNorm]);
 
-  // ── Todas (para fallback quando o perfil não tem outros) ──
+  // ── Todas (fallback quando o perfil não tem outros) ──
   const allInteractions = useMemo<ResolvedInteraction[]>(() => {
+    if (!targetPrincipleNorm) return [];
+
+    const resolve = (
+      inter: MedicationInteraction,
+    ): ResolvedInteraction | null => {
+      // mesma função acima
+      const aNorm = normalizePrinciple(inter.medication_a_principle);
+      const bNorm = normalizePrinciple(inter.medication_b_principle);
+
+      const aIsTarget = aNorm === targetPrincipleNorm;
+      const bIsTarget = bNorm === targetPrincipleNorm;
+
+      if (aIsTarget && bIsTarget) return null;
+      if (!aIsTarget && !bIsTarget) return null;
+
+      const isAB = aIsTarget;
+      const otherId = isAB ? inter.medication_b : inter.medication_a;
+      const otherPrinciple = isAB
+        ? inter.medication_b_principle
+        : inter.medication_a_principle;
+      const otherName = isAB
+        ? inter.medication_b_name
+        : inter.medication_a_name;
+
+      return {
+        raw: inter,
+        otherPrinciple,
+        otherCommercialName: otherName ?? null,
+        otherMedicationId: otherId,
+      };
+    };
+
     const seen = new Set<string>();
     const out: ResolvedInteraction[] = [];
 
     for (const r of results) {
       if (!r.data) continue;
       for (const inter of r.data.results) {
-        const resolved = resolveInteraction(inter);
+        const resolved = resolve(inter);
         if (!resolved) continue;
 
         const pairKey =

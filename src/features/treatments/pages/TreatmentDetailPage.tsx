@@ -485,16 +485,19 @@ export function TreatmentDetailPage() {
         <StockSection treatment={treatment} status={stock} />
       )}
 
-      {/* Interações */}
-      {relatedInteractions.length > 0 && (
-        <MedicationInteractionAlert
-          interactions={relatedInteractions}
-          fallbackInteractions={allInteractions}
-          targetPrinciple={treatment.medication_principle ?? name}
-          medicationName={name}
-          variant="card"
-        />
-      )}
+      <div className='mb-4'>
+        {/* Interações */}
+        {treatment.medication_principle && (
+          <MedicationInteractionAlert
+            interactions={relatedInteractions}
+            fallbackInteractions={allInteractions}
+            targetPrinciple={treatment.medication_principle}
+            medicationName={name}
+            showEmpty
+            variant="card"
+          />
+        )}
+      </div>
 
       {/* Próximas doses (paginadas) */}
       {!isConcluded && (
