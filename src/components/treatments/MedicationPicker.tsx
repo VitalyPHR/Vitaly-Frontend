@@ -7,6 +7,7 @@ import type { Medication } from '@/types';
 export interface MedicationValue {
   medication_id: string | null;
   custom_name: string | null;
+  active_principle: string | null; 
 }
 
 interface MedicationPickerProps {
@@ -38,26 +39,30 @@ export function MedicationPicker({ value, onChange }: MedicationPickerProps) {
 
   const switchMode = (next: Mode) => {
     if (next === 'catalog') {
-      onChange({ medication_id: null, custom_name: null });
+      onChange({ medication_id: null, custom_name: null, active_principle: null });
       setSelectedLabel(null);
       setSearchTerm('');
     } else {
-      onChange({ medication_id: null, custom_name: '' });
+      onChange({ medication_id: null, custom_name: '', active_principle: null });
       setSelectedLabel(null);
     }
   };
 
   const selectMedication = (m: Medication) => {
-    onChange({ medication_id: m.id, custom_name: null });
+    onChange({
+      medication_id: m.id,
+      custom_name: null,
+      active_principle: m.active_principle,
+    });
     setSelectedLabel(
-      `${m.commercial_name}${m.presentation ? ` · ${m.presentation}` : ''}`,
+      `${m.active_principle}${m.commercial_name ? ` (${m.commercial_name})` : ''}${m.presentation ? ` · ${m.presentation}` : ''}`,
     );
     setDropdownOpen(false);
     setSearchTerm('');
   };
 
   const clearSelection = () => {
-    onChange({ medication_id: null, custom_name: null });
+    onChange({ medication_id: null, custom_name: null, active_principle: null });
     setSelectedLabel(null);
     setSearchTerm('');
   };
@@ -151,7 +156,7 @@ export function MedicationPicker({ value, onChange }: MedicationPickerProps) {
                         type="button"
                         onClick={() => {
                           switchMode('manual');
-                          onChange({ medication_id: null, custom_name: searchTerm });
+                          onChange({ medication_id: null, custom_name: searchTerm, active_principle: null });
                           setDropdownOpen(false);
                         }}
                         className="font-semibold text-[var(--color-vitaly-primary)] hover:underline"
@@ -175,11 +180,10 @@ export function MedicationPicker({ value, onChange }: MedicationPickerProps) {
                             </span>
                             <div className="min-w-0 flex-1">
                               <p className="truncate text-sm font-semibold text-[var(--color-text-main)]">
-                                {m.commercial_name}
+                                {m.active_principle}
                               </p>
                               <p className="truncate text-xs text-[var(--color-text-muted)]">
-                                {m.active_principle}
-                                {m.presentation ? ` · ${m.presentation}` : ''}
+                                {m.commercial_name}{m.presentation ? ` · ${m.presentation}` : ''}
                               </p>
                             </div>
                           </button>
@@ -203,6 +207,7 @@ export function MedicationPicker({ value, onChange }: MedicationPickerProps) {
             onChange({
               medication_id: null,
               custom_name: e.target.value,
+              active_principle: null
             })
           }
           placeholder="Ex: Losartana 50mg"

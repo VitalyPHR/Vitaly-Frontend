@@ -53,6 +53,8 @@ import type {
   MedicationInteraction,
 } from '@/types';
 import { SourceDocumentLink } from '@/components/documents/SourceDocumentLink';
+import { MedicationInteractionAlert } from '@/components/treatments/MedicationInteractionAlert';
+import { useMedicationInteractionsWithProfile } from '@/hooks/useMedicationInteractions';
 
 // ─────────────────────────────────────────────────────────────
 // Helpers de data
@@ -158,9 +160,14 @@ export function TreatmentDetailPage() {
       : {},
   );
 
-  const { interactions: profileInteractions } = useProfileInteractions(
-    treatment?.profile,
-  );
+  const {
+  interactions: relatedInteractions,
+  allInteractions,
+} = useMedicationInteractionsWithProfile(
+  treatment?.medication_principle,
+  treatment?.profile,
+  treatment?.medication,
+);
 
   const treatmentProfileId = treatment?.profile ?? activeProfile?.id ?? '';
   const updateMutation = useUpdateTreatment(treatmentProfileId);
@@ -271,15 +278,6 @@ export function TreatmentDetailPage() {
   const history = allSchedules
     .filter((s) => s.status !== 'PENDENTE')
     .slice(0, 20);
-
-  // Interações só deste medicamento com outros ativos do perfil
-  const relatedInteractions = treatment.medication
-    ? profileInteractions.filter(
-        (i) =>
-          i.medication_a === treatment.medication ||
-          i.medication_b === treatment.medication,
-      )
-    : [];
 
   // ── Actions ────────────────────────────────────────────
   const handleConfirm = async (scheduleId: string) => {
@@ -487,10 +485,19 @@ export function TreatmentDetailPage() {
         <StockSection treatment={treatment} status={stock} />
       )}
 
-      {/* Interações */}
-      {relatedInteractions.length > 0 && (
-        <InteractionsInline interactions={relatedInteractions} name={name} />
-      )}
+      <div className='mb-4'>
+        {/* Interações */}
+        {treatment.medication_principle && (
+          <MedicationInteractionAlert
+            interactions={relatedInteractions}
+            fallbackInteractions={allInteractions}
+            targetPrinciple={treatment.medication_principle}
+            medicationName={name}
+            showEmpty
+            variant="card"
+          />
+        )}
+      </div>
 
       {/* Próximas doses (paginadas) */}
       {!isConcluded && (
