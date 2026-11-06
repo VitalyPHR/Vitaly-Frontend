@@ -207,10 +207,21 @@ export function LoginPage() {
         gender: 'M', birthDate: '', terms: false, privacy: false, marketingConsent: false,
       });
     } catch (error: any) {
+      const responseData = error?.response?.data;
+      const fieldError = responseData && typeof responseData === 'object'
+        ? Object.entries(responseData).find(([, value]) =>
+            typeof value === 'string' ||
+            (Array.isArray(value) && typeof value[0] === 'string'),
+          )
+        : undefined;
+      const validationMessage = fieldError
+        ? `${fieldError[0]}: ${Array.isArray(fieldError[1]) ? fieldError[1][0] : fieldError[1]}`
+        : undefined;
       setToast({
         message:
-          error?.response?.data?.detail ||
-          error?.response?.data?.message ||
+          responseData?.detail ||
+          responseData?.message ||
+          validationMessage ||
           'Erro ao cadastrar.',
         type: 'error',
       });
@@ -226,6 +237,7 @@ export function LoginPage() {
 
   // ── Google ─────────────────────────────────────────────────
   const handleGoogleLogin = async () => {
+    if (authLoading) return;
     const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
     const googleApi = (window as any).google;
 
@@ -234,21 +246,48 @@ export function LoginPage() {
     if (!googleApi?.accounts?.oauth2)
       return setToast({ message: 'Google Identity Services ainda não carregou. Tente novamente.', type: 'error' });
 
+    const showGoogleError = (error: unknown) => {
+      const failure = error as {
+        response?: { data?: { detail?: string } };
+        message?: string;
+      };
+      setToast({
+        message: failure.response?.data?.detail || failure.message || 'Erro ao autenticar com Google.',
+        type: 'error',
+      });
+      setAuthLoading(false);
+    };
+
+    setAuthLoading(true);
     try {
       const tokenClient = googleApi.accounts.oauth2.initTokenClient({
         client_id: clientId,
         scope: 'openid email profile',
         callback: async (response: { access_token?: string; error?: string }) => {
-          if (response.error) throw new Error(response.error);
-          if (!response.access_token) throw new Error('Token de acesso do Google não foi retornado.');
-          await loginWithGoogle(response.access_token, undefined);
-          setToast({ message: 'Login com Vitaly realizado com sucesso!', type: 'success' });
-          navigate(redirectTo || ROUTE_PATHS.DASHBOARD, { replace: true });
+          try {
+            if (response.error) throw new Error(response.error);
+            if (!response.access_token) throw new Error('Token de acesso do Google não foi retornado.');
+            const user = await loginWithGoogle(response.access_token);
+            if (!user) throw new Error('Não foi possível carregar sua sessão. Tente entrar novamente.');
+            setToast({ message: 'Login com Vitaly realizado com sucesso!', type: 'success' });
+            navigate(redirectTo || ROUTE_PATHS.DASHBOARD, { replace: true });
+          } catch (error: unknown) {
+            showGoogleError(error);
+          } finally {
+            setAuthLoading(false);
+          }
+        },
+        error_callback: (error: { type?: string }) => {
+          showGoogleError(new Error(
+            error.type === 'popup_closed'
+              ? 'A janela do Google foi fechada. Tente novamente.'
+              : 'Não foi possível abrir o login do Google. Verifique se o navegador permite pop-ups.',
+          ));
         },
       });
       tokenClient.requestAccessToken({ prompt: 'consent' });
-    } catch (error: any) {
-      setToast({ message: error?.message || 'Erro ao autenticar com Google.', type: 'error' });
+    } catch (error: unknown) {
+      showGoogleError(error);
     }
   };
 
@@ -332,7 +371,7 @@ export function LoginPage() {
             <hr className="flex-1 border-white/20" />
           </div>
 
-          <AuthButton variant="glass" type="button" onClick={handleGoogleLogin}>
+          <AuthButton variant="glass" type="button" onClick={handleGoogleLogin} disabled={authLoading}>
             <span className="text-base font-bold text-white">
               <Icon name="google" />
             </span>
