@@ -20,6 +20,7 @@ import {
 import { ROUTE_PATHS } from '@/routes/routePaths';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
+import { useLogoutModal } from '@/hooks/useLogoutModal';
 
 type DrawerItem = { to: string; label: string; icon: LucideIcon };
 type DrawerSection = { title: string; items: DrawerItem[] };
@@ -70,10 +71,11 @@ export function DrawerContent({ variant, onNavigate }: DrawerContentProps) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { activeProfile } = useProfile();
+  const { openLogout } = useLogoutModal();
 
   const handleLogout = () => {
     onNavigate?.();
-    navigate(ROUTE_PATHS.LOGOUT);
+    openLogout();
   };
 
   const initials =
