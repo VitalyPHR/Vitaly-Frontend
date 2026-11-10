@@ -75,6 +75,17 @@ export const authService = {
     
   },
 
+  async passwordChange(data: {
+    new_password1: string;
+    new_password2: string;
+  }) {
+    const response = await api.post<{ detail: string }>(
+      '/auth/password/change/',
+      data,
+    );
+    return response.data;
+  },
+
   async getProfile() {
     const response = await api.get('/auth/user/');
     console.log('Profile retrieved:', response.data);

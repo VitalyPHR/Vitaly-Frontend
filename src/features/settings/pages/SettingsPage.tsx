@@ -23,6 +23,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
 import { useTheme } from '@/hooks/useTheme';
 import { ROUTE_PATHS } from '@/routes/routePaths';
+import { ChangePasswordModal } from '@/components/auth/ChangePasswordModal';
 
 const panel =
   'clinical-panel rounded-2xl border border-border-subtle bg-surface-card';
@@ -43,6 +44,7 @@ export function SettingsPage() {
   const { isDark, isElderly, toggleDarkMode, toggleElderlyMode, setMode } =
     useTheme();
   const [feedback, setFeedback] = useState('');
+  const [passwordModalOpen, setPasswordModalOpen] = useState(false);
 
   const toggleDark = () => {
     toggleDarkMode();
@@ -225,11 +227,11 @@ export function SettingsPage() {
                 description="Consulte e atualize suas informações no perfil da conta."
                 to={ROUTE_PATHS.PROFILE}
               />
-              <SettingsLink
+              <SettingsButton
                 icon={KeyRound}
-                title="Redefinir senha"
-                description="Solicite um link de recuperação para o seu e-mail."
-                to={ROUTE_PATHS.FORGOT_PASSWORD}
+                title="Alterar senha"
+                description="Troque a senha da sua conta agora mesmo."
+                onClick={() => setPasswordModalOpen(true)}
               />
             </div>
           </SettingsSection>
@@ -310,6 +312,10 @@ export function SettingsPage() {
           </SettingsSection>
         </div>
       </div>
+      <ChangePasswordModal
+        isOpen={passwordModalOpen}
+        onClose={() => setPasswordModalOpen(false)}
+      />
     </div>
   );
 }
@@ -439,5 +445,40 @@ function SettingsLink({
         aria-hidden="true"
       />
     </Link>
+  );
+}
+
+function SettingsButton({
+  icon: Icon,
+  title,
+  description,
+  onClick,
+}: {
+  icon: LucideIcon;
+  title: string;
+  description: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="group flex min-h-16 w-full items-center gap-3 rounded-xl px-2 py-4 text-left transition-colors hover:bg-surface-bg"
+    >
+      <Icon
+        className="h-5 w-5 shrink-0 text-vitaly-primary"
+        aria-hidden="true"
+      />
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-semibold">{title}</span>
+        <span className="mt-1 block text-sm leading-relaxed text-text-muted">
+          {description}
+        </span>
+      </span>
+      <ArrowRight
+        className="h-4 w-4 shrink-0 text-text-muted transition-colors group-hover:text-vitaly-primary"
+        aria-hidden="true"
+      />
+    </button>
   );
 }

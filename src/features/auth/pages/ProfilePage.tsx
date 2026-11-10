@@ -29,6 +29,7 @@ import { profileService } from '@/services/profileService';
 import { qk } from '@/lib/queryKeys';
 import { ROUTE_PATHS } from '@/routes/routePaths';
 import type { User as AuthUser } from '@/contexts/AuthContext';
+import { ChangePasswordModal } from '@/components/auth/ChangePasswordModal';
 import type { Profile, ProfileSummary, UpdateProfilePayload } from '@/types';
 
 const panel =
@@ -72,6 +73,7 @@ export function ProfilePage() {
   const { user } = useAuth();
   const { setActiveProfile } = useProfile();
   const { isDark, isElderly, toggleDarkMode, toggleElderlyMode } = useTheme();
+  const [passwordModalOpen, setPasswordModalOpen] = useState(false);
   const queryClient = useQueryClient();
   const profileKey = ['profiles', 'me', user?.id] as const;
   const profileQuery = useQuery({
@@ -419,11 +421,11 @@ export function ProfilePage() {
               id="security-title"
             />
             <div className="mt-2 divide-y divide-border-subtle">
-              <ActionLink
+              <ActionButton
                 icon={KeyRound}
-                title="Redefinir senha"
-                description="Solicite um link de recuperação por e-mail."
-                to={ROUTE_PATHS.FORGOT_PASSWORD}
+                title="Alterar senha"
+                description="Troque a senha da sua conta agora mesmo."
+                onClick={() => setPasswordModalOpen(true)}
               />
               <ActionLink
                 icon={ShieldCheck}
@@ -435,6 +437,10 @@ export function ProfilePage() {
           </section>
         </div>
       </div>
+      <ChangePasswordModal
+        isOpen={passwordModalOpen}
+        onClose={() => setPasswordModalOpen(false)}
+      />
     </div>
   );
 }
@@ -721,6 +727,39 @@ function Preference({
     </div>
   );
 }
+
+function ActionButton({
+  icon: Icon,
+  title,
+  description,
+  onClick,
+}: {
+  icon: LucideIcon;
+  title: string;
+  description: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex w-full items-center gap-3 rounded-lg py-5 text-left transition hover:bg-surface-bg ${focus}`}
+    >
+      <Icon className="h-5 w-5 shrink-0 text-text-muted" aria-hidden="true" />
+      <div className="min-w-0 flex-1">
+        <h3 className="text-sm font-medium">{title}</h3>
+        <p className="mt-1 text-xs leading-relaxed text-text-muted">
+          {description}
+        </p>
+      </div>
+      <ChevronRight
+        className="h-4 w-4 shrink-0 text-text-muted"
+        aria-hidden="true"
+      />
+    </button>
+  );
+}
+
 function ActionLink({
   icon: Icon,
   title,
