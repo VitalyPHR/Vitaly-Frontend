@@ -114,6 +114,7 @@ export function ChangePasswordModal({
             show={showNew}
             onToggle={() => setShowNew((v) => !v)}
             autoComplete="new-password"
+            placeholder='Digite a nova senha'
           >
             <div className="mt-2">
               <div className="h-1 w-full overflow-hidden rounded-full bg-[var(--color-surface-bg)]">
@@ -144,6 +145,7 @@ export function ChangePasswordModal({
             show={showConfirm}
             onToggle={() => setShowConfirm((v) => !v)}
             autoComplete="new-password"
+            placeholder="Confirme nova senha"
           />
 
           {confirmPassword && confirmPassword !== newPassword && (
@@ -187,6 +189,7 @@ function PasswordField({
   onToggle,
   autoComplete,
   children,
+  placeholder
 }: {
   id: string;
   label: string;
@@ -195,6 +198,7 @@ function PasswordField({
   show: boolean;
   onToggle: () => void;
   autoComplete?: string;
+  placeholder?: string;
   children?: React.ReactNode;
 }) {
   return (
@@ -210,6 +214,7 @@ function PasswordField({
           onChange={(e) => onChange(e.target.value)}
           autoComplete={autoComplete}
           className={`${inputClass} pr-12`}
+          placeholder={placeholder}
         />
         <button
           type="button"
