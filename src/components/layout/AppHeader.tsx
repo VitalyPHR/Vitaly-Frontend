@@ -14,6 +14,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
 import { ROUTE_PATHS } from '@/routes/routePaths';
 import logoVitaly from '@/assets/logo-vitaly.svg';
+import { useLogoutModal } from '@/hooks/useLogoutModal';
 
 const PROFILE_TYPE_LABEL: Record<string, string> = {
   TITULAR: 'Titular',
@@ -28,6 +29,7 @@ interface AppHeaderProps {
 export function AppHeader({ onOpenDrawer }: AppHeaderProps) {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { openLogout } = useLogoutModal();
   const {
     activeProfile,
     availableProfiles,
@@ -65,10 +67,9 @@ export function AppHeader({ onOpenDrawer }: AppHeaderProps) {
   }, []);
 
     const handleLogout = () => {
-  setUserMenuOpen(false);
-  navigate(ROUTE_PATHS.LOGOUT);
-};
-
+      setUserMenuOpen(false);
+      openLogout();
+    };
   const initials =
     activeProfile?.full_name
       ?.split(' ')

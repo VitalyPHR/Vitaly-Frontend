@@ -24,6 +24,7 @@ import { useProfile } from '@/hooks/useProfile';
 import { useTheme } from '@/hooks/useTheme';
 import { ROUTE_PATHS } from '@/routes/routePaths';
 import { ChangePasswordModal } from '@/components/auth/ChangePasswordModal';
+import { useLogoutModal } from '@/hooks/useLogoutModal';
 
 const panel =
   'clinical-panel rounded-2xl border border-border-subtle bg-surface-card';
@@ -44,6 +45,7 @@ export function SettingsPage() {
   const { isDark, isElderly, toggleDarkMode, toggleElderlyMode, setMode } =
     useTheme();
   const [feedback, setFeedback] = useState('');
+  const { openLogout } = useLogoutModal();
   const [passwordModalOpen, setPasswordModalOpen] = useState(false);
 
   const toggleDark = () => {
@@ -301,13 +303,14 @@ export function SettingsPage() {
                   Saia da sua conta neste dispositivo.
                 </p>
               </div>
-              <Link
-                to={ROUTE_PATHS.LOGOUT}
+              <button
+                type="button"
+                onClick={openLogout}
                 className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-[var(--color-critical)] px-4 py-2 text-sm font-semibold text-[var(--color-critical)] transition-colors hover:bg-[var(--color-critical-bg)]"
               >
                 <LogOut className="h-4 w-4" aria-hidden="true" />
                 Sair da conta
-              </Link>
+              </button>
             </div>
           </SettingsSection>
         </div>
