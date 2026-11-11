@@ -28,6 +28,7 @@ import { DocumentsPage } from '@/features/documents/pages/DocumentsPage';
 import { EmergencyProfilePage } from '@/features/auth/pages/EmergencyProfile';
 import { TimelinePage } from '@/features/timeline/pages/TimelinePage';
 import { SettingsPage } from '@/features/settings/pages/SettingsPage';
+import { AuditLogsPage } from '@/features/audit/pages/AuditLogsPage';
 
 type RouteConfig = {
   path: string;
@@ -73,6 +74,7 @@ export const privateRoutes: RouteConfig[] = [
 
 
   { path: ROUTE_PATHS.SETTINGS, element: <SettingsPage /> },
+  { path: ROUTE_PATHS.AUDIT_LOGS, element: <AuditLogsPage /> },
   { path: ROUTE_PATHS.AI_DIAGNOSIS, element: <IADiagnosticoPage /> },
   { path: ROUTE_PATHS.DOCUMENTS, element: <DocumentsPage /> },
   { path: ROUTE_PATHS.DOCUMENT_UPLOAD, element: <div>Upload Document Page</div> },

@@ -15,6 +15,7 @@ export const ROUTE_PATHS = {
   PRONTUARIOS: '/prontuarios',
   PROFILE: '/profile',
   SETTINGS: '/settings',
+  AUDIT_LOGS: '/audit-logs',
   AI_DIAGNOSIS: '/ia-diagnostico',
   AGENDA: '/agenda',
 

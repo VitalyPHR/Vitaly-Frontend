@@ -3,12 +3,19 @@ import type { DateTimeString, UUID } from './common';
 export type AuditAction =
   | 'VISUALIZACAO'
   | 'CRIACAO'
+  | 'ACEITO'
   | 'EDICAO'
   | 'EXCLUSAO'
+  | 'REMOCAO'
   | 'COMPARTILHAMENTO'
+  | 'VINCULAR_USUARIO'
   | 'LOGIN'
   | 'LOGOUT'
+  | 'PASSWORD_RESET'
+  | 'PASSWORD_RESET_CONFIRM'
+  | 'PASSWORD_CHANGE'
   | 'REGISTRO'
+  | 'CONFIRM_DOSE'
   | 'CONSULTA_INTERACAO_EXTERNA';
 
   
