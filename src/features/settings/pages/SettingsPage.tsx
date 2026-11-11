@@ -15,6 +15,7 @@ import {
   Type,
   UserRound,
   Users,
+  ScrollText,
   type LucideIcon,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
@@ -241,6 +242,12 @@ export function SettingsPage() {
             description="Consulte as informações sobre o uso da plataforma."
           >
             <div className="divide-y divide-border-subtle">
+              <SettingsLink
+                icon={ScrollText}
+                title="Histórico de acessos"
+                description="Consulte quem acessou, criou ou alterou informações de saúde (LGPD)."
+                to={ROUTE_PATHS.AUDIT_LOGS}
+              />
               <SettingsLink
                 icon={ShieldCheck}
                 title="Política de privacidade"
