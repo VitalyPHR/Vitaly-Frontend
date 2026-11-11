@@ -7,17 +7,17 @@ const CONFIG: Record<
 > = {
   estoque_ok: {
     label: 'Estoque OK',
-    className: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    className: 'badge-success border-transparent',
     Icon: Package,
   },
   estoque_baixo: {
     label: 'Estoque baixo',
-    className: 'bg-amber-50 text-amber-700 border-amber-200',
+    className: 'badge-warning border-transparent',
     Icon: AlertCircle,
   },
   esgotado: {
     label: 'Esgotado',
-    className: 'bg-red-50 text-red-700 border-red-200',
+    className: 'badge-critical border-transparent',
     Icon: PackageX,
   },
   sem_controle: {

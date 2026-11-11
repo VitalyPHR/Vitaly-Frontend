@@ -17,8 +17,8 @@ const STATUS_LABEL: Record<TreatmentStatus, string> = {
 };
 
 const STATUS_TONE: Record<TreatmentStatus, string> = {
-  ATIVO: 'bg-emerald-50 text-emerald-700',
-  PAUSADO: 'bg-amber-50 text-amber-700',
+  ATIVO: 'badge-success',
+  PAUSADO: 'badge-warning',
   CONCLUIDO: 'bg-[var(--color-surface-bg)] text-[var(--color-text-muted)]',
 };
 
@@ -58,7 +58,7 @@ export function TreatmentCard({ treatment }: TreatmentCardProps) {
               {STATUS_LABEL[treatment.status]}
             </span>
             {treatment.is_prn && (
-              <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700">
+              <span className="badge-info rounded-full px-2 py-0.5 text-[10px] font-bold">
                 Se necessário
               </span>
             )}

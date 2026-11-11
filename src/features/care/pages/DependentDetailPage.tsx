@@ -100,30 +100,28 @@ export function DependentDetailPage() {
       {/* Card identidade */}
       <div
         className="
-          dependent-identity mb-5 overflow-hidden rounded-2xl
-          bg-gradient-to-br from-[var(--color-vitaly-primary)] to-[var(--color-vitaly-dark)]
-          shadow-md
+          dependent-identity clinical-panel mb-5 overflow-hidden rounded-2xl
+          border border-[var(--color-border-subtle)]
+          bg-[var(--color-surface-card)]
         "
       >
-        <div className="p-5 sm:p-6">
+        <div className="bg-[var(--color-vitaly-dark)] p-5 text-white sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex min-w-0 items-center gap-4">
-              {/* Avatar translúcido */}
               <span
                 className="
                   dependent-avatar flex h-16 w-16 shrink-0 items-center justify-center
                   rounded-2xl border border-white/25 bg-white/15
-                  text-2xl font-bold text-white backdrop-blur-sm
-                  sm:h-20 sm:w-20 sm:text-3xl
+                  text-2xl font-extrabold text-white
                 "
               >
                 {dep.full_name[0]?.toUpperCase() ?? '?'}
               </span>
               <div className="min-w-0">
-                <h1 className="text-xl font-bold text-white sm:text-2xl">
+                <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
                   {dep.full_name}
                 </h1>
-                <p className="mt-0.5 text-sm text-white/80">
+                <p className="mt-1 inline-flex rounded-full bg-white/15 px-3 py-0.5 text-xs font-semibold text-white/90 tabular-nums">
                   {PROFILE_TYPE_LABEL[dep.profile_type] ?? dep.profile_type} ·{' '}
                   {calcAge(dep.date_of_birth)} anos
                 </p>
@@ -136,8 +134,8 @@ export function DependentDetailPage() {
                 navigate(ROUTE_PATHS.DEPENDENT_EDIT.replace(':id', dep.id))
               }
               className="
-                dependent-edit inline-flex items-center gap-2 rounded-xl
-                border border-white/30 bg-white/10 px-4 py-2
+                dependent-edit inline-flex min-h-11 items-center gap-2 rounded-xl
+                border border-white/25 bg-white/10 px-4 py-2
                 text-sm font-semibold text-white transition
                 hover:bg-white/20
                 focus-visible:outline-2 focus-visible:outline-offset-2
@@ -148,16 +146,20 @@ export function DependentDetailPage() {
               Editar
             </button>
           </div>
+        </div>
 
-          <div className="dependent-info mt-5 grid gap-4 border-t border-white/20 pt-4 sm:grid-cols-3">
-            <InfoRowWhite label="CPF" value={dep.cpf ?? 'Não informado'} />
-            <InfoRowWhite
+        <div className="dependent-info grid gap-4 divide-y divide-[var(--color-border-subtle)] p-5 sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:p-6">
+          <InfoRow label="CPF" value={dep.cpf ?? 'Não informado'} />
+          <div className="pt-3 sm:pl-4 sm:pt-0">
+            <InfoRow
               label="Gênero"
               value={dep.gender_biologic === 'M' ? 'Masculino' : 'Feminino'}
             />
-            <InfoRowWhite 
-              label="Nascimento" 
-              value={dep.date_of_birth.split('-').reverse().join('/')} 
+          </div>
+          <div className="pt-3 sm:pl-4 sm:pt-0">
+            <InfoRow
+              label="Nascimento"
+              value={dep.date_of_birth.split('-').reverse().join('/')}
             />
           </div>
         </div>
@@ -192,13 +194,15 @@ export function DependentDetailPage() {
   );
 }
 
-function InfoRowWhite({ label, value }: { label: string; value: string }) {
+function InfoRow({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-xs font-medium uppercase tracking-wide text-white/70">
+      <p className="text-xs font-medium text-[var(--color-text-muted)]">
         {label}
       </p>
-      <p className="mt-1 text-sm font-medium text-white">{value}</p>
+      <p className="mt-1 text-sm font-semibold text-[var(--color-text-main)]">
+        {value}
+      </p>
     </div>
   );
 }

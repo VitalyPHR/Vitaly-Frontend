@@ -55,11 +55,11 @@ export function CarerPage() {
 
   return (
     <div className="space-y-6 pb-4 text-text-main">
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border-subtle pb-6">
+      <header className="page-heading flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-vitaly-primary/10 text-vitaly-primary ring-1 ring-inset ring-vitaly-primary/15">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-vitaly-light text-vitaly-primary ring-1 ring-inset ring-vitaly-border">
             <HandHeart
-              className="h-6 w-6"
+              className="h-5 w-5"
               strokeWidth={1.75}
               aria-hidden="true"
             />
@@ -75,7 +75,7 @@ export function CarerPage() {
         </div>
         <Link
           to={ROUTE_PATHS.DEPENDENTS}
-          className={`inline-flex items-center gap-2 rounded-xl bg-vitaly-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-vitaly-dark ${focus}`}
+          className={`inline-flex min-h-11 items-center gap-2 rounded-xl bg-vitaly-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-vitaly-dark ${focus}`}
         >
           <UsersRound
             className="h-4 w-4"
@@ -94,13 +94,13 @@ export function CarerPage() {
             label: 'Dependentes acompanhados',
             value: dependentsQuery.isSuccess ? dependents.length : '—',
             Icon: UsersRound,
-            tone: 'bg-vitaly-primary/10 text-vitaly-primary ring-vitaly-primary/15',
+            tone: 'bg-vitaly-light text-vitaly-primary ring-vitaly-border',
           },
           {
             label: 'Tratamentos ativos',
             value: treatmentsReady ? treatments.length : '—',
             Icon: ClipboardList,
-            tone: 'bg-sky-500/10 text-sky-700 ring-sky-500/15 dark:text-sky-300',
+            tone: 'badge-info ring-transparent',
           },
           {
             label: 'Estoques baixos ou esgotados',
@@ -108,8 +108,8 @@ export function CarerPage() {
             Icon: stockAlerts > 0 ? TriangleAlert : PackageCheck,
             tone:
               stockAlerts > 0
-                ? 'bg-amber-500/10 text-amber-700 ring-amber-500/20 dark:text-amber-300'
-                : 'bg-vitaly-primary/10 text-vitaly-primary ring-vitaly-primary/15',
+                ? 'badge-warning ring-transparent'
+                : 'bg-vitaly-light text-vitaly-primary ring-vitaly-border',
           },
         ].map(({ label, value, Icon, tone }) => (
           <div key={label} className={`${panel} flex items-center gap-4 p-5`}>
@@ -119,7 +119,7 @@ export function CarerPage() {
               <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
             </span>
             <div>
-              <p className="text-2xl font-bold">{value}</p>
+              <p className="text-2xl font-bold tabular-nums">{value}</p>
               <p className="text-xs text-text-muted">{label}</p>
             </div>
           </div>

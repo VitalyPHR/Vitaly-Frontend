@@ -2,7 +2,6 @@ import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
-  Check,
   CheckCircle2,
   FileText,
   HeartHandshake,
@@ -13,14 +12,12 @@ import {
   Moon,
   RotateCcw,
   ShieldCheck,
-  Sun,
   Type,
   UserRound,
   Users,
   type LucideIcon,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
-import { useProfile } from '@/hooks/useProfile';
 import { useTheme } from '@/hooks/useTheme';
 import { ROUTE_PATHS } from '@/routes/routePaths';
 import { ChangePasswordModal } from '@/components/auth/ChangePasswordModal';
@@ -41,7 +38,6 @@ const sections = [
 
 export function SettingsPage() {
   const { user } = useAuth();
-  const { activeProfile } = useProfile();
   const { isDark, isElderly, toggleDarkMode, toggleElderlyMode, setMode } =
     useTheme();
   const [feedback, setFeedback] = useState('');
@@ -64,11 +60,10 @@ export function SettingsPage() {
   return (
     <div className="space-y-6 pb-4 text-text-main">
       <header className="page-heading">
-        <p className="page-eyebrow mb-2">Sua experiência Vitaly</p>
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
           Configurações
         </h1>
-        <p className="mt-2 max-w-2xl text-sm text-text-muted">
+        <p className="mt-1.5 max-w-2xl text-sm text-text-muted">
           Ajuste a visualização e encontre os cuidados com sua conta em um só
           lugar.
         </p>
@@ -144,36 +139,7 @@ export function SettingsPage() {
                 onChange={toggleReading}
               />
             </div>
-            <div className="mt-5 rounded-xl border border-border-subtle bg-surface-bg p-5">
-              <p className="mb-4 flex items-center gap-2 text-sm font-medium text-text-muted">
-                {isDark ? (
-                  <Moon className="h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <Sun className="h-4 w-4" aria-hidden="true" />
-                )}
-                Prévia da aparência
-              </p>
-              <div className="rounded-xl border border-border-subtle bg-surface-card p-5">
-                <span className="mb-3 inline-flex rounded-lg bg-vitaly-light p-2 text-vitaly-primary">
-                  <Check className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <h3 className="text-lg font-semibold">
-                  Seu cuidado, com clareza.
-                </h3>
-                <p className="mt-2 text-base leading-relaxed text-text-muted">
-                  Textos e controles adaptados à sua preferência de leitura.
-                </p>
-                <div className="mt-4 flex flex-wrap gap-2 text-sm">
-                  <span className="rounded-lg bg-vitaly-light px-3 py-1.5 text-vitaly-primary">
-                    {isDark ? 'Fundo escuro' : 'Fundo claro'}
-                  </span>
-                  <span className="rounded-lg border border-border-subtle px-3 py-1.5 text-text-muted">
-                    {isElderly ? 'Leitura ampliada' : 'Leitura padrão'}
-                  </span>
-                </div>
-              </div>
-            </div>
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-4">
               <p className="flex items-center gap-2 text-sm text-text-muted">
                 <CheckCircle2
                   className="h-4 w-4 shrink-0 text-vitaly-primary"
@@ -188,20 +154,22 @@ export function SettingsPage() {
                   setMode('PADRAO');
                   setFeedback('Aparência padrão restaurada neste navegador.');
                 }}
-                className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-border-subtle px-4 py-2 text-sm font-semibold transition-colors hover:bg-vitaly-light disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-subtle px-4 py-2 text-sm font-semibold transition-colors hover:bg-vitaly-light disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <RotateCcw className="h-4 w-4" aria-hidden="true" />
                 Restaurar padrão
               </button>
             </div>
-            <p
-              role="status"
-              aria-live="polite"
-              aria-atomic="true"
-              className="mt-3 text-sm font-medium text-vitaly-primary"
-            >
-              {feedback}
-            </p>
+            {feedback && (
+              <p
+                role="status"
+                aria-live="polite"
+                aria-atomic="true"
+                className="mt-3 text-sm font-medium text-vitaly-primary"
+              >
+                {feedback}
+              </p>
+            )}
           </SettingsSection>
 
           <SettingsSection
@@ -244,16 +212,6 @@ export function SettingsPage() {
             title="Família e cuidado"
             description="Organize os perfis e as informações de quem você acompanha."
           >
-            {activeProfile && (
-              <p className="mb-3 break-words rounded-xl bg-vitaly-light p-4 text-sm">
-                <span className="text-text-muted">
-                  Perfil em acompanhamento:{' '}
-                </span>
-                <strong className="font-semibold">
-                  {activeProfile.full_name}
-                </strong>
-              </p>
-            )}
             <div className="divide-y divide-border-subtle">
               <SettingsLink
                 icon={Users}
@@ -406,10 +364,10 @@ function PreferenceSwitch({
       >
         <span
           aria-hidden="true"
-          className={`relative block h-7 w-12 rounded-full transition-colors ${checked ? 'bg-vitaly-primary' : 'bg-slate-500'}`}
+          className={`relative block h-7 w-12 rounded-full border transition-colors ${checked ? 'border-vitaly-primary bg-vitaly-primary' : 'border-field-border bg-border-subtle'}`}
         >
           <span
-            className={`absolute left-1 top-1 h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${checked ? 'translate-x-5' : 'translate-x-0'}`}
+            className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${checked ? 'translate-x-5' : 'translate-x-0'}`}
           />
         </span>
       </button>

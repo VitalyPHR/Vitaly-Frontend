@@ -156,13 +156,13 @@ export function EmergencyContactsSection({
             type="button"
             onClick={openAdd}
             className="
-              inline-flex items-center gap-2 rounded-xl
-              bg-[var(--color-vitaly-primary)] px-3 py-2
+              inline-flex min-h-11 items-center gap-2 rounded-xl
+              bg-[var(--color-vitaly-primary)] px-4 py-2.5
               text-xs font-bold text-white transition
               hover:bg-[var(--color-vitaly-dark)]
             "
           >
-            <Plus className="h-3.5 w-3.5" />
+            <Plus className="h-4 w-4" />
             Adicionar
           </button>
         </div>
@@ -225,32 +225,32 @@ export function EmergencyContactsSection({
                     <button
                       type="button"
                       onClick={() => openEdit(c)}
-                      aria-label="Editar"
+                      aria-label={`Editar contato ${c.contact_name}`}
                       className="
-                        flex h-8 w-8 items-center justify-center rounded-lg
+                        flex h-11 w-11 items-center justify-center rounded-xl
                         border border-[var(--color-border-subtle)]
                         text-[var(--color-text-muted)] transition
                         hover:border-[var(--color-vitaly-border)]
                         hover:text-[var(--color-vitaly-primary)]
                       "
                     >
-                      <Pencil className="h-3.5 w-3.5" />
+                      <Pencil className="h-4 w-4" />
                     </button>
                     <button
                       type="button"
                       onClick={() => handleDelete(c)}
                       disabled={deleteMutation.isPending}
-                      aria-label="Excluir"
+                      aria-label={`Excluir contato ${c.contact_name}`}
                       className="
-                        flex h-8 w-8 items-center justify-center rounded-lg
+                        flex h-11 w-11 items-center justify-center rounded-xl
                         border border-[var(--color-border-subtle)]
                         text-[var(--color-text-muted)] transition
-                        hover:border-red-200 hover:bg-red-50
-                        hover:text-[var(--color-sos)]
+                        hover:border-[var(--color-critical)] hover:bg-[var(--color-critical-bg)]
+                        hover:text-[var(--color-critical)]
                         disabled:opacity-50
                       "
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 className="h-4 w-4" />
                     </button>
                   </div>
                 </li>

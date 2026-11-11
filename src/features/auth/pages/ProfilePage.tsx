@@ -114,14 +114,11 @@ export function ProfilePage() {
 
   return (
     <div className="space-y-6 pb-4 text-text-main">
-      <header className="border-b border-border-subtle pb-6">
-        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-vitaly-primary">
-          Sua conta Vitaly
-        </p>
+      <header className="page-heading">
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
           Meu perfil
         </h1>
-        <p className="mt-2 text-sm text-text-muted">
+        <p className="mt-1.5 text-sm text-text-muted">
           Gerencie seus dados, sua família e sua experiência de cuidado.
         </p>
       </header>
@@ -137,39 +134,35 @@ export function ProfilePage() {
       <div className="grid items-start gap-6 xl:grid-cols-[280px_minmax(0,1fr)]">
         <aside className="space-y-5" aria-label="Resumo da conta">
           <section className={`${panel} overflow-hidden`}>
-            <div
-              aria-hidden="true"
-              className="h-24 bg-gradient-to-br from-vitaly-primary to-vitaly-dark"
-            />
-            <div className="px-5 pb-5">
+            <div className="bg-vitaly-dark p-5 text-white">
               <span
                 aria-hidden="true"
-                className="relative -mt-9 mb-4 flex h-18 w-18 items-center justify-center rounded-2xl border-4 border-surface-card bg-vitaly-light text-2xl font-semibold text-vitaly-primary"
+                className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/25 bg-white/15 text-xl font-extrabold text-white"
               >
                 {profile ? (
                   initials(profile.full_name)
                 ) : (
-                  <UserRound className="h-7 w-7" />
+                  <UserRound className="h-6 w-6" />
                 )}
               </span>
-              <h2 className="break-words text-lg font-semibold">
+              <h2 className="break-words text-lg font-extrabold text-white">
                 {profile?.full_name ?? 'Seu perfil'}
               </h2>
-              <p className="mt-1 break-all text-sm text-text-muted">
+              <p className="mt-1 break-all text-xs text-white/80">
                 {user?.email}
               </p>
-              <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-vitaly-light px-3 py-1 text-xs font-medium text-vitaly-primary">
+              <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white">
                 <UserRound className="h-3.5 w-3.5" aria-hidden="true" />
                 Titular da conta
               </span>
-              <div className="mt-5 border-t border-border-subtle pt-4">
-                <p className="text-xs text-text-muted">
-                  Dependentes vinculados
-                </p>
-                <p className="mt-1 text-xl font-semibold tabular-nums">
-                  {dependents.isSuccess ? dependents.data.length : '—'}
-                </p>
-              </div>
+            </div>
+            <div className="p-5">
+              <p className="text-xs font-medium text-text-muted">
+                Dependentes vinculados
+              </p>
+              <p className="mt-1 text-2xl font-extrabold tabular-nums text-text-main">
+                {dependents.isSuccess ? dependents.data.length : '—'}
+              </p>
             </div>
           </section>
           <Link
@@ -190,17 +183,6 @@ export function ProfilePage() {
               aria-hidden="true"
             />
           </Link>
-          <div className="rounded-2xl border border-vitaly-border bg-vitaly-light p-5">
-            <ShieldCheck
-              className="mb-3 h-5 w-5 text-vitaly-primary"
-              aria-hidden="true"
-            />
-            <h2 className="text-sm font-semibold">Seus dados, organizados</h2>
-            <p className="mt-2 text-sm leading-relaxed text-text-muted">
-              Mantenha seu cadastro atualizado para facilitar a identificação
-              nos registros de saúde.
-            </p>
-          </div>
         </aside>
         <div className="min-w-0 space-y-6">
           <section

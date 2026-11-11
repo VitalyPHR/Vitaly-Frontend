@@ -304,7 +304,7 @@ export function HomePage() {
                     <span className="home-feature-icon">
                       <FileText size={24} aria-hidden="true" />
                     </span>
-                    <span className="home-card-number">01 / SUA HISTÓRIA</span>
+                    <span className="home-card-number">SUA HISTÓRIA</span>
                   </div>
                   <h3>
                     Informações reunidas.
@@ -342,7 +342,7 @@ export function HomePage() {
                     <span className="home-feature-icon">
                       <Pill size={24} aria-hidden="true" />
                     </span>
-                    <span className="home-card-number">02 / SEU DIA A DIA</span>
+                    <span className="home-card-number">SEU DIA A DIA</span>
                   </div>
                   <h3>
                     Mais leveza
@@ -427,9 +427,7 @@ export function HomePage() {
                     </div>
                     <div className="home-preview-greeting">
                       <span>SEU ESPAÇO DE CUIDADO</span>
-                      <p>
-                        Que bom ter você aqui <span aria-hidden="true">✳</span>
-                      </p>
+                      <p>Que bom ter você aqui</p>
                     </div>
                     <div
                       className="home-preview-tabs"
@@ -551,7 +549,7 @@ export function HomePage() {
                   </span>
                 </div>
                 <div className="home-family-copy">
-                  <p className="home-eyebrow">03 / QUEM VOCÊ AMA</p>
+                  <p className="home-eyebrow">QUEM VOCÊ AMA</p>
                   <h2>
                     O cuidado fica melhor
                     <br />
@@ -624,9 +622,6 @@ export function HomePage() {
                 <p className="home-faq-intro">
                   Conheça um pouco mais sobre o seu novo espaço de cuidado.
                 </p>
-                <span className="home-faq-flower" aria-hidden="true">
-                  ✳
-                </span>
               </div>
               <div className="home-faq-list">
                 {questions.map(({ question, answer }) => (

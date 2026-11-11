@@ -55,7 +55,7 @@ export function DocumentsPage() {
   return (
     <div>
       {/* Header */}
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="page-heading mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--color-vitaly-light)] text-[var(--color-vitaly-primary)]">
             <FileText className="h-5 w-5" />
@@ -73,7 +73,7 @@ export function DocumentsPage() {
         <button
           type="button"
           onClick={() => setUploadOpen(true)}
-          className="inline-flex items-center gap-2 rounded-xl bg-[var(--color-vitaly-primary)] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[var(--color-vitaly-dark)]"
+          className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--color-vitaly-primary)] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[var(--color-vitaly-dark)]"
         >
           <Plus className="h-4 w-4" />
           Enviar documento
@@ -88,7 +88,7 @@ export function DocumentsPage() {
             type="button"
             onClick={() => setFilter(f.key)}
             className={`
-              rounded-full px-3.5 py-1.5 text-xs font-semibold transition
+              rounded-full px-3.5 py-2 text-xs font-semibold transition
               ${
                 filter === f.key
                   ? 'bg-[var(--color-vitaly-primary)] text-white'
@@ -114,7 +114,7 @@ export function DocumentsPage() {
       )}
 
       {isError && (
-        <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center text-sm text-[var(--color-sos)]">
+        <div className="clinical-error rounded-2xl border p-6 text-center text-sm">
           Erro ao carregar documentos. Tente novamente.
         </div>
       )}

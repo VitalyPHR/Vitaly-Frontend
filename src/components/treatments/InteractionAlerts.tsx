@@ -6,26 +6,20 @@ import type { MedicationInteraction } from '@/types';
 const SEVERITY_CONFIG = {
   GRAVE: {
     label: 'Grave',
-    bg: 'bg-red-50',
-    border: 'border-red-200',
-    text: 'text-red-700',
-    iconBg: 'bg-red-100',
+    badgeClass: 'badge-critical',
+    border: 'border-[var(--color-critical)]/30',
     Icon: AlertOctagon,
   },
   MODERADA: {
     label: 'Moderada',
-    bg: 'bg-amber-50',
-    border: 'border-amber-200',
-    text: 'text-amber-800',
-    iconBg: 'bg-amber-100',
+    badgeClass: 'badge-warning',
+    border: 'border-[var(--color-warning)]/30',
     Icon: AlertTriangle,
   },
   LEVE: {
     label: 'Leve',
-    bg: 'bg-blue-50',
-    border: 'border-blue-200',
-    text: 'text-blue-800',
-    iconBg: 'bg-blue-100',
+    badgeClass: 'badge-info',
+    border: 'border-[var(--color-info)]/30',
     Icon: Info,
   },
 } as const;
@@ -47,11 +41,11 @@ export function InteractionAlerts({ interactions }: InteractionAlertsProps) {
   return (
     <section
       className={`
-        mb-4 rounded-2xl border-2 p-4 sm:p-5
+        mb-4 rounded-2xl border p-4 sm:p-5
         ${
           hasCritical
-            ? 'border-red-200 bg-red-50/50'
-            : 'border-amber-200 bg-amber-50/50'
+            ? 'border-[var(--color-critical)]/35 bg-[var(--color-critical-bg)]'
+            : 'border-[var(--color-warning)]/35 bg-[var(--color-warning-bg)]'
         }
       `}
       role="alert"
@@ -60,11 +54,7 @@ export function InteractionAlerts({ interactions }: InteractionAlertsProps) {
         <span
           className={`
             flex h-10 w-10 shrink-0 items-center justify-center rounded-xl
-            ${
-              hasCritical
-                ? 'bg-red-100 text-red-700'
-                : 'bg-amber-100 text-amber-800'
-            }
+            ${hasCritical ? 'badge-critical' : 'badge-warning'}
           `}
         >
           <AlertTriangle className="h-5 w-5" />
@@ -89,17 +79,17 @@ export function InteractionAlerts({ interactions }: InteractionAlertsProps) {
           return (
             <li
               key={inter.id}
-              className={`rounded-xl border bg-white p-3.5 ${cfg.border}`}
+              className={`rounded-xl border bg-[var(--color-surface-card)] p-3.5 ${cfg.border}`}
             >
               <div className="flex items-start gap-3">
                 <span
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${cfg.iconBg} ${cfg.text}`}
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${cfg.badgeClass}`}
                 >
                   <Icon className="h-4 w-4" />
                 </span>
                 <div className="min-w-0 flex-1">
                   <span
-                    className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${cfg.bg} ${cfg.text}`}
+                    className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${cfg.badgeClass}`}
                   >
                     {cfg.label}
                   </span>

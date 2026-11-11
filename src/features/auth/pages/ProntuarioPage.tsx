@@ -15,7 +15,6 @@ import {
   Pencil,
   Pill,
   Search,
-  ShieldCheck,
   Syringe,
   UserRound,
   type LucideIcon,
@@ -29,6 +28,7 @@ import { useDocuments } from '@/hooks/useDocuments';
 import { ExamsTab } from '@/components/caregiver/tabs/ExamsTab';
 import { VaccinationsTab } from '@/components/caregiver/tabs/VaccinationsTab';
 import { EmergencyProfileForm } from '@/components/emergency/EmergencyProfileForm';
+import { Tabs, type TabItem } from '@/components/ui/Tabs';
 import {
   describeSchedule,
   medicationDisplayName,
@@ -37,17 +37,12 @@ import { ROUTE_PATHS } from '@/routes/routePaths';
 import type { ProfileSummary } from '@/contexts/ProfileContext';
 
 const panel =
-  'rounded-2xl border border-border-subtle bg-surface-card shadow-sm';
+  'clinical-panel rounded-2xl border border-border-subtle bg-surface-card';
 const focus =
   'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-vitaly-primary';
-const sections = [
-  { id: 'overview', label: 'Visão geral', icon: ClipboardList },
-  { id: 'exams', label: 'Exames', icon: FlaskConical },
-  { id: 'vaccines', label: 'Vacinas', icon: Syringe },
-  { id: 'treatments', label: 'Tratamentos', icon: Pill },
-  { id: 'documents', label: 'Documentos', icon: FileText },
-] as const;
-type Section = (typeof sections)[number]['id'];
+
+type Section = 'overview' | 'exams' | 'vaccines' | 'treatments' | 'documents';
+
 const profileLabels: Record<string, string> = {
   TITULAR: 'Titular',
   DEPENDENTE_CRIANCA: 'Dependente · criança',
@@ -137,18 +132,48 @@ function PatientRecord({ profile }: { profile: ProfileSummary }) {
     )
     .sort((a, b) => b.uploaded_at.localeCompare(a.uploaded_at));
 
+  const tabItems: TabItem<Section>[] = [
+    {
+      key: 'overview',
+      label: 'Visão geral',
+      icon: <ClipboardList className="h-4 w-4" />,
+    },
+    {
+      key: 'exams',
+      label: 'Exames',
+      icon: <FlaskConical className="h-4 w-4" />,
+      badge: exams.isSuccess ? exams.data.length : undefined,
+    },
+    {
+      key: 'vaccines',
+      label: 'Vacinas',
+      icon: <Syringe className="h-4 w-4" />,
+      badge: vaccines.isSuccess ? vaccines.data.length : undefined,
+    },
+    {
+      key: 'treatments',
+      label: 'Tratamentos',
+      icon: <Pill className="h-4 w-4" />,
+      badge: treatments.isSuccess ? activeTreatments.length : undefined,
+    },
+    {
+      key: 'documents',
+      label: 'Documentos',
+      icon: <FileText className="h-4 w-4" />,
+      badge: documents.isSuccess ? documents.data.length : undefined,
+    },
+  ];
+
   return (
     <div className="space-y-6 pb-4 text-text-main">
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border-subtle pb-6">
+      <header className="page-heading flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-vitaly-primary">
-            Informações de saúde
-          </p>
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-            Prontuário
+            Prontuário clínico
           </h1>
-          <p className="mt-2 text-sm text-text-muted">
-            Histórico e informações clínicas de quem você cuida.
+          <p className="mt-1.5 text-sm text-text-muted">
+            Histórico médico, exames, carteira de vacinação e tratamentos de{' '}
+            <strong className="font-semibold text-text-main">{profile.full_name}</strong>.
           </p>
         </div>
         <button
@@ -157,7 +182,7 @@ function PatientRecord({ profile }: { profile: ProfileSummary }) {
             setSection('overview');
             setEditing((value) => !value);
           }}
-          className={`flex min-h-11 items-center gap-2 rounded-xl bg-vitaly-primary px-4 py-3 text-sm font-semibold text-white transition hover:bg-vitaly-dark ${focus}`}
+          className={`flex min-h-11 items-center gap-2 rounded-xl bg-vitaly-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-vitaly-dark ${focus}`}
         >
           <Pencil className="h-4 w-4" aria-hidden="true" />
           {editing ? 'Fechar edição' : 'Editar resumo clínico'}
@@ -165,23 +190,29 @@ function PatientRecord({ profile }: { profile: ProfileSummary }) {
       </header>
 
       <div className="grid items-start gap-6 xl:grid-cols-[280px_minmax(0,1fr)]">
-        <aside className="space-y-5" aria-label="Identificação do perfil">
+        <aside className="space-y-4" aria-label="Identificação do perfil">
           <section className={`${panel} overflow-hidden`}>
-            <div className="h-20 bg-vitaly-light" aria-hidden="true" />
-            <div className="px-5 pb-5">
-              <span
-                aria-hidden="true"
-                className="relative -mt-8 mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border-4 border-surface-card bg-vitaly-primary text-xl font-semibold text-white"
-              >
-                {initials || '?'}
-              </span>
-              <h2 className="break-words text-lg font-semibold">
-                {profile.full_name}
-              </h2>
-              <p className="mt-1 text-sm text-text-muted">
-                {profileLabels[profile.profile_type]}
-              </p>
-              <dl className="mt-5 space-y-4 border-t border-border-subtle pt-5">
+            <div className="bg-vitaly-dark p-5 text-white">
+              <div className="flex items-center gap-3.5">
+                <span
+                  aria-hidden="true"
+                  className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/25 bg-white/15 text-lg font-extrabold text-white"
+                >
+                  {initials || '?'}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <h2 className="break-words text-lg font-extrabold leading-snug text-white">
+                    {profile.full_name}
+                  </h2>
+                  <p className="mt-1 inline-flex rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold text-white/90">
+                    {profileLabels[profile.profile_type]}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="p-5">
+              <dl className="space-y-3.5">
                 <Detail
                   icon={CalendarDays}
                   label="Nascimento"
@@ -207,74 +238,23 @@ function PatientRecord({ profile }: { profile: ProfileSummary }) {
                   }
                 />
               </dl>
+
+              {clinical?.last_updated_at && (
+                <p className="mt-4 border-t border-border-subtle pt-3 text-xs text-text-muted tabular-nums">
+                  Atualizado em {formatDate(clinical.last_updated_at)}
+                </p>
+              )}
             </div>
           </section>
-          <section className="rounded-2xl border border-vitaly-border bg-vitaly-light p-5">
-            <ShieldCheck
-              className="mb-3 h-5 w-5 text-vitaly-primary"
-              aria-hidden="true"
-            />
-            <h2 className="text-sm font-semibold">Cuidado com contexto</h2>
-            <p className="mt-2 text-sm leading-relaxed text-text-muted">
-              Este prontuário acompanha o perfil selecionado no cabeçalho.
-              Confira o nome antes de adicionar ou editar informações.
-            </p>
-          </section>
-          {clinical?.last_updated_at && (
-            <p className="px-1 text-xs leading-relaxed text-text-muted">
-              Resumo clínico atualizado em{' '}
-              {formatDate(clinical.last_updated_at)}.
-            </p>
-          )}
         </aside>
 
         <div className="min-w-0 space-y-6">
-          <section
-            aria-label="Resumo de registros"
-            className="grid grid-cols-2 gap-3 lg:grid-cols-4"
-          >
-            <Metric
-              icon={FlaskConical}
-              label="Exames"
-              value={exams.isSuccess ? exams.data.length : null}
-              onClick={() => setSection('exams')}
-            />
-            <Metric
-              icon={Syringe}
-              label="Vacinas"
-              value={vaccines.isSuccess ? vaccines.data.length : null}
-              onClick={() => setSection('vaccines')}
-            />
-            <Metric
-              icon={Pill}
-              label="Tratamentos ativos"
-              value={treatments.isSuccess ? activeTreatments.length : null}
-              onClick={() => setSection('treatments')}
-            />
-            <Metric
-              icon={FileText}
-              label="Documentos"
-              value={documents.isSuccess ? documents.data.length : null}
-              onClick={() => setSection('documents')}
-            />
-          </section>
-          <nav
-            aria-label="Seções do prontuário"
-            className="flex gap-1 overflow-x-auto border-b border-border-subtle pb-1"
-          >
-            {sections.map(({ id, label, icon: Icon }) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={section === id}
-                onClick={() => setSection(id)}
-                className={`flex min-h-12 shrink-0 items-center gap-2 rounded-t-xl border-b-2 px-4 py-3 text-sm font-semibold transition ${focus} ${section === id ? 'border-vitaly-primary bg-vitaly-light text-vitaly-primary' : 'border-transparent text-text-muted hover:bg-surface-card hover:text-text-main'}`}
-              >
-                <Icon className="h-4 w-4" aria-hidden="true" />
-                {label}
-              </button>
-            ))}
-          </nav>
+          <Tabs
+            items={tabItems}
+            value={section}
+            onChange={setSection}
+            ariaLabel="Seções do prontuário"
+          />
 
           {section === 'overview' && (
             <div className="space-y-6">
@@ -286,7 +266,7 @@ function PatientRecord({ profile }: { profile: ProfileSummary }) {
                   icon={HeartPulse}
                   title="Resumo clínico"
                   id="clinical-title"
-                  description="Informações essenciais para o acompanhamento"
+                  description="Alergias, condições crônicas e medicações de uso contínuo"
                 />
                 {editing ? (
                   <EmergencyProfileForm profileId={profile.id} />
@@ -320,22 +300,22 @@ function PatientRecord({ profile }: { profile: ProfileSummary }) {
                       />
                     </div>
                     {clinical?.additional_notes && (
-                      <div className="mt-4 rounded-xl border border-border-subtle p-4">
+                      <div className="mt-4 rounded-xl border border-border-subtle bg-surface-bg/50 p-4">
                         <h3 className="text-sm font-semibold">
                           Observações adicionais
                         </h3>
-                        <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-text-muted">
+                        <p className="mt-1.5 whitespace-pre-wrap break-words text-sm leading-relaxed text-text-muted">
                           {clinical.additional_notes}
                         </p>
                       </div>
                     )}
                     <p className="mt-4 text-xs leading-relaxed text-text-muted">
-                      Informações não preenchidas não indicam ausência de
-                      alergias ou condições de saúde.
+                      Campos não preenchidos não indicam ausência de alergias ou condições clínicas.
                     </p>
                   </QueryState>
                 )}
               </section>
+
               <section
                 className={`${panel} p-5 sm:p-6`}
                 aria-labelledby="recent-exams-title"
@@ -345,7 +325,7 @@ function PatientRecord({ profile }: { profile: ProfileSummary }) {
                     icon={FlaskConical}
                     title="Exames recentes"
                     id="recent-exams-title"
-                    description="Últimos resultados registrados neste perfil"
+                    description="Últimos resultados laboratoriais registrados"
                   />
                   <button
                     type="button"
@@ -366,13 +346,13 @@ function PatientRecord({ profile }: { profile: ProfileSummary }) {
                       {latestExams.map((exam) => (
                         <li
                           key={exam.id}
-                          className="flex flex-wrap items-center justify-between gap-3 py-4"
+                          className="flex flex-wrap items-center justify-between gap-3 py-3.5"
                         >
                           <div>
                             <h3 className="text-sm font-semibold">
                               {exam.test_name}
                             </h3>
-                            <p className="mt-1 text-xs text-text-muted">
+                            <p className="mt-0.5 text-xs text-text-muted tabular-nums">
                               Coleta em {formatDate(exam.collected_at)}
                             </p>
                           </div>
@@ -388,7 +368,7 @@ function PatientRecord({ profile }: { profile: ProfileSummary }) {
                     <Empty
                       icon={FlaskConical}
                       title="Nenhum exame registrado"
-                      description="Adicione seus resultados na seção Exames para acompanhar o histórico."
+                      description="Adicione seus resultados na aba Exames para acompanhar o histórico."
                     />
                   )}
                 </QueryState>
@@ -416,6 +396,7 @@ function PatientRecord({ profile }: { profile: ProfileSummary }) {
               </QueryState>
             </section>
           )}
+
           {section === 'vaccines' && (
             <section
               className={`${panel} p-5 sm:p-6`}
@@ -436,6 +417,7 @@ function PatientRecord({ profile }: { profile: ProfileSummary }) {
               </QueryState>
             </section>
           )}
+
           {section === 'treatments' && (
             <section
               className={`${panel} p-5 sm:p-6`}
@@ -478,7 +460,7 @@ function PatientRecord({ profile }: { profile: ProfileSummary }) {
                             <p className="mt-1 break-words text-sm text-text-muted">
                               {treatment.dosage_instruction}
                             </p>
-                            <p className="mt-2 text-xs text-text-muted">
+                            <p className="mt-1.5 text-xs text-text-muted">
                               {describeSchedule(treatment)}
                             </p>
                           </div>
@@ -503,6 +485,7 @@ function PatientRecord({ profile }: { profile: ProfileSummary }) {
               </QueryState>
             </section>
           )}
+
           {section === 'documents' && (
             <section
               className={`${panel} p-5 sm:p-6`}
@@ -519,7 +502,7 @@ function PatientRecord({ profile }: { profile: ProfileSummary }) {
                   Buscar documentos por título, tipo ou instituição
                 </label>
                 <Search
-                  className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-text-muted"
+                  className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-text-muted"
                   aria-hidden="true"
                 />
                 <input
@@ -528,7 +511,7 @@ function PatientRecord({ profile }: { profile: ProfileSummary }) {
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder="Buscar por título, tipo ou instituição…"
-                  className={`min-h-11 w-full rounded-xl border border-border-subtle bg-surface-bg py-3 pl-10 pr-4 text-sm text-text-main placeholder:text-text-muted ${focus}`}
+                  className={`min-h-11 w-full rounded-xl border border-border-subtle bg-surface-bg py-2.5 pl-10 pr-4 text-sm text-text-main placeholder:text-text-muted ${focus}`}
                 />
               </div>
               <QueryState
@@ -552,14 +535,14 @@ function PatientRecord({ profile }: { profile: ProfileSummary }) {
                             <h3 className="break-words text-sm font-semibold">
                               {document.title}
                             </h3>
-                            <p className="mt-1 text-xs text-text-muted">
+                            <p className="mt-1 text-xs text-text-muted tabular-nums">
                               {documentLabels[document.document_type]} ·{' '}
                               {formatDate(
                                 document.document_date ?? document.uploaded_at
                               )}
                             </p>
                             {document.issuing_institution && (
-                              <p className="mt-1 break-words text-xs text-text-muted">
+                              <p className="mt-0.5 break-words text-xs text-text-muted">
                                 {document.issuing_institution}
                               </p>
                             )}
@@ -570,7 +553,7 @@ function PatientRecord({ profile }: { profile: ProfileSummary }) {
                               target="_blank"
                               rel="noopener noreferrer"
                               aria-label={`Abrir ${document.title} em nova aba`}
-                              className={`flex min-h-11 items-center gap-2 rounded-xl border border-border-subtle px-3 text-sm font-semibold text-vitaly-primary hover:bg-vitaly-light ${focus}`}
+                              className={`flex min-h-11 items-center gap-2 rounded-xl border border-border-subtle px-3.5 text-sm font-semibold text-vitaly-primary hover:bg-vitaly-light ${focus}`}
                             >
                               Abrir{' '}
                               <ExternalLink
@@ -623,42 +606,14 @@ function Detail({
   return (
     <div className="flex items-center gap-3">
       <Icon className="h-4 w-4 shrink-0 text-text-muted" aria-hidden="true" />
-      <div>
+      <div className="min-w-0 flex-1">
         <dt className="text-xs text-text-muted">{label}</dt>
-        <dd className="mt-1 text-sm font-medium">{value}</dd>
+        <dd className="mt-0.5 text-sm font-semibold tabular-nums">{value}</dd>
       </div>
     </div>
   );
 }
-function Metric({
-  icon: Icon,
-  label,
-  value,
-  onClick,
-}: {
-  icon: LucideIcon;
-  label: string;
-  value: number | null;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`${panel} p-4 text-left transition hover:border-vitaly-border ${focus}`}
-    >
-      <div className="flex items-center justify-between gap-2">
-        <Icon className="h-5 w-5 text-vitaly-primary" aria-hidden="true" />
-        <span className="text-2xl font-semibold tabular-nums">
-          {value ?? '—'}
-        </span>
-      </div>
-      <span className="mt-3 block text-xs font-medium text-text-muted">
-        {label}
-      </span>
-    </button>
-  );
-}
+
 function SectionHeading({
   icon: Icon,
   title,
@@ -672,19 +627,19 @@ function SectionHeading({
 }) {
   return (
     <div className="mb-5 flex items-start gap-3">
-      <Icon
-        className="mt-0.5 h-5 w-5 shrink-0 text-vitaly-primary"
-        aria-hidden="true"
-      />
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-vitaly-light text-vitaly-primary">
+        <Icon className="h-4 w-4" aria-hidden="true" />
+      </span>
       <div>
-        <h2 id={id} className="font-semibold">
+        <h2 id={id} className="text-base font-semibold">
           {title}
         </h2>
-        <p className="mt-1 text-sm text-text-muted">{description}</p>
+        <p className="mt-0.5 text-xs text-text-muted">{description}</p>
       </div>
     </div>
   );
 }
+
 function ClinicalInfo({
   icon: Icon,
   label,
@@ -698,18 +653,28 @@ function ClinicalInfo({
 }) {
   return (
     <div
-      className={`rounded-xl border p-4 ${highlight ? 'border-amber-500/25 bg-amber-500/5' : 'border-border-subtle bg-surface-bg/50'}`}
+      className={`rounded-xl border p-4 ${
+        highlight
+          ? 'border-[var(--color-attention)]/35 bg-[var(--color-attention-bg)]'
+          : 'border-border-subtle bg-surface-bg/50'
+      }`}
     >
       <h3 className="flex items-center gap-2 text-sm font-semibold">
-        <Icon className="h-4 w-4 shrink-0 text-text-muted" aria-hidden="true" />
+        <Icon
+          className={`h-4 w-4 shrink-0 ${
+            highlight ? 'text-[var(--color-attention)]' : 'text-text-muted'
+          }`}
+          aria-hidden="true"
+        />
         {label}
       </h3>
-      <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-relaxed text-text-muted">
+      <p className="mt-2.5 whitespace-pre-wrap break-words text-sm leading-relaxed text-text-muted">
         {value?.trim() || 'Não informado'}
       </p>
     </div>
   );
 }
+
 function Empty({
   icon: Icon,
   title,
@@ -721,16 +686,17 @@ function Empty({
 }) {
   return (
     <div className="flex flex-col items-center px-3 py-10 text-center">
-      <span className="mb-4 rounded-2xl bg-vitaly-light p-4 text-vitaly-primary">
+      <span className="mb-3 rounded-2xl bg-vitaly-light p-3.5 text-vitaly-primary">
         <Icon className="h-6 w-6" aria-hidden="true" />
       </span>
       <h3 className="text-sm font-semibold">{title}</h3>
-      <p className="mt-2 max-w-sm text-sm leading-relaxed text-text-muted">
+      <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-text-muted">
         {description}
       </p>
     </div>
   );
 }
+
 function QueryState({
   pending,
   error,

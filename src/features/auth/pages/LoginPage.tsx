@@ -7,6 +7,7 @@ import {
 } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { X } from 'lucide-react';
 
 import { ROUTE_PATHS } from '@/routes/routePaths';
 import { useAuth } from '@/hooks/useAuth';
@@ -531,7 +532,7 @@ export function LoginPage() {
                 label="Data de nascimento"
                 type="date"
                 id="birthDate"
-                className='bg-slate-800 text-white p-2 rounded cursor-pointer [&::-webkit-calendar-picker-indicator]:invert'
+                className="cursor-pointer [&::-webkit-calendar-picker-indicator]:invert"
                 value={registerForm.birthDate}
                 onChange={(e) => setRegisterForm((prev) => ({ ...prev, birthDate: e.target.value }))}
                 required
@@ -668,9 +669,10 @@ export function LoginPage() {
           <button
             type="button"
             onClick={() => setToast(null)}
-            className="ml-2 cursor-pointer font-bold text-white/70 hover:text-white"
+            aria-label="Fechar aviso"
+            className="ml-2 flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-white/80 hover:bg-white/10 hover:text-white"
           >
-            ✕
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </motion.div>
       )}

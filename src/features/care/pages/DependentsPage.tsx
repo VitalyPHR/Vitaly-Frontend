@@ -155,14 +155,14 @@ export function DependentsPage() {
                 </div>
               </div>
 
-              <div className="dependent-actions flex flex-wrap gap-2">
+              <div className="dependent-actions flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() =>
                     navigate(ROUTE_PATHS.DEPENDENT_DETAIL.replace(':id', dep.id))
                   }
                   className="
-                    clinical-primary flex-1 rounded-xl bg-[var(--color-vitaly-primary)]
+                    clinical-primary inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-[var(--color-vitaly-primary)]
                     px-3 py-2 text-xs font-bold text-white transition
                     hover:bg-[var(--color-vitaly-dark)]
                   "
@@ -174,9 +174,9 @@ export function DependentsPage() {
                   onClick={() =>
                     navigate(ROUTE_PATHS.DEPENDENT_EDIT.replace(':id', dep.id))
                   }
-                  aria-label="Editar"
+                  aria-label={`Editar ${dep.full_name}`}
                   className="
-                    flex h-9 w-9 items-center justify-center rounded-xl
+                    flex h-11 w-11 items-center justify-center rounded-xl
                     border border-[var(--color-border-subtle)]
                     text-[var(--color-text-muted)] transition
                     hover:border-[var(--color-vitaly-border)]
@@ -189,12 +189,12 @@ export function DependentsPage() {
                   type="button"
                   onClick={() => handleDelete(dep)}
                   disabled={deleteMutation.isPending}
-                  aria-label="Remover"
+                  aria-label={`Remover ${dep.full_name}`}
                   className="
-                    flex h-9 w-9 items-center justify-center rounded-xl
+                    flex h-11 w-11 items-center justify-center rounded-xl
                     border border-[var(--color-border-subtle)]
                     text-[var(--color-text-muted)] transition
-                    hover:border-red-200 hover:bg-red-50 hover:text-[var(--color-sos)]
+                    hover:border-[var(--color-critical)] hover:bg-[var(--color-critical-bg)] hover:text-[var(--color-critical)]
                     disabled:opacity-50
                   "
                 >

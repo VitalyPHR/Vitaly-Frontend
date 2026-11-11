@@ -19,17 +19,17 @@ const TYPE_CONFIG: Record<
   RECEITA_MEDICA: {
     label: 'Receita',
     Icon: FileText,
-    tone: 'bg-emerald-50 text-emerald-700',
+    tone: 'badge-success',
   },
   EXAME_LABORATORIAL: {
     label: 'Exame',
     Icon: FlaskConical,
-    tone: 'bg-blue-50 text-blue-700',
+    tone: 'badge-info',
   },
   CARTEIRA_VACINACAO: {
     label: 'Vacinação',
     Icon: Syringe,
-    tone: 'bg-amber-50 text-amber-700',
+    tone: 'badge-warning',
   },
   OUTRO: {
     label: 'Outro',
@@ -49,17 +49,17 @@ const STATUS_CONFIG: Record<
   },
   PROCESSING: {
     label: 'Processando…',
-    tone: 'bg-blue-50 text-blue-700',
+    tone: 'badge-info',
     Icon: Loader2,
   },
   DONE: {
     label: 'Processado',
-    tone: 'bg-emerald-50 text-emerald-700',
+    tone: 'badge-success',
     Icon: CheckCircle2,
   },
   FAILED: {
     label: 'Falhou',
-    tone: 'bg-red-50 text-red-700',
+    tone: 'badge-critical',
     Icon: AlertCircle,
   },
 };
@@ -133,13 +133,13 @@ export function DocumentCard({
             href={document.storage_url}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-bg)] px-3 py-2 text-xs font-semibold text-[var(--color-text-main)] transition hover:border-[var(--color-vitaly-border)] hover:bg-[var(--color-vitaly-light)]/40"
+            className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-bg)] px-3 py-2 text-xs font-semibold text-[var(--color-text-main)] transition hover:border-[var(--color-vitaly-border)] hover:bg-[var(--color-vitaly-light)]/40"
           >
             <ExternalLink className="h-3.5 w-3.5" />
             Abrir
           </a>
         ) : (
-          <span className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-bg)] px-3 py-2 text-xs font-semibold text-[var(--color-text-muted)] opacity-60">
+          <span className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-bg)] px-3 py-2 text-xs font-semibold text-[var(--color-text-muted)] opacity-60">
             Sem arquivo
           </span>
         )}
@@ -149,9 +149,9 @@ export function DocumentCard({
           onClick={() => onDelete(document)}
           disabled={isDeleting}
           aria-label="Excluir documento"
-          className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--color-border-subtle)] text-[var(--color-text-muted)] transition hover:border-red-200 hover:bg-red-50 hover:text-[var(--color-sos)] disabled:opacity-50"
+          className="flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--color-border-subtle)] text-[var(--color-text-muted)] transition hover:border-[var(--color-critical)] hover:bg-[var(--color-critical-bg)] hover:text-[var(--color-critical)] disabled:opacity-50"
         >
-          <Trash2 className="h-3.5 w-3.5" />
+          <Trash2 className="h-4 w-4" />
         </button>
       </div>
     </article>

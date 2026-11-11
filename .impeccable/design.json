@@ -1,0 +1,44 @@
+{
+  "$schema": "https://impeccable.style/schema/design-v1.json",
+  "version": 1,
+  "brand": {
+    "personality": [
+      "calm",
+      "trustworthy",
+      "clinical",
+      "accessible",
+      "warm"
+    ]
+  },
+  "tokens": {
+    "colors": {
+      "primary": "#0e8c7f",
+      "accent": "#087f73",
+      "background": "#f6fbfa",
+      "surface": "#ffffff",
+      "text": "#0f2926",
+      "muted": "#56706c",
+      "border": "#dcebe8",
+      "error": "#dc2626",
+      "warning": "#b45309",
+      "success": "#0d9488",
+      "info": "#0369a1"
+    },
+    "typography": {
+      "bodyFont": "Plus Jakarta Sans",
+      "headingFont": "Plus Jakarta Sans",
+      "monoFont": "ui-monospace",
+      "baseSize": 16,
+      "scaleRatio": 1.25
+    },
+    "spacing": {
+      "unit": 8,
+      "scale": [4, 8, 12, 16, 20, 24, 32, 48, 64]
+    },
+    "radii": [8, 12, 16, 24, 9999],
+    "motion": {
+      "durations": [120, 180, 260],
+      "easings": ["cubic-bezier(0.22, 1, 0.36, 1)"]
+    }
+  }
+}

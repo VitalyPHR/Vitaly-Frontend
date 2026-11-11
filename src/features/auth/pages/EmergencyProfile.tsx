@@ -22,15 +22,12 @@ export function EmergencyProfilePage() {
 
   return (
     <div className="space-y-6 pb-4 text-text-main">
-      <header className="page-heading flex flex-wrap items-start justify-between gap-4 border-b border-border-subtle pb-6">
+      <header className="page-heading flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-vitaly-primary">
-            Segurança e emergência
-          </p>
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
             Perfil crítico
           </h1>
-          <p className="mt-2 max-w-2xl text-sm text-text-muted">
+          <p className="mt-1.5 max-w-2xl text-sm text-text-muted">
             Mantenha as informações essenciais de {activeProfile.full_name}{' '}
             atualizadas para orientar socorristas em uma emergência.
           </p>

@@ -6,7 +6,6 @@ import {
   Check,
   CheckCheck,
   Clock3,
-  History,
   Pill,
   RefreshCw,
 } from 'lucide-react';
@@ -46,10 +45,15 @@ export function TimelinePage() {
     <div className="space-y-6 pb-4 text-text-main">
       <header className="page-heading flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="page-eyebrow mb-2">Histórico do cuidado</p>
-          <h1 className="text-2xl font-bold sm:text-3xl">Linha do tempo</h1>
-          <p className="mt-2 text-sm text-text-muted">
-            Acompanhe os medicamentos tomados, organizados por dia.
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+            Linha do tempo
+          </h1>
+          <p className="mt-1.5 text-sm text-text-muted">
+            Histórico cronológico dos medicamentos tomados por{' '}
+            <strong className="font-semibold text-text-main">
+              {activeProfile?.full_name ?? 'seu perfil'}
+            </strong>
+            .
           </p>
         </div>
         <button
@@ -66,19 +70,6 @@ export function TimelinePage() {
         </button>
       </header>
 
-      <div className="dashboard-profile flex items-start gap-3 rounded-xl border border-vitaly-border bg-vitaly-light px-4 py-3 text-sm">
-        <History
-          className="mt-0.5 h-5 w-5 shrink-0 text-vitaly-primary"
-          aria-hidden="true"
-        />
-        <p className="min-w-0 break-words">
-          <span className="text-text-muted">Perfil em acompanhamento: </span>
-          <strong className="font-semibold">
-            {activeProfile?.full_name ?? 'Selecione um perfil no header'}
-          </strong>
-        </p>
-      </div>
-
       <section
         aria-label="Filtrar histórico"
         className={`${panel} flex flex-wrap items-end gap-3 p-5`}
@@ -86,7 +77,7 @@ export function TimelinePage() {
         <div className="w-full min-w-0 sm:w-56">
           <label
             htmlFor="timeline-date"
-            className="mb-2 block text-sm font-semibold"
+            className="mb-1.5 block text-sm font-semibold"
           >
             Consultar um dia
           </label>
@@ -110,7 +101,7 @@ export function TimelinePage() {
         </button>
         <button
           type="button"
-          className={control}
+          className={`${control} ${!selectedDay ? 'border-vitaly-border bg-vitaly-light text-vitaly-primary' : ''}`}
           onClick={() => setDay('')}
           disabled={!activeProfile}
           aria-pressed={!selectedDay}
@@ -167,14 +158,14 @@ export function TimelinePage() {
             aria-live="polite"
             aria-atomic="true"
           >
-            <h2 className="flex items-center gap-2 font-semibold">
+            <h2 className="flex items-center gap-2 text-base font-semibold">
               <CheckCheck
                 className="h-5 w-5 text-vitaly-primary"
                 aria-hidden="true"
               />
               Doses tomadas
             </h2>
-            <p className="text-sm text-text-muted">
+            <p className="text-sm text-text-muted tabular-nums">
               {doseCount} {doseCount === 1 ? 'dose' : 'doses'} em {days.length}{' '}
               {days.length === 1 ? 'dia' : 'dias'}
             </p>
@@ -189,15 +180,15 @@ export function TimelinePage() {
             <div
               className={`${panel} flex flex-col items-center px-6 py-12 text-center`}
             >
-              <span className="mb-4 rounded-2xl bg-vitaly-light p-4 text-vitaly-primary">
-                <Pill className="h-7 w-7" aria-hidden="true" />
+              <span className="mb-3 rounded-2xl bg-vitaly-light p-3.5 text-vitaly-primary">
+                <Pill className="h-6 w-6" aria-hidden="true" />
               </span>
-              <h2 className="text-lg font-semibold">
+              <h2 className="text-base font-semibold">
                 {selectedDay
                   ? 'Nenhuma dose tomada neste dia'
                   : 'Seu histórico começa com o primeiro registro'}
               </h2>
-              <p className="mt-2 max-w-md text-sm leading-relaxed text-text-muted">
+              <p className="mt-1.5 max-w-md text-sm leading-relaxed text-text-muted">
                 As doses confirmadas nos tratamentos aparecerão aqui
                 automaticamente.
               </p>
@@ -212,16 +203,16 @@ export function TimelinePage() {
                 <li key={day}>
                   <section
                     aria-labelledby={`timeline-day-${day}`}
-                    className="relative border-l-2 border-vitaly-border pl-5 sm:pl-8"
+                    className="relative border-l border-vitaly-border pl-5 sm:pl-8"
                   >
                     <span
                       aria-hidden="true"
-                      className="absolute -left-[7px] top-2 h-3 w-3 rounded-full bg-vitaly-primary ring-4 ring-surface-bg"
+                      className="absolute -left-[6px] top-2 h-3 w-3 rounded-full bg-vitaly-primary ring-4 ring-surface-bg"
                     />
                     <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1">
                       <h3
                         id={`timeline-day-${day}`}
-                        className="text-lg font-semibold capitalize"
+                        className="text-base font-semibold capitalize sm:text-lg"
                       >
                         <time dateTime={day}>
                           {entries[0].date.toLocaleDateString('pt-BR', {
@@ -232,7 +223,7 @@ export function TimelinePage() {
                           })}
                         </time>
                       </h3>
-                      <span className="text-sm text-text-muted">
+                      <span className="rounded-full bg-surface-elevated px-2.5 py-0.5 text-xs font-medium text-text-muted tabular-nums">
                         {entries.length}{' '}
                         {entries.length === 1 ? 'dose tomada' : 'doses tomadas'}
                       </span>
@@ -261,12 +252,12 @@ function DoseEntry({
   return (
     <li className={`${panel} p-4 sm:p-5`}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-        <div className="flex shrink-0 items-center gap-2 text-sm sm:w-32">
+        <div className="flex shrink-0 items-center gap-2.5 text-sm sm:w-36">
           <Clock3 className="h-4 w-4 text-text-muted" aria-hidden="true" />
           <div>
             <time
               dateTime={date.toISOString()}
-              className="text-lg font-semibold tabular-nums"
+              className="text-base font-semibold tabular-nums"
             >
               {date.toLocaleTimeString('pt-BR', {
                 hour: '2-digit',
@@ -283,7 +274,7 @@ function DoseEntry({
             to={generatePath(ROUTE_PATHS.TREATMENT_DETAIL, {
               id: schedule.treatment,
             })}
-            className="inline-flex min-h-11 items-center gap-2 break-words font-semibold text-vitaly-primary hover:underline"
+            className="inline-flex min-h-11 items-center gap-1.5 break-words font-semibold text-vitaly-primary hover:underline"
           >
             {schedule.medication_name ||
               schedule.custom_medication_name ||
@@ -299,8 +290,8 @@ function DoseEntry({
             </p>
           )}
         </div>
-        <span className="inline-flex items-center gap-1.5 self-start rounded-full bg-vitaly-light px-3 py-1.5 text-sm font-medium text-vitaly-primary sm:self-center">
-          <Check className="h-4 w-4" aria-hidden="true" />
+        <span className="badge-success inline-flex items-center gap-1.5 self-start rounded-full px-3 py-1 text-xs font-semibold sm:self-center">
+          <Check className="h-3.5 w-3.5" aria-hidden="true" />
           Tomada
         </span>
       </div>
