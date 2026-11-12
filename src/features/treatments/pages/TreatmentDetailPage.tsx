@@ -54,6 +54,7 @@ import type {
 } from '@/types';
 import { SourceDocumentLink } from '@/components/documents/SourceDocumentLink';
 import { MedicationInteractionAlert } from '@/components/treatments/MedicationInteractionAlert';
+import { MedicationThumbnail } from '@/components/treatments/MedicationThumbnail';
 import { useMedicationInteractionsWithProfile } from '@/hooks/useMedicationInteractions';
 
 // ─────────────────────────────────────────────────────────────
@@ -365,9 +366,7 @@ export function TreatmentDetailPage() {
       {/* Card principal */}
       <div className="mb-4 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-card)] p-5">
         <div className="flex items-start gap-3">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--color-vitaly-light)] text-[var(--color-vitaly-primary)]">
-            <Pill className="h-6 w-6" />
-          </span>
+          <MedicationThumbnail medication={treatment} size="lg" />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-xl font-bold text-[var(--color-text-main)]">

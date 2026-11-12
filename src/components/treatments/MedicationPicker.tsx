@@ -1,8 +1,21 @@
 import { useState, useRef, useEffect } from 'react';
-import { Search, X, Check, Pill, Loader2 } from 'lucide-react';
+import { Search, X, Check, Loader2 } from 'lucide-react';
 
 import { useMedicationSearch } from '@/hooks/useMedications';
 import type { Medication } from '@/types';
+import {
+  MedicationThumbnail,
+  getMedicationImageUrl,
+  resolvePharmaceuticalForm,
+  sanitizeMedicationText,
+} from './MedicationThumbnail';
+
+export {
+  MedicationThumbnail,
+  getMedicationImageUrl,
+  resolvePharmaceuticalForm,
+  sanitizeMedicationText,
+};
 
 export interface MedicationValue {
   medication_id: string | null;
@@ -21,6 +34,8 @@ export function MedicationPicker({ value, onChange }: MedicationPickerProps) {
   const mode: Mode = value.medication_id ? 'catalog' : value.custom_name ? 'manual' : 'catalog';
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedLabel, setSelectedLabel] = useState<string | null>(null);
+  const [selectedMedication, setSelectedMedication] =
+    useState<Medication | null>(null);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -41,10 +56,12 @@ export function MedicationPicker({ value, onChange }: MedicationPickerProps) {
     if (next === 'catalog') {
       onChange({ medication_id: null, custom_name: null, active_principle: null });
       setSelectedLabel(null);
+      setSelectedMedication(null);
       setSearchTerm('');
     } else {
       onChange({ medication_id: null, custom_name: '', active_principle: null });
       setSelectedLabel(null);
+      setSelectedMedication(null);
     }
   };
 
@@ -54,6 +71,7 @@ export function MedicationPicker({ value, onChange }: MedicationPickerProps) {
       custom_name: null,
       active_principle: m.active_principle,
     });
+    setSelectedMedication(m);
     setSelectedLabel(
       `${m.active_principle}${m.commercial_name ? ` (${m.commercial_name})` : ''}${m.presentation ? ` · ${m.presentation}` : ''}`,
     );
@@ -64,6 +82,7 @@ export function MedicationPicker({ value, onChange }: MedicationPickerProps) {
   const clearSelection = () => {
     onChange({ medication_id: null, custom_name: null, active_principle: null });
     setSelectedLabel(null);
+    setSelectedMedication(null);
     setSearchTerm('');
   };
 
@@ -106,8 +125,12 @@ export function MedicationPicker({ value, onChange }: MedicationPickerProps) {
         <>
           {value.medication_id ? (
             <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--color-vitaly-border)] bg-[var(--color-vitaly-light)] px-4 py-3">
-              <div className="flex min-w-0 items-center gap-2">
-                <Check className="h-4 w-4 shrink-0 text-[var(--color-vitaly-primary)]" />
+              <div className="flex min-w-0 items-center gap-3">
+                {selectedMedication ? (
+                  <MedicationThumbnail medication={selectedMedication} />
+                ) : (
+                  <Check className="h-4 w-4 shrink-0 text-[var(--color-vitaly-primary)]" />
+                )}
                 <span className="truncate text-sm font-semibold text-[var(--color-vitaly-dark)]">
                   {selectedLabel ?? 'Medicamento selecionado'}
                 </span>
@@ -175,9 +198,7 @@ export function MedicationPicker({ value, onChange }: MedicationPickerProps) {
                             onClick={() => selectMedication(m)}
                             className="flex w-full items-start gap-3 border-b border-[var(--color-border-subtle)] p-3 text-left transition last:border-b-0 hover:bg-[var(--color-vitaly-light)]/50"
                           >
-                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--color-vitaly-light)] text-[var(--color-vitaly-primary)]">
-                              <Pill className="h-4 w-4" />
-                            </span>
+                            <MedicationThumbnail medication={m} />
                             <div className="min-w-0 flex-1">
                               <p className="truncate text-sm font-semibold text-[var(--color-text-main)]">
                                 {m.active_principle}

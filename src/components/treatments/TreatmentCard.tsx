@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom';
-import { Pill, Clock3, Stethoscope, CalendarDays } from 'lucide-react';
+import { Clock3, Stethoscope, CalendarDays } from 'lucide-react';
 
 import { ROUTE_PATHS } from '@/routes/routePaths';
 import { StockBadge } from './StockBadge';
+import { MedicationThumbnail } from './MedicationThumbnail';
 import {
   calcStockStatus,
   describeSchedule,
@@ -43,9 +44,7 @@ export function TreatmentCard({ treatment }: TreatmentCardProps) {
       "
     >
       <div className="flex items-start gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--color-vitaly-light)] text-[var(--color-vitaly-primary)] ring-1 ring-inset ring-[var(--color-vitaly-border)]">
-          <Pill className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
-        </span>
+        <MedicationThumbnail medication={treatment} size="md" />
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">

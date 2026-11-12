@@ -32,6 +32,10 @@ export interface Medication {
   product_type: ProductType;
   prescription_type: PrescriptionType;
   anvisa_registration: string | null;
+  imagem_url?: string | null;
+  imageUrl?: string | null;
+  image_url?: string | null;
+  ean?: string | null;
 }
 
 
