@@ -56,6 +56,7 @@ import { SourceDocumentLink } from '@/components/documents/SourceDocumentLink';
 import { MedicationInteractionAlert } from '@/components/treatments/MedicationInteractionAlert';
 import { MedicationThumbnail } from '@/components/treatments/MedicationThumbnail';
 import { useMedicationInteractionsWithProfile } from '@/hooks/useMedicationInteractions';
+import { treatmentService } from '@/services/treatmentService';
 
 // ─────────────────────────────────────────────────────────────
 // Helpers de data
@@ -78,7 +79,7 @@ function relativeDayLabel(iso: string): string {
   return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
 }
 
-const UPCOMING_PAGE_SIZE = 10;
+const UPCOMING_PAGE_SIZE = 6;
 
 function todayISODate(): string {
   const d = new Date();
@@ -225,6 +226,33 @@ export function TreatmentDetailPage() {
       setUpcomingPageUrl(undefined);
     }
   }, [upcomingQuery.error, upcomingPageUrl]);
+
+  useEffect(() => {
+  const nextUrl = upcomingQuery.data?.next;
+  if (!nextUrl) return;
+
+  // Extrai os params da URL igual o hook faz
+  const queryString = nextUrl.split('?')[1] ?? '';
+  const pageParams: Record<string, string> = {};
+  new URLSearchParams(queryString).forEach((v, k) => {
+    pageParams[k] = v;
+  });
+
+  const prefetchParams = {
+    ...(id ? { treatment_id: id } : {}),
+    status: 'PENDENTE' as const,
+    from_date: todayISODate(),
+    ordering: 'scheduled_datetime' as const,
+    page_size: UPCOMING_PAGE_SIZE,
+    ...pageParams,
+  };
+
+  queryClient.prefetchQuery({
+    queryKey: ['treatment-schedules', 'paginated', prefetchParams],
+    queryFn: () => treatmentService.listSchedulesPaginated(prefetchParams),
+    staleTime: 1000 * 60,
+  });
+}, [upcomingQuery.data?.next, id, queryClient]);
 
   if (isLoading) {
     return (
@@ -503,14 +531,15 @@ export function TreatmentDetailPage() {
         <SchedulesSection
           title="Próximas doses"
           subtitle={
-            upcomingQuery.isLoading
-              ? 'Carregando…'
-              : `${upcomingTotal} pendente${upcomingTotal === 1 ? '' : 's'}`
+            upcomingTotal > 0
+              ? `${upcomingTotal} pendente${upcomingTotal === 1 ? '' : 's'}`
+              : undefined
           }
           schedules={upcomingSchedules}
           now={now}
           onConfirm={handleConfirm}
           isConfirming={confirmMutation.isPending}
+          isFetching={upcomingQuery.isFetching && !upcomingQuery.isPlaceholderData}  // ⬅️
           emptyMessage="Nenhuma dose pendente no momento."
           footer={
             upcomingQuery.data && upcomingTotal > 0 ? (
@@ -737,6 +766,7 @@ function SchedulesSection({
   isConfirming,
   isHistory,
   emptyMessage,
+  isFetching,
   footer,
 }: {
   title: string;
@@ -747,6 +777,7 @@ function SchedulesSection({
   isConfirming?: boolean;
   isHistory?: boolean;
   emptyMessage?: string;
+  isFetching?: boolean;
   footer?: React.ReactNode;
 }) {
   return (
@@ -757,6 +788,12 @@ function SchedulesSection({
         </h2>
         {subtitle && (
           <p className="text-xs text-[var(--color-text-muted)]">{subtitle}</p>
+        )}
+        {isFetching && (
+          <span
+            className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-[var(--color-vitaly-primary)] border-t-transparent"
+            aria-label="Carregando"
+          />
         )}
       </div>
 
