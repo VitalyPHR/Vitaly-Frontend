@@ -2,23 +2,14 @@
 import {
   AlertTriangle,
   ArrowRight,
-  CalendarDays,
   Check,
   ChevronRight,
-  CircleCheck,
-  FileText,
-  History,
-  Pill,
   Plus,
-  QrCode,
-  ShieldCheck,
-  Users,
-  type LucideIcon,
 } from 'lucide-react';
 import { Link, generatePath } from 'react-router-dom';
 import { useProfile } from '@/hooks/useProfile';
 import { useAuth } from '@/hooks/useAuth';
-import { useTreatments } from '@/hooks/useTreatments';
+import { useConfirmDose, useTreatments } from '@/hooks/useTreatments';
 import { useTreatmentSchedules } from '@/hooks/useTreatmentSchedules';
 import { ROUTE_PATHS } from '@/routes/routePaths';
 import type { TreatmentScheduleStatus } from '@/types';
@@ -33,21 +24,46 @@ const DOSE_STATUS: Record<
   TreatmentScheduleStatus,
   { label: string; style: string }
 > = {
-  TOMADO: { label: 'Tomada', style: 'badge-success' },
+  TOMADO: { label: 'Confirmada', style: 'badge-success' },
   PENDENTE: { label: 'Pendente', style: 'dose-pending' },
-  ATRASADO: { label: 'Atrasada', style: 'dose-late' },
+  ATRASADO: { label: 'Em atraso', style: 'dose-late' },
   FALHADO: { label: 'Não tomada', style: 'dose-missed' },
 };
 
 const panel =
-  'clinical-panel rounded-2xl border border-border-subtle bg-surface-card';
+  'clinical-panel rounded-xl border border-border-subtle bg-surface-card';
 const focus =
   'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-vitaly-primary';
+
+function formatDisplayName(name?: string | null): string {
+  if (!name?.trim()) return '';
+  const lowerPrepositions = new Set(['da', 'de', 'do', 'das', 'dos', 'e']);
+  return name
+    .trim()
+    .split(/\s+/)
+    .map((word, index) => {
+      const lower = word.toLocaleLowerCase('pt-BR');
+      if (index > 0 && lowerPrepositions.has(lower)) return lower;
+      return lower.charAt(0).toLocaleUpperCase('pt-BR') + lower.slice(1);
+    })
+    .join(' ');
+}
+
+function formatDosage(raw?: string | null): string {
+  const trimmed = raw?.trim();
+  if (!trimmed) return 'Conforme prescrição';
+  if (/^\d+([.,]\d+)?$/.test(trimmed)) {
+    const num = Number(trimmed.replace(',', '.'));
+    return num === 1 ? '1 comprimido' : `${trimmed} comprimidos`;
+  }
+  return trimmed;
+}
 
 export function HomeDashboardPage() {
   const { user } = useAuth();
   const { activeProfile, availableProfiles } = useProfile();
   const [now, setNow] = useState(() => new Date());
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 60_000);
@@ -56,6 +72,7 @@ export function HomeDashboardPage() {
 
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const treatments = useTreatments(activeProfile?.id, { status: 'ATIVO' });
+  const confirmDose = useConfirmDose(activeProfile?.id ?? '');
   const doses = useTreatmentSchedules({
     profile_id: activeProfile?.id,
     from_date: today,
@@ -75,9 +92,12 @@ export function HomeDashboardPage() {
   const dependents = availableProfiles.filter(
     (profile) => profile.profile_type !== 'TITULAR'
   );
-  const firstName =
+  const rawFirstName =
     activeProfile?.full_name?.trim().split(/\s+/)[0] ||
     user?.email?.split('@')[0];
+  const firstName = formatDisplayName(rawFirstName);
+  const fullProfileName = formatDisplayName(activeProfile?.full_name);
+
   const greeting =
     now.getHours() < 12
       ? 'Bom dia'
@@ -85,217 +105,182 @@ export function HomeDashboardPage() {
         ? 'Boa tarde'
         : 'Boa noite';
   const dosesReady = !!activeProfile && doses.isSuccess;
-  const nextDose = schedules.find(
-    (dose) => dose.status === 'ATRASADO' || dose.status === 'PENDENTE'
-  );
+  const activeTreatmentsCount =
+    activeProfile && treatments.isSuccess ? treatments.data.length : null;
+
+  const handleQuickConfirm = async (treatmentId: string, scheduleId: string) => {
+    if (!activeProfile || confirmingId) return;
+    setConfirmingId(scheduleId);
+    try {
+      await confirmDose.mutateAsync({ treatmentId, scheduleId });
+    } finally {
+      setConfirmingId(null);
+    }
+  };
 
   return (
-    <div className="space-y-6 pb-4 text-text-main sm:space-y-8">
+    <div className="space-y-6 pb-6 text-text-main">
+      {/* 1. CABEÇALHO LIMPO DA PÁGINA */}
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border-subtle pb-5">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-text-main sm:text-3xl">
+            {greeting}
+            {firstName ? `, ${firstName}` : ''}
+          </h1>
+          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-text-muted sm:text-sm">
+            <time
+              dateTime={today}
+              className="font-medium capitalize text-text-main tabular-nums"
+            >
+              {now.toLocaleDateString('pt-BR', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+              })}
+            </time>
+            {activeProfile && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="inline-flex items-center rounded-full bg-vitaly-light px-2.5 py-0.5 text-xs font-semibold text-vitaly-dark">
+                  {PROFILE_LABEL[activeProfile.profile_type] ??
+                    activeProfile.profile_type}
+                </span>
+              </>
+            )}
+            <span aria-hidden="true" className="hidden sm:inline">
+              ·
+            </span>
+            <span className="text-text-muted tabular-nums">
+              {lateCount > 0
+                ? `${lateCount} dose(s) em atraso hoje`
+                : pending > 0
+                  ? `${pending} dose(s) programada(s) para hoje`
+                  : schedules.length > 0
+                    ? 'Todas as doses de hoje confirmadas'
+                    : 'Rotina clínica do dia'}
+            </span>
+          </div>
+        </div>
+
+        <Link
+          to={ROUTE_PATHS.TREATMENT_NEW}
+          className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-vitaly-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-vitaly-dark ${focus}`}
+        >
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          Novo tratamento
+        </Link>
+      </header>
+
+      {/* 2. LINHA DE 4 KPIs COMPACTOS (Hierarquia Tipográfica Suíça + Tabular Nums) */}
       <section
-        aria-label="Painel principal do dia"
-        className="relative overflow-hidden rounded-3xl bg-vitaly-dark p-6 text-white shadow-md sm:p-8"
+        aria-label="Indicadores do dia"
+        className="grid grid-cols-2 gap-4 lg:grid-cols-4"
       >
-        <div className="relative z-10 grid items-stretch gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.9fr)] lg:gap-8">
-          <div className="flex flex-col justify-between gap-6">
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center gap-2.5 text-xs font-semibold text-white/85">
-                {activeProfile && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-white">
-                    <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                    {PROFILE_LABEL[activeProfile.profile_type] ??
-                      activeProfile.profile_type}
-                  </span>
-                )}
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/15 px-3 py-1 tabular-nums">
-                  <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
-                  <time dateTime={today}>
-                    {now.toLocaleDateString('pt-BR', {
-                      weekday: 'short',
-                      day: 'numeric',
-                      month: 'short',
-                    })}
-                  </time>
-                </span>
-              </div>
-
-              <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
-                {greeting}
-                {firstName ? `, ${firstName}.` : '.'}
-              </h1>
-              <p className="max-w-xl text-sm leading-relaxed text-white/80 sm:text-base">
-                {lateCount > 0
-                  ? `Atenção: há ${lateCount} dose(s) em atraso aguardando registro hoje.`
-                  : pending > 0
-                    ? `Você tem ${pending} dose(s) programada(s) para o restante de hoje.`
-                    : schedules.length > 0
-                      ? 'Todas as doses programadas para hoje foram confirmadas.'
-                      : 'Acompanhe seus tratamentos ativos, agenda diária e prontidão clínica.'}
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-white/15 bg-black/20 p-4 sm:p-5">
-              {nextDose ? (
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div className="flex min-w-0 items-center gap-4">
-                    <time
-                      dateTime={nextDose.scheduled_datetime}
-                      className="rounded-xl bg-white px-3.5 py-2 text-xl font-extrabold tracking-tight text-vitaly-dark tabular-nums sm:text-2xl"
-                    >
-                      {new Date(nextDose.scheduled_datetime).toLocaleTimeString(
-                        'pt-BR',
-                        {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        }
-                      )}
-                    </time>
-                    <div className="min-w-0">
-                      <span className="block text-xs font-semibold text-white/75">
-                        {nextDose.status === 'ATRASADO'
-                          ? 'Dose em atraso · Prioridade'
-                          : 'Próxima dose de hoje'}
-                      </span>
-                      <p className="truncate text-base font-bold text-white sm:text-lg">
-                        {nextDose.medication_name ||
-                          nextDose.custom_medication_name ||
-                          'Medicamento'}
-                      </p>
-                      <p className="truncate text-xs text-white/75">
-                        {nextDose.dosage_instruction}
-                      </p>
-                    </div>
-                  </div>
-                  <Link
-                    to={generatePath(ROUTE_PATHS.TREATMENT_DETAIL, {
-                      id: nextDose.treatment,
-                    })}
-                    className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-vitaly-dark transition hover:bg-vitaly-light focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-                  >
-                    Ver dose
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </Link>
-                </div>
-              ) : (
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div className="flex items-center gap-3.5">
-                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white">
-                      <CircleCheck className="h-6 w-6" aria-hidden="true" />
-                    </span>
-                    <div>
-                      <p className="text-base font-bold text-white">
-                        {schedules.length > 0
-                          ? 'Rotina de hoje em dia'
-                          : 'Nenhuma dose pendente no momento'}
-                      </p>
-                      <p className="text-xs text-white/75">
-                        {schedules.length > 0
-                          ? `${taken} de ${schedules.length} doses registradas com sucesso.`
-                          : 'Cadastre ou consulte seus medicamentos em andamento.'}
-                      </p>
-                    </div>
-                  </div>
-                  <Link
-                    to={ROUTE_PATHS.TREATMENT_NEW}
-                    className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-vitaly-dark transition hover:bg-vitaly-light focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-                  >
-                    <Plus className="h-4 w-4" aria-hidden="true" />
-                    Novo tratamento
-                  </Link>
-                </div>
-              )}
-            </div>
+        {/* KPI 1: Adesão de hoje */}
+        <div className={`${panel} flex flex-col justify-between p-4 sm:p-5`}>
+          <div>
+            <p className="text-xs font-medium text-text-muted">
+              Adesão de hoje
+            </p>
+            <p className="mt-1.5 text-2xl font-bold tracking-tight text-text-main tabular-nums sm:text-3xl">
+              {dosesReady ? `${progress}%` : '—'}
+            </p>
           </div>
-
-          <div className="flex flex-col justify-between rounded-2xl border border-white/15 bg-white/10 p-5 backdrop-blur-sm sm:p-6">
-            <div>
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <span className="text-xs font-semibold text-white/75">
-                    Adesão de hoje
-                  </span>
-                  <p className="mt-1 text-4xl font-extrabold tracking-tight text-white tabular-nums sm:text-5xl">
-                    {dosesReady ? `${progress}%` : '—'}
-                  </p>
-                </div>
-                <span className="rounded-xl border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold text-white tabular-nums">
-                  {dosesReady ? `${taken}/${schedules.length} doses` : '—'}
-                </span>
-              </div>
-
+          <div className="mt-3">
+            <div
+              role="progressbar"
+              aria-label="Progresso das doses de hoje"
+              aria-valuenow={progress}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              className="h-1.5 overflow-hidden rounded-full bg-surface-elevated"
+            >
               <div
-                role="progressbar"
-                aria-label="Progresso das doses de hoje"
-                aria-valuenow={progress}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                className="mt-4 h-2.5 overflow-hidden rounded-full bg-black/25"
-              >
-                <div
-                  className="h-full rounded-full bg-white transition-all duration-300"
-                  style={{ width: `${progress}%` }}
-                />
-              </div>
+                className="h-full rounded-full bg-vitaly-primary transition-all duration-300"
+                style={{ width: `${progress}%` }}
+              />
             </div>
-
-            <dl className="mt-6 grid grid-cols-3 gap-3 border-t border-white/15 pt-5">
-              <div>
-                <dt className="text-xs text-white/75">Ativos</dt>
-                <dd className="mt-1 text-2xl font-extrabold text-white tabular-nums">
-                  {activeProfile && treatments.isSuccess
-                    ? treatments.data.length
-                    : '—'}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-white/75">Confirmadas</dt>
-                <dd className="mt-1 text-2xl font-extrabold text-white tabular-nums">
-                  {dosesReady ? taken : '—'}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-white/75">Pendentes</dt>
-                <dd className="mt-1 text-2xl font-extrabold text-white tabular-nums">
-                  {dosesReady ? pending : '—'}
-                </dd>
-              </div>
-            </dl>
+            <p className="mt-1.5 text-xs text-text-muted tabular-nums">
+              {dosesReady
+                ? `${taken} de ${schedules.length} doses concluídas`
+                : 'Calculando progresso…'}
+            </p>
           </div>
+        </div>
+
+        {/* KPI 2: Doses ativas / Tratamentos */}
+        <div className={`${panel} flex flex-col justify-between p-4 sm:p-5`}>
+          <div>
+            <p className="text-xs font-medium text-text-muted">
+              Doses ativas
+            </p>
+            <p className="mt-1.5 text-2xl font-bold tracking-tight text-text-main tabular-nums sm:text-3xl">
+              {activeTreatmentsCount !== null ? activeTreatmentsCount : '—'}
+            </p>
+          </div>
+          <p className="mt-3 text-xs text-text-muted">
+            Tratamentos em andamento
+          </p>
+        </div>
+
+        {/* KPI 3: Confirmadas */}
+        <div className={`${panel} flex flex-col justify-between p-4 sm:p-5`}>
+          <div>
+            <p className="text-xs font-medium text-text-muted">
+              Confirmadas
+            </p>
+            <p className="mt-1.5 text-2xl font-bold tracking-tight text-text-main tabular-nums sm:text-3xl">
+              {dosesReady ? taken : '—'}
+            </p>
+          </div>
+          <p className="mt-3 text-xs text-text-muted">
+            Doses registradas hoje
+          </p>
+        </div>
+
+        {/* KPI 4: Pendentes */}
+        <div className={`${panel} flex flex-col justify-between p-4 sm:p-5`}>
+          <div>
+            <p className="text-xs font-medium text-text-muted">
+              Pendentes
+            </p>
+            <p className="mt-1.5 text-2xl font-bold tracking-tight text-text-main tabular-nums sm:text-3xl">
+              {dosesReady ? pending : '—'}
+            </p>
+          </div>
+          <p className="mt-3 text-xs text-text-muted tabular-nums">
+            {lateCount > 0
+              ? `${lateCount} em atraso · requer atenção`
+              : 'Aguardando horário'}
+          </p>
         </div>
       </section>
 
+      {/* 3. CONTEÚDO PRINCIPAL (AGENDA + ACESSO RÁPIDO) E COLUNA DIREITA FIXA (340px) */}
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-6">
+          {/* Agenda de medicamentos de hoje */}
           <section aria-labelledby="routine-title" className={panel}>
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border-subtle p-5 sm:p-6">
-              <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-vitaly-light text-vitaly-primary">
-                  <Pill className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <div>
-                  <h2 id="routine-title" className="text-base font-semibold sm:text-lg">
-                    Agenda de medicamentos de hoje
-                  </h2>
-                  <p className="mt-0.5 text-xs text-text-muted">
-                    Horários e registros de {activeProfile?.full_name ?? 'seu perfil'}
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <Link
-                  to={ROUTE_PATHS.TREATMENT_NEW}
-                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-vitaly-primary px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-vitaly-dark ${focus}`}
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border-subtle px-5 py-4 sm:px-6">
+              <div>
+                <h2
+                  id="routine-title"
+                  className="text-base font-semibold tracking-tight text-text-main"
                 >
-                  <Plus className="h-4 w-4" aria-hidden="true" />
-                  Novo tratamento
-                </Link>
-                <Link
-                  to={ROUTE_PATHS.TREATMENTS}
-                  className={`inline-flex min-h-11 items-center gap-1 px-2 text-sm font-semibold text-vitaly-primary hover:underline ${focus}`}
-                >
-                  Ver todos{' '}
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
+                  Agenda de medicamentos de hoje
+                </h2>
+                <p className="mt-0.5 text-xs text-text-muted">
+                  Horários e registros de {fullProfileName || 'seu perfil'}
+                </p>
               </div>
+
+              <Link
+                to={ROUTE_PATHS.TREATMENTS}
+                className={`inline-flex min-h-9 items-center gap-1 px-2 text-xs font-semibold text-vitaly-primary hover:underline sm:text-sm ${focus}`}
+              >
+                Ver todos{' '}
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
             </div>
 
             {!activeProfile || doses.isPending ? (
@@ -323,23 +308,20 @@ export function HomeDashboardPage() {
                 </button>
               </div>
             ) : schedules.length === 0 ? (
-              <div className="flex flex-col items-center px-6 py-12 text-center">
-                <span className="mb-3 rounded-2xl bg-vitaly-light p-3.5 text-vitaly-primary">
-                  <CalendarDays className="h-6 w-6" aria-hidden="true" />
-                </span>
-                <h3 className="text-base font-semibold">
+              <div className="flex flex-col items-center px-6 py-10 text-center">
+                <h3 className="text-sm font-semibold text-text-main">
                   Nenhuma dose agendada para hoje
                 </h3>
-                <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-text-muted">
+                <p className="mt-1 max-w-sm text-xs leading-relaxed text-text-muted sm:text-sm">
                   Consulte seus tratamentos ativos para acompanhar os horários ou
                   cadastrar um novo medicamento.
                 </p>
                 <Link
                   to={ROUTE_PATHS.TREATMENTS}
-                  className={`mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-subtle px-4 py-2.5 text-sm font-semibold transition hover:bg-vitaly-light ${focus}`}
+                  className={`mt-4 inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border-subtle bg-surface-bg px-3.5 py-2 text-xs font-semibold text-text-main transition hover:bg-vitaly-light ${focus}`}
                 >
                   Acessar tratamentos
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
               </div>
             ) : (
@@ -347,17 +329,26 @@ export function HomeDashboardPage() {
                 <ul className="divide-y divide-border-subtle px-5 sm:px-6">
                   {schedules.slice(0, 6).map((dose) => {
                     const status = DOSE_STATUS[dose.status];
+                    const isConfirmed = dose.status === 'TOMADO';
+                    const medName =
+                      dose.medication_name ||
+                      dose.custom_medication_name ||
+                      'Medicamento';
+
                     return (
-                      <li key={dose.id}>
+                      <li
+                        key={dose.id}
+                        className="flex flex-wrap items-center justify-between gap-3 py-3.5 sm:gap-4"
+                      >
                         <Link
                           to={generatePath(ROUTE_PATHS.TREATMENT_DETAIL, {
                             id: dose.treatment,
                           })}
-                          className={`flex items-center gap-3 rounded-lg py-4 transition hover:bg-surface-bg/70 sm:gap-4 ${focus}`}
+                          className={`flex min-w-0 flex-1 items-baseline gap-4 rounded-lg py-1 transition hover:opacity-85 ${focus}`}
                         >
                           <time
                             dateTime={dose.scheduled_datetime}
-                            className="w-14 shrink-0 text-base font-semibold tabular-nums text-text-main"
+                            className="w-12 shrink-0 text-sm font-semibold tabular-nums text-text-main"
                           >
                             {new Date(
                               dose.scheduled_datetime
@@ -366,93 +357,85 @@ export function HomeDashboardPage() {
                               minute: '2-digit',
                             })}
                           </time>
-                          <span
-                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
-                              dose.status === 'TOMADO'
-                                ? 'bg-vitaly-light text-vitaly-primary'
-                                : 'bg-surface-elevated text-text-muted'
-                            }`}
-                          >
-                            {dose.status === 'TOMADO' ? (
-                              <Check className="h-4 w-4" aria-hidden="true" />
-                            ) : (
-                              <Pill className="h-4 w-4" aria-hidden="true" />
-                            )}
-                          </span>
                           <div className="min-w-0 flex-1">
-                            <p className="break-words text-sm font-semibold text-text-main">
-                              {dose.medication_name ||
-                                dose.custom_medication_name ||
-                                'Medicamento'}
+                            <p className="truncate text-sm font-semibold text-text-main">
+                              {medName}
                             </p>
-                            <p className="mt-0.5 break-words text-xs text-text-muted">
-                              {dose.dosage_instruction}
+                            <p className="mt-0.5 truncate text-xs text-text-muted tabular-nums">
+                              {formatDosage(dose.dosage_instruction)}
                             </p>
                           </div>
+                        </Link>
+
+                        <div className="flex shrink-0 items-center gap-2.5">
                           <span
-                            className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${status.style}`}
+                            className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${status.style}`}
                           >
                             {status.label}
                           </span>
-                          <ChevronRight
-                            className="hidden h-4 w-4 shrink-0 text-text-muted sm:block"
-                            aria-hidden="true"
-                          />
-                        </Link>
+
+                          {!isConfirmed ? (
+                            <button
+                              type="button"
+                              disabled={confirmingId === dose.id}
+                              onClick={() =>
+                                void handleQuickConfirm(dose.treatment, dose.id)
+                              }
+                              className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-vitaly-border bg-vitaly-light px-3 py-1.5 text-xs font-semibold text-vitaly-dark transition hover:border-vitaly-primary hover:bg-vitaly-primary hover:text-white disabled:opacity-60 ${focus}`}
+                            >
+                              <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                              {confirmingId === dose.id
+                                ? 'Salvando…'
+                                : 'Confirmar dose'}
+                            </button>
+                          ) : (
+                            <Link
+                              to={generatePath(ROUTE_PATHS.TREATMENT_DETAIL, {
+                                id: dose.treatment,
+                              })}
+                              aria-label={`Ver detalhes de ${medName}`}
+                              className={`flex h-9 w-9 items-center justify-center rounded-lg text-text-muted transition hover:bg-surface-bg hover:text-text-main ${focus}`}
+                            >
+                              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                            </Link>
+                          )}
+                        </div>
                       </li>
                     );
                   })}
                 </ul>
                 {schedules.length > 6 && (
-                  <p className="px-6 pb-4 text-xs text-text-muted tabular-nums">
+                  <p className="border-t border-border-subtle px-6 py-3 text-xs text-text-muted tabular-nums">
                     Exibindo 6 de {schedules.length} doses. Veja a agenda
                     completa em tratamentos.
                   </p>
                 )}
-                <div className="rounded-b-2xl border-t border-border-subtle bg-surface-bg/60 p-5 sm:px-6">
-                  <div className="mb-2 flex items-center justify-between gap-3 text-sm">
-                    <span className="text-text-muted">Progresso de hoje</span>
-                    <span className="font-semibold tabular-nums">
-                      {taken} de {schedules.length} doses confirmadas ({progress}%)
-                    </span>
-                  </div>
-                  <div
-                    role="progressbar"
-                    aria-label="Doses confirmadas hoje"
-                    aria-valuenow={progress}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    className="h-2 overflow-hidden rounded-full bg-border-subtle"
-                  >
-                    <div
-                      className="h-full rounded-full bg-vitaly-primary transition-all duration-300"
-                      style={{ width: `${progress}%` }}
-                    />
-                  </div>
-                </div>
               </>
             )}
           </section>
 
+          {/* Acesso rápido ao prontuário */}
           <section aria-labelledby="quick-access-title">
-            <h2 id="quick-access-title" className="mb-3 text-base font-semibold">
+            <h2
+              id="quick-access-title"
+              className="mb-3 text-sm font-semibold tracking-tight text-text-main"
+            >
               Acesso rápido ao prontuário
             </h2>
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div
+              className={`${panel} grid divide-y divide-border-subtle overflow-hidden sm:grid-cols-3 sm:divide-x sm:divide-y-0`}
+            >
               <QuickLink
-                icon={FileText}
                 label="Meu prontuário"
                 description="Alergias, exames e vacinas"
                 to={ROUTE_PATHS.PRONTUARIOS}
               />
               <QuickLink
-                icon={History}
                 label="Linha do tempo"
                 description="Histórico de doses tomadas"
                 to={ROUTE_PATHS.TIMELINE}
               />
               <QuickLink
-                icon={QrCode}
                 label="QR Code médico"
                 description="Cartão de leitura rápida"
                 to={ROUTE_PATHS.EMERGENCY_QRCODE}
@@ -461,27 +444,30 @@ export function HomeDashboardPage() {
           </section>
         </div>
 
+        {/* Coluna Direita Fixa (340px no desktop): Emergência e Família */}
         <aside className="space-y-6" aria-label="Emergência e família">
-          <div className="rounded-2xl border border-[var(--color-critical)]/30 bg-[var(--color-critical-bg)] p-5">
-            <div className="flex items-start gap-3">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-600 text-white shadow-sm">
-                <AlertTriangle className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <h2 className="text-base font-bold text-text-main">
-                  Prontidão e emergência
-                </h2>
-                <p className="mt-1 text-xs leading-relaxed text-text-muted">
-                  Acione socorro imediato ou revise os dados críticos visíveis no QR Code.
-                </p>
-              </div>
+          {/* Card 1: Prontidão e emergência */}
+          <section
+            aria-labelledby="emergency-card-title"
+            className={`${panel} p-5 sm:p-6`}
+          >
+            <div>
+              <h2
+                id="emergency-card-title"
+                className="text-base font-semibold tracking-tight text-text-main"
+              >
+                Prontidão e emergência
+              </h2>
+              <p className="mt-1 text-xs leading-relaxed text-text-muted">
+                Acione socorro imediato ou revise os dados críticos visíveis no QR Code.
+              </p>
             </div>
             <div className="mt-4 flex flex-col gap-2.5">
               <Link
                 to={ROUTE_PATHS.EMERGENCY_SOS}
-                className={`flex min-h-12 items-center justify-between gap-3 rounded-xl bg-red-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-red-700 ${focus}`}
+                className={`btn-sos-solid flex min-h-11 items-center justify-between gap-3 rounded-xl px-4 py-2.5 text-sm font-semibold text-white transition ${focus}`}
               >
-                <span className="flex items-center gap-2.5">
+                <span className="flex items-center gap-2">
                   <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
                   Acionar SOS Emergência
                 </span>
@@ -489,31 +475,26 @@ export function HomeDashboardPage() {
               </Link>
               <Link
                 to={ROUTE_PATHS.EMERGENCY_PROFILE}
-                className={`flex min-h-11 items-center justify-between gap-2 rounded-xl border border-border-subtle bg-surface-card px-4 py-2.5 text-xs font-semibold text-text-main transition hover:border-vitaly-border ${focus}`}
+                className={`flex min-h-11 items-center justify-between gap-2 rounded-xl border border-border-subtle bg-surface-bg/50 px-4 py-2.5 text-xs font-semibold text-text-main transition hover:border-vitaly-border hover:bg-vitaly-light ${focus}`}
               >
-                <span className="flex items-center gap-2">
-                  <ShieldCheck className="h-4 w-4 text-vitaly-primary" aria-hidden="true" />
-                  Revisar perfil crítico
-                </span>
+                <span>Revisar perfil crítico</span>
                 <ChevronRight className="h-4 w-4 text-text-muted" aria-hidden="true" />
               </Link>
             </div>
-          </div>
+          </section>
 
+          {/* Card 2: Quem você cuida */}
           <section
             aria-labelledby="family-title"
-            className={`${panel} p-5`}
+            className={`${panel} p-5 sm:p-6`}
           >
             <div className="mb-4 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <Users
-                  className="h-5 w-5 text-vitaly-primary"
-                  aria-hidden="true"
-                />
-                <h2 id="family-title" className="text-base font-semibold">
-                  Quem você cuida
-                </h2>
-              </div>
+              <h2
+                id="family-title"
+                className="text-base font-semibold tracking-tight text-text-main"
+              >
+                Quem você cuida
+              </h2>
               <span className="rounded-full bg-surface-elevated px-2.5 py-0.5 text-xs font-semibold text-text-muted tabular-nums">
                 {dependents.length}
               </span>
@@ -542,8 +523,8 @@ export function HomeDashboardPage() {
                           .toUpperCase()}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-semibold">
-                          {profile.full_name}
+                        <span className="block truncate text-sm font-semibold capitalize text-text-main">
+                          {formatDisplayName(profile.full_name)}
                         </span>
                         <span className="text-xs text-text-muted">
                           {PROFILE_LABEL[profile.profile_type]}
@@ -558,7 +539,7 @@ export function HomeDashboardPage() {
                 ))}
               </ul>
             ) : (
-              <p className="text-sm leading-relaxed text-text-muted">
+              <p className="text-xs leading-relaxed text-text-muted sm:text-sm">
                 Adicione crianças, idosos ou familiares para acompanhar prontuários e medicamentos individualmente.
               </p>
             )}
@@ -577,12 +558,10 @@ export function HomeDashboardPage() {
 }
 
 function QuickLink({
-  icon: Icon,
   label,
   description,
   to,
 }: {
-  icon: LucideIcon;
   label: string;
   description: string;
   to: string;
@@ -590,13 +569,12 @@ function QuickLink({
   return (
     <Link
       to={to}
-      className={`${panel} flex items-center gap-3 p-4 transition hover:border-vitaly-border ${focus}`}
+      className={`flex items-center justify-between gap-3 p-4 transition hover:bg-surface-bg/70 sm:p-5 ${focus}`}
     >
-      <span className="rounded-xl bg-vitaly-light p-2.5 text-vitaly-primary">
-        <Icon className="h-5 w-5" aria-hidden="true" />
-      </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-semibold">{label}</span>
+        <span className="block text-sm font-semibold text-text-main">
+          {label}
+        </span>
         <span className="mt-0.5 block text-xs leading-relaxed text-text-muted">
           {description}
         </span>
