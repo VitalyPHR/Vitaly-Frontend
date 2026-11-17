@@ -1,5 +1,5 @@
 import { useState, useEffect, type FormEvent } from 'react';
-import { AlertTriangle, Save, Check } from 'lucide-react';
+import { Save, Check } from 'lucide-react';
 
 import {
   useEmergencyProfile,
@@ -120,19 +120,14 @@ export function EmergencyProfileForm({ profileId }: EmergencyProfileFormProps) {
   }
 
   return (
-    <section className="emergency-form-panel rounded-2xl">
-      <div className="emergency-form-header flex items-center gap-3 border-b p-5">
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-100 text-[var(--color-sos)]">
-          <AlertTriangle className="h-5 w-5" />
-        </span>
-        <div>
-          <h2 className="text-base font-bold text-[var(--color-text-main)]">
-            Perfil crítico
-          </h2>
-          <p className="text-xs text-[var(--color-text-muted)]">
-            Informações usadas pelo QR Code de emergência.
-          </p>
-        </div>
+    <section className="emergency-form-panel rounded-xl">
+      <div className="emergency-form-header border-b px-5 py-4">
+        <h2 className="text-base font-semibold tracking-tight text-text-main">
+          Perfil crítico
+        </h2>
+        <p className="mt-0.5 text-xs text-text-muted">
+          Informações essenciais exibidas no QR Code de emergência.
+        </p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4 p-5">

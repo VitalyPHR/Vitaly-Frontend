@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { Clock3, Stethoscope, CalendarDays } from 'lucide-react';
 
 import { ROUTE_PATHS } from '@/routes/routePaths';
 import { StockBadge } from './StockBadge';
@@ -20,8 +19,18 @@ const STATUS_LABEL: Record<TreatmentStatus, string> = {
 const STATUS_TONE: Record<TreatmentStatus, string> = {
   ATIVO: 'badge-success',
   PAUSADO: 'badge-warning',
-  CONCLUIDO: 'bg-[var(--color-surface-bg)] text-[var(--color-text-muted)]',
+  CONCLUIDO: 'bg-surface-bg text-text-muted',
 };
+
+function formatDosage(raw?: string | null): string {
+  const trimmed = raw?.trim();
+  if (!trimmed) return 'Conforme prescrição';
+  if (/^\d+([.,]\d+)?$/.test(trimmed)) {
+    const num = Number(trimmed.replace(',', '.'));
+    return num === 1 ? '1 comprimido' : `${trimmed} comprimidos`;
+  }
+  return trimmed;
+}
 
 interface TreatmentCardProps {
   treatment: Treatment;
@@ -36,11 +45,11 @@ export function TreatmentCard({ treatment }: TreatmentCardProps) {
     <Link
       to={detailPath}
       className="
-        block rounded-2xl border border-[var(--color-border-subtle)]
-        bg-[var(--color-surface-card)] p-4 transition
-        hover:border-[var(--color-vitaly-border)]
+        clinical-panel block rounded-xl border border-border-subtle
+        bg-surface-card p-4 transition
+        hover:border-vitaly-border
         focus-visible:outline-2 focus-visible:outline-offset-2
-        focus-visible:outline-[var(--color-vitaly-primary)]
+        focus-visible:outline-vitaly-primary
       "
     >
       <div className="flex items-start gap-3">
@@ -48,53 +57,34 @@ export function TreatmentCard({ treatment }: TreatmentCardProps) {
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="truncate text-base font-bold text-[var(--color-text-main)]">
+            <h3 className="truncate text-base font-semibold tracking-tight text-text-main">
               {name}
             </h3>
             <span
-              className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${STATUS_TONE[treatment.status]}`}
+              className={`rounded-full px-2 py-0.5 text-xs font-semibold ${STATUS_TONE[treatment.status]}`}
             >
               {STATUS_LABEL[treatment.status]}
             </span>
             {treatment.is_prn && (
-              <span className="badge-info rounded-full px-2 py-0.5 text-[10px] font-bold">
+              <span className="badge-info rounded-full px-2 py-0.5 text-xs font-semibold">
                 Se necessário
               </span>
             )}
           </div>
 
-          <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-            {treatment.dosage_instruction}
+          <p className="mt-1 text-xs text-text-muted">
+            {formatDosage(treatment.dosage_instruction)}
           </p>
 
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--color-text-muted)]">
-            <span className="inline-flex items-center gap-1">
-              <Clock3
-                className="h-3.5 w-3.5 shrink-0"
-                strokeWidth={1.75}
-                aria-hidden="true"
-              />
-              {describeSchedule(treatment)}
-            </span>
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-muted tabular-nums">
+            <span>{describeSchedule(treatment)}</span>
 
             {treatment.prescribing_doctor_name && (
-              <span className="inline-flex items-center gap-1">
-                <Stethoscope
-                  className="h-3.5 w-3.5 shrink-0"
-                  strokeWidth={1.75}
-                  aria-hidden="true"
-                />
-                {treatment.prescribing_doctor_name}
-              </span>
+              <span>· Dr(a). {treatment.prescribing_doctor_name}</span>
             )}
 
-            <span className="inline-flex items-center gap-1">
-              <CalendarDays
-                className="h-3.5 w-3.5 shrink-0"
-                strokeWidth={1.75}
-                aria-hidden="true"
-              />
-              início{' '}
+            <span>
+              · Início{' '}
               {new Date(treatment.start_datetime).toLocaleDateString('pt-BR')}
             </span>
           </div>

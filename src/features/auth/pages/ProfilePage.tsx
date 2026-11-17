@@ -4,22 +4,10 @@ import { isAxiosError } from 'axios';
 import { Link, generatePath } from 'react-router-dom';
 import {
   ArrowRight,
-  CalendarDays,
-  CheckCircle2,
   ChevronRight,
-  FileText,
-  Fingerprint,
-  KeyRound,
-  Mail,
-  Moon,
   Pencil,
   Plus,
   Save,
-  ShieldCheck,
-  Type,
-  UserRound,
-  Users,
-  type LucideIcon,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
@@ -33,16 +21,30 @@ import { ChangePasswordModal } from '@/components/auth/ChangePasswordModal';
 import type { Profile, ProfileSummary, UpdateProfilePayload } from '@/types';
 
 const panel =
-  'rounded-2xl border border-border-subtle bg-surface-card shadow-sm';
+  'clinical-panel rounded-xl border border-border-subtle bg-surface-card';
 const focus =
   'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-vitaly-primary';
-const input = `min-h-12 w-full rounded-xl border border-border-subtle bg-surface-bg px-4 py-3 text-sm text-text-main ${focus}`;
-const primary = `inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-vitaly-primary px-4 py-3 text-sm font-semibold text-white transition hover:bg-vitaly-dark disabled:cursor-wait disabled:opacity-60 ${focus}`;
-const secondary = `inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border-subtle px-4 py-3 text-sm font-semibold transition hover:bg-vitaly-light disabled:opacity-60 ${focus}`;
+const input = `min-h-11 w-full rounded-xl border border-border-subtle bg-surface-bg px-4 py-2.5 text-sm text-text-main ${focus}`;
+const primary = `inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-vitaly-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-vitaly-dark disabled:cursor-wait disabled:opacity-60 ${focus}`;
+const secondary = `inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-border-subtle px-3.5 py-2 text-xs font-semibold transition hover:bg-vitaly-light disabled:opacity-60 sm:text-sm ${focus}`;
 const dependentLabels: Record<string, string> = {
   DEPENDENTE_CRIANCA: 'Dependente · criança',
   DEPENDENTE_IDOSO: 'Dependente · idoso',
 };
+
+function formatDisplayName(name?: string | null): string {
+  if (!name?.trim()) return '';
+  const lowerPrepositions = new Set(['da', 'de', 'do', 'das', 'dos', 'e']);
+  return name
+    .trim()
+    .split(/\s+/)
+    .map((word, index) => {
+      const lower = word.toLocaleLowerCase('pt-BR');
+      if (index > 0 && lowerPrepositions.has(lower)) return lower;
+      return lower.charAt(0).toLocaleUpperCase('pt-BR') + lower.slice(1);
+    })
+    .join(' ');
+}
 
 function initials(name: string) {
   return (
@@ -113,85 +115,74 @@ export function ProfilePage() {
   const profile = profileQuery.data;
 
   return (
-    <div className="space-y-6 pb-4 text-text-main">
+    <div className="space-y-6 pb-6 text-text-main">
       <header className="page-heading">
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
           Meu perfil
         </h1>
-        <p className="mt-1.5 text-sm text-text-muted">
-          Gerencie seus dados, sua família e sua experiência de cuidado.
+        <p className="mt-1 text-sm text-text-muted">
+          Gerencie seus dados pessoais, seus dependentes e suas preferências.
         </p>
       </header>
       {saved && (
         <div
           role="status"
-          className="flex items-center gap-3 rounded-xl border border-vitaly-border bg-vitaly-light px-4 py-3 text-sm font-medium text-vitaly-primary"
+          className="rounded-xl border border-vitaly-border bg-vitaly-light px-4 py-3 text-sm font-medium text-vitaly-dark"
         >
-          <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
           Seu perfil foi atualizado com sucesso.
         </div>
       )}
       <div className="grid items-start gap-6 xl:grid-cols-[280px_minmax(0,1fr)]">
-        <aside className="space-y-5" aria-label="Resumo da conta">
-          <section className={`${panel} overflow-hidden`}>
-            <div className="bg-vitaly-dark p-5 text-white">
+        <aside className="space-y-4" aria-label="Resumo da conta">
+          <section className={`${panel} p-5`}>
+            <div className="flex items-center gap-3.5">
               <span
                 aria-hidden="true"
-                className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/25 bg-white/15 text-xl font-extrabold text-white"
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-vitaly-light text-base font-bold text-vitaly-primary"
               >
-                {profile ? (
-                  initials(profile.full_name)
-                ) : (
-                  <UserRound className="h-6 w-6" />
-                )}
+                {profile ? initials(profile.full_name) : '?'}
               </span>
-              <h2 className="break-words text-lg font-extrabold text-white">
-                {profile?.full_name ?? 'Seu perfil'}
-              </h2>
-              <p className="mt-1 break-all text-xs text-white/80">
-                {user?.email}
-              </p>
-              <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white">
-                <UserRound className="h-3.5 w-3.5" aria-hidden="true" />
-                Titular da conta
-              </span>
+              <div className="min-w-0">
+                <h2 className="truncate text-base font-bold tracking-tight capitalize text-text-main">
+                  {profile ? formatDisplayName(profile.full_name) : 'Seu perfil'}
+                </h2>
+                <p className="truncate text-xs text-text-muted">{user?.email}</p>
+              </div>
             </div>
-            <div className="p-5">
-              <p className="text-xs font-medium text-text-muted">
+
+            <div className="mt-4 flex items-center justify-between border-t border-border-subtle pt-4">
+              <span className="text-xs font-medium text-text-muted">
                 Dependentes vinculados
-              </p>
-              <p className="mt-1 text-2xl font-extrabold tabular-nums text-text-main">
+              </span>
+              <span className="text-lg font-bold tabular-nums text-text-main">
                 {dependents.isSuccess ? dependents.data.length : '—'}
-              </p>
+              </span>
             </div>
           </section>
+
           <Link
             to={ROUTE_PATHS.PRONTUARIOS}
             onClick={() => {
               if (profile) setActiveProfile(profile);
             }}
             aria-disabled={!profile}
-            className={`${panel} flex items-center gap-3 p-5 text-sm font-semibold transition hover:border-vitaly-border ${focus} ${!profile ? 'pointer-events-none opacity-50' : ''}`}
+            className={`${panel} flex items-center justify-between gap-3 px-5 py-4 text-sm font-semibold transition hover:border-vitaly-border ${focus} ${!profile ? 'pointer-events-none opacity-50' : ''}`}
           >
-            <FileText
-              className="h-5 w-5 text-vitaly-primary"
-              aria-hidden="true"
-            />
-            Meu prontuário{' '}
+            <span>Acessar meu prontuário</span>
             <ArrowRight
-              className="ml-auto h-4 w-4 text-text-muted"
+              className="h-4 w-4 text-text-muted"
               aria-hidden="true"
             />
           </Link>
         </aside>
+
         <div className="min-w-0 space-y-6">
           <section
             aria-labelledby="personal-title"
             className={`${panel} p-5 sm:p-6`}
           >
-            <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+            <div className="mb-5 flex flex-wrap items-start justify-between gap-3 border-b border-border-subtle pb-4">
               <Heading
-                icon={UserRound}
                 title="Dados pessoais"
                 description="Informações do titular da conta"
                 id="personal-title"
@@ -206,7 +197,7 @@ export function ProfilePage() {
                   }}
                   className={secondary}
                 >
-                  <Pencil className="h-4 w-4" aria-hidden="true" />
+                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                   Editar dados
                 </button>
               )}
@@ -232,29 +223,21 @@ export function ProfilePage() {
                 />
               ) : (
                 <>
-                  <dl className="grid gap-x-6 gap-y-6 sm:grid-cols-2">
+                  <dl className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
                     <Info
-                      icon={UserRound}
                       label="Nome completo"
-                      value={profile.full_name}
+                      value={formatDisplayName(profile.full_name)}
                     />
                     <Info
-                      icon={Mail}
                       label="E-mail da conta"
                       value={user?.email ?? 'Não informado'}
                     />
                     <Info
-                      icon={CalendarDays}
                       label="Data de nascimento"
                       value={formatDate(profile.date_of_birth)}
                     />
+                    <Info label="CPF" value={maskCpf(profile.cpf)} />
                     <Info
-                      icon={Fingerprint}
-                      label="CPF"
-                      value={maskCpf(profile.cpf)}
-                    />
-                    <Info
-                      icon={UserRound}
                       label="Sexo biológico"
                       value={
                         profile.gender_biologic === 'M'
@@ -265,12 +248,11 @@ export function ProfilePage() {
                       }
                     />
                     <Info
-                      icon={CalendarDays}
                       label="Cadastro criado em"
                       value={formatDate(profile.created_at)}
                     />
                   </dl>
-                  <p className="mt-6 border-t border-border-subtle pt-4 text-xs text-text-muted">
+                  <p className="mt-5 border-t border-border-subtle pt-3 text-xs text-text-muted tabular-nums">
                     Última atualização em {formatDate(profile.updated_at)}.
                   </p>
                 </>
@@ -282,15 +264,14 @@ export function ProfilePage() {
             aria-labelledby="dependents-title"
             className={`${panel} p-5 sm:p-6`}
           >
-            <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+            <div className="mb-5 flex flex-wrap items-start justify-between gap-3 border-b border-border-subtle pb-4">
               <Heading
-                icon={Users}
                 title="Meus dependentes"
                 description="Pessoas vinculadas à sua conta"
                 id="dependents-title"
               />
               <Link to={ROUTE_PATHS.DEPENDENT_NEW} className={secondary}>
-                <Plus className="h-4 w-4" aria-hidden="true" />
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 Adicionar dependente
               </Link>
             </div>
@@ -299,7 +280,7 @@ export function ProfilePage() {
             ) : dependents.isError ? (
               <LoadError retry={() => void dependents.refetch()} />
             ) : dependents.data.length ? (
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-3.5 sm:grid-cols-2">
                 {dependents.data.map((dependent) => (
                   <article
                     key={dependent.id}
@@ -308,29 +289,29 @@ export function ProfilePage() {
                     <div className="flex items-center gap-3">
                       <span
                         aria-hidden="true"
-                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-vitaly-light text-sm font-semibold text-vitaly-primary"
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-vitaly-light text-xs font-bold text-vitaly-primary"
                       >
                         {initials(dependent.full_name)}
                       </span>
                       <div className="min-w-0">
-                        <h3 className="break-words text-sm font-semibold">
-                          {dependent.full_name}
+                        <h3 className="truncate text-sm font-semibold capitalize text-text-main">
+                          {formatDisplayName(dependent.full_name)}
                         </h3>
-                        <p className="mt-1 text-xs text-text-muted">
+                        <p className="mt-0.5 text-xs text-text-muted">
                           {dependentLabels[dependent.profile_type] ??
                             'Dependente'}
                         </p>
                       </div>
                     </div>
-                    <p className="mt-4 text-xs text-text-muted">
+                    <p className="mt-3 text-xs text-text-muted tabular-nums">
                       Nascimento: {formatDate(dependent.date_of_birth)}
                     </p>
-                    <div className="mt-4 flex items-center justify-between gap-2 border-t border-border-subtle pt-3">
+                    <div className="mt-3 flex items-center justify-between gap-2 border-t border-border-subtle pt-3">
                       <Link
                         to={generatePath(ROUTE_PATHS.DEPENDENT_DETAIL, {
                           id: dependent.id,
                         })}
-                        className={`flex min-h-11 items-center gap-1 text-sm font-semibold text-vitaly-primary hover:underline ${focus}`}
+                        className={`flex min-h-9 items-center gap-1 text-xs font-semibold text-vitaly-primary hover:underline sm:text-sm ${focus}`}
                       >
                         Ver perfil{' '}
                         <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -340,7 +321,7 @@ export function ProfilePage() {
                           id: dependent.id,
                         })}
                         aria-label={`Editar perfil de ${dependent.full_name}`}
-                        className={`flex h-11 w-11 items-center justify-center rounded-xl text-text-muted transition hover:bg-vitaly-light ${focus}`}
+                        className={`flex h-9 w-9 items-center justify-center rounded-lg text-text-muted transition hover:bg-vitaly-light ${focus}`}
                       >
                         <Pencil className="h-4 w-4" aria-hidden="true" />
                       </Link>
@@ -349,15 +330,11 @@ export function ProfilePage() {
                 ))}
               </div>
             ) : (
-              <div className="rounded-xl border border-dashed border-border-subtle px-5 py-8 text-center">
-                <Users
-                  className="mx-auto mb-3 h-7 w-7 text-vitaly-primary"
-                  aria-hidden="true"
-                />
-                <h3 className="text-sm font-semibold">
-                  Sua rede de cuidado começa aqui
+              <div className="rounded-xl border border-border-subtle bg-surface-bg/40 px-5 py-8 text-center">
+                <h3 className="text-sm font-semibold text-text-main">
+                  Nenhum dependente vinculado
                 </h3>
-                <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-text-muted">
+                <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-text-muted sm:text-sm">
                   Adicione um dependente para organizar seus dados e acompanhar
                   os registros de saúde.
                 </p>
@@ -369,22 +346,21 @@ export function ProfilePage() {
             aria-labelledby="preferences-title"
             className={`${panel} p-5 sm:p-6`}
           >
-            <Heading
-              icon={Type}
-              title="Preferências de visualização"
-              description="Ajustes salvos neste navegador"
-              id="preferences-title"
-            />
-            <div className="mt-2 divide-y divide-border-subtle">
+            <div className="mb-4 border-b border-border-subtle pb-4">
+              <Heading
+                title="Preferências de visualização"
+                description="Ajustes salvos neste navegador"
+                id="preferences-title"
+              />
+            </div>
+            <div className="divide-y divide-border-subtle">
               <Preference
-                icon={Moon}
                 label="Modo escuro"
                 description="Use uma aparência com fundo escuro."
                 checked={isDark}
                 onChange={toggleDarkMode}
               />
               <Preference
-                icon={Type}
                 label="Leitura ampliada"
                 description="Aumente o tamanho dos textos para facilitar a leitura."
                 checked={isElderly}
@@ -392,25 +368,25 @@ export function ProfilePage() {
               />
             </div>
           </section>
+
           <section
             aria-labelledby="security-title"
             className={`${panel} p-5 sm:p-6`}
           >
-            <Heading
-              icon={ShieldCheck}
-              title="Acesso e privacidade"
-              description="Cuide do acesso à sua conta"
-              id="security-title"
-            />
-            <div className="mt-2 divide-y divide-border-subtle">
+            <div className="mb-4 border-b border-border-subtle pb-4">
+              <Heading
+                title="Acesso e privacidade"
+                description="Cuide do acesso à sua conta"
+                id="security-title"
+              />
+            </div>
+            <div className="divide-y divide-border-subtle">
               <ActionButton
-                icon={KeyRound}
                 title="Alterar senha"
                 description="Troque a senha da sua conta agora mesmo."
                 onClick={() => setPasswordModalOpen(true)}
               />
               <ActionLink
-                icon={ShieldCheck}
                 title="Política de privacidade"
                 description="Saiba como suas informações são tratadas."
                 to={ROUTE_PATHS.PRIVACY}
@@ -544,14 +520,14 @@ function ProfileForm({
           </Field>
         </div>
         <div className="rounded-xl bg-surface-bg p-4">
-          <p className="text-xs text-text-muted">E-mail da conta</p>
+          <p className="text-xs font-medium text-text-muted">E-mail da conta</p>
           <p className="mt-1 break-all text-sm font-medium">{email}</p>
         </div>
       </fieldset>
       {(validation || serverError) && (
         <p
           role="alert"
-          className="mt-4 rounded-xl bg-sos/5 p-3 text-sm text-sos"
+          className="clinical-error mt-4 rounded-xl border p-3 text-sm"
         >
           {validation || serverError}
         </p>
@@ -584,7 +560,7 @@ function Field({
 }) {
   return (
     <div>
-      <label htmlFor={id} className="mb-2 block text-sm font-medium">
+      <label htmlFor={id} className="mb-1.5 block text-xs font-semibold text-text-muted">
         {label}
       </label>
       {children}
@@ -592,50 +568,36 @@ function Field({
   );
 }
 function Info({
-  icon: Icon,
   label,
   value,
 }: {
-  icon: LucideIcon;
   label: string;
   value: string;
 }) {
   return (
-    <div className="flex items-start gap-3">
-      <Icon
-        className="mt-0.5 h-4 w-4 shrink-0 text-text-muted"
-        aria-hidden="true"
-      />
-      <div className="min-w-0">
-        <dt className="text-xs text-text-muted">{label}</dt>
-        <dd className="mt-1.5 break-words text-sm font-medium">{value}</dd>
-      </div>
+    <div className="min-w-0">
+      <dt className="text-xs font-medium text-text-muted">{label}</dt>
+      <dd className="mt-1 break-words text-sm font-semibold text-text-main tabular-nums">
+        {value}
+      </dd>
     </div>
   );
 }
 function Heading({
-  icon: Icon,
   title,
   description,
   id,
 }: {
-  icon: LucideIcon;
   title: string;
   description: string;
   id: string;
 }) {
   return (
-    <div className="flex items-start gap-3">
-      <Icon
-        className="mt-0.5 h-5 w-5 shrink-0 text-vitaly-primary"
-        aria-hidden="true"
-      />
-      <div>
-        <h2 id={id} className="font-semibold">
-          {title}
-        </h2>
-        <p className="mt-1 text-sm text-text-muted">{description}</p>
-      </div>
+    <div>
+      <h2 id={id} className="text-base font-semibold tracking-tight text-text-main">
+        {title}
+      </h2>
+      <p className="mt-0.5 text-xs text-text-muted sm:text-sm">{description}</p>
     </div>
   );
 }
@@ -645,7 +607,7 @@ function Loading() {
       <p className="text-sm text-text-muted">Carregando dados…</p>
       <div
         aria-hidden="true"
-        className="mt-3 h-32 rounded-xl bg-surface-bg motion-safe:animate-pulse"
+        className="mt-3 h-28 rounded-xl bg-surface-bg motion-safe:animate-pulse"
       />
     </div>
   );
@@ -659,7 +621,7 @@ function LoadError({ retry }: { retry: () => void }) {
       <button
         type="button"
         onClick={retry}
-        className={`mt-3 min-h-11 text-sm font-semibold text-vitaly-primary hover:underline ${focus}`}
+        className={`mt-3 min-h-10 text-sm font-semibold text-vitaly-primary hover:underline ${focus}`}
       >
         Tentar novamente
       </button>
@@ -667,31 +629,23 @@ function LoadError({ retry }: { retry: () => void }) {
   );
 }
 function Preference({
-  icon: Icon,
   label,
   description,
   checked,
   onChange,
 }: {
-  icon: LucideIcon;
   label: string;
   description: string;
   checked: boolean;
   onChange: () => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-4 py-5">
-      <div className="flex items-start gap-3">
-        <Icon
-          className="mt-0.5 h-5 w-5 shrink-0 text-text-muted"
-          aria-hidden="true"
-        />
-        <div>
-          <h3 className="text-sm font-medium">{label}</h3>
-          <p className="mt-1 text-xs leading-relaxed text-text-muted">
-            {description}
-          </p>
-        </div>
+    <div className="flex items-center justify-between gap-4 py-4 first:pt-0 last:pb-0">
+      <div>
+        <h3 className="text-sm font-semibold text-text-main">{label}</h3>
+        <p className="mt-0.5 text-xs leading-relaxed text-text-muted">
+          {description}
+        </p>
       </div>
       <button
         type="button"
@@ -699,11 +653,11 @@ function Preference({
         aria-label={label}
         aria-checked={checked}
         onClick={onChange}
-        className={`flex h-11 w-14 shrink-0 items-center rounded-full p-1.5 transition ${focus} ${checked ? 'bg-vitaly-primary' : 'bg-border-subtle'}`}
+        className={`flex h-10 w-14 shrink-0 items-center rounded-full p-1 transition ${focus} ${checked ? 'bg-vitaly-primary' : 'bg-border-subtle'}`}
       >
         <span
           aria-hidden="true"
-          className={`h-7 w-7 rounded-full bg-white shadow-sm transition-transform ${checked ? 'translate-x-3' : ''}`}
+          className={`h-6 w-6 rounded-full bg-white shadow-sm transition-transform ${checked ? 'translate-x-5' : ''}`}
         />
       </button>
     </div>
@@ -711,12 +665,10 @@ function Preference({
 }
 
 function ActionButton({
-  icon: Icon,
   title,
   description,
   onClick,
 }: {
-  icon: LucideIcon;
   title: string;
   description: string;
   onClick: () => void;
@@ -725,12 +677,11 @@ function ActionButton({
     <button
       type="button"
       onClick={onClick}
-      className={`flex w-full items-center gap-3 rounded-lg py-5 text-left transition hover:bg-surface-bg ${focus}`}
+      className={`flex w-full items-center justify-between gap-3 rounded-lg py-3.5 text-left transition hover:bg-surface-bg/70 ${focus}`}
     >
-      <Icon className="h-5 w-5 shrink-0 text-text-muted" aria-hidden="true" />
       <div className="min-w-0 flex-1">
-        <h3 className="text-sm font-medium">{title}</h3>
-        <p className="mt-1 text-xs leading-relaxed text-text-muted">
+        <h3 className="text-sm font-semibold text-text-main">{title}</h3>
+        <p className="mt-0.5 text-xs leading-relaxed text-text-muted">
           {description}
         </p>
       </div>
@@ -743,12 +694,10 @@ function ActionButton({
 }
 
 function ActionLink({
-  icon: Icon,
   title,
   description,
   to,
 }: {
-  icon: LucideIcon;
   title: string;
   description: string;
   to: string;
@@ -756,12 +705,11 @@ function ActionLink({
   return (
     <Link
       to={to}
-      className={`flex items-center gap-3 rounded-lg py-5 transition hover:bg-surface-bg ${focus}`}
+      className={`flex items-center justify-between gap-3 rounded-lg py-3.5 transition hover:bg-surface-bg/70 ${focus}`}
     >
-      <Icon className="h-5 w-5 shrink-0 text-text-muted" aria-hidden="true" />
       <div className="min-w-0 flex-1">
-        <h3 className="text-sm font-medium">{title}</h3>
-        <p className="mt-1 text-xs leading-relaxed text-text-muted">
+        <h3 className="text-sm font-semibold text-text-main">{title}</h3>
+        <p className="mt-0.5 text-xs leading-relaxed text-text-muted">
           {description}
         </p>
       </div>

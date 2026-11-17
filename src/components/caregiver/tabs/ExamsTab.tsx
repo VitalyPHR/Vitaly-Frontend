@@ -1,13 +1,8 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import {
-  FlaskConical,
   Plus,
   Pencil,
   Trash2,
-  Calendar,
-  TrendingUp,
-  TrendingDown,
-  Filter,
 } from 'lucide-react';
 
 import {
@@ -31,6 +26,8 @@ import { SourceDocumentLink } from '@/components/documents/SourceDocumentLink';
 
 interface ExamsTabProps {
   profileId: string;
+  initialOpenAdd?: boolean;
+  onOpenAddHandled?: () => void;
 }
 
 interface FormState {
@@ -51,7 +48,11 @@ const EMPTY_FORM: FormState = {
   collected_at: '',
 };
 
-export function ExamsTab({ profileId }: ExamsTabProps) {
+export function ExamsTab({
+  profileId,
+  initialOpenAdd = false,
+  onOpenAddHandled,
+}: ExamsTabProps) {
   const [onlyLatest, setOnlyLatest] = useState(false);
   const { data: results, isLoading } = useLabResults(
     profileId,
@@ -75,6 +76,13 @@ export function ExamsTab({ profileId }: ExamsTabProps) {
     setFormError(null);
     setModalOpen(true);
   };
+
+  useEffect(() => {
+    if (initialOpenAdd) {
+      openAdd();
+      onOpenAddHandled?.();
+    }
+  }, [initialOpenAdd, onOpenAddHandled]);
 
   const openEdit = (r: LabResult) => {
     setEditing(r);
@@ -130,21 +138,16 @@ export function ExamsTab({ profileId }: ExamsTabProps) {
 
   return (
     <>
-      <div className="rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-card)]">
+      <div className="rounded-xl border border-border-subtle bg-surface-card">
         {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border-subtle)] p-5">
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-vitaly-light)] text-[var(--color-vitaly-primary)]">
-              <FlaskConical className="h-5 w-5" />
-            </span>
-            <div>
-              <h2 className="text-base font-bold text-[var(--color-text-main)]">
-                Exames
-              </h2>
-              <p className="text-xs text-[var(--color-text-muted)]">
-                Resultados laboratoriais deste dependente.
-              </p>
-            </div>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle px-5 py-4">
+          <div>
+            <h2 className="text-base font-semibold tracking-tight text-text-main">
+              Exames
+            </h2>
+            <p className="mt-0.5 text-xs text-text-muted">
+              Resultados laboratoriais registrados neste perfil.
+            </p>
           </div>
 
           <div className="flex items-center gap-2">
@@ -152,16 +155,15 @@ export function ExamsTab({ profileId }: ExamsTabProps) {
               type="button"
               onClick={() => setOnlyLatest((v) => !v)}
               className={`
-                inline-flex items-center gap-1.5 rounded-xl border px-3 py-2
+                inline-flex min-h-9 items-center rounded-lg border px-3 py-1.5
                 text-xs font-semibold transition
                 ${
                   onlyLatest
-                    ? 'border-[var(--color-vitaly-primary)] bg-[var(--color-vitaly-light)] text-[var(--color-vitaly-dark)]'
-                    : 'border-[var(--color-border-subtle)] text-[var(--color-text-muted)] hover:border-[var(--color-vitaly-border)]'
+                    ? 'border-vitaly-primary bg-vitaly-light text-vitaly-dark'
+                    : 'border-border-subtle text-text-muted hover:border-vitaly-border'
                 }
               `}
             >
-              <Filter className="h-3.5 w-3.5" />
               {onlyLatest ? 'Só o mais recente' : 'Ver todos'}
             </button>
 
@@ -169,13 +171,13 @@ export function ExamsTab({ profileId }: ExamsTabProps) {
               type="button"
               onClick={openAdd}
               className="
-                inline-flex items-center gap-2 rounded-xl
-                bg-[var(--color-vitaly-primary)] px-3 py-2
-                text-xs font-bold text-white transition
-                hover:bg-[var(--color-vitaly-dark)]
+                inline-flex min-h-9 items-center gap-1.5 rounded-lg
+                bg-vitaly-primary px-3.5 py-1.5
+                text-xs font-semibold text-white transition
+                hover:bg-vitaly-dark
               "
             >
-              <Plus className="h-3.5 w-3.5" />
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               Adicionar
             </button>
           </div>
@@ -188,7 +190,7 @@ export function ExamsTab({ profileId }: ExamsTabProps) {
               {[1, 2].map((i) => (
                 <div
                   key={i}
-                  className="h-20 animate-pulse rounded-xl bg-[var(--color-surface-bg)]"
+                  className="h-20 animate-pulse rounded-xl bg-surface-bg"
                 />
               ))}
             </div>
@@ -196,18 +198,25 @@ export function ExamsTab({ profileId }: ExamsTabProps) {
 
           {!isLoading && results?.length === 0 && (
             <div className="py-8 text-center">
-              <FlaskConical className="mx-auto mb-2 h-9 w-9 text-[var(--color-text-muted)]" />
-              <p className="text-sm font-medium text-[var(--color-text-main)]">
+              <p className="text-sm font-semibold text-text-main">
                 Nenhum exame registrado
               </p>
-              <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-                Adicione os resultados para acompanhar a evolução clínica.
+              <p className="mx-auto mt-1 max-w-xs text-xs leading-relaxed text-text-muted">
+                Adicione os resultados laboratoriais para acompanhar a evolução clínica.
               </p>
+              <button
+                type="button"
+                onClick={openAdd}
+                className="mt-3.5 inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border-subtle bg-surface-bg px-3.5 py-1.5 text-xs font-semibold text-vitaly-primary transition hover:bg-vitaly-light"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                Registrar exame
+              </button>
             </div>
           )}
 
           {!isLoading && results && results.length > 0 && (
-            <ul className="space-y-3">
+            <ul className="divide-y divide-border-subtle">
               {results.map((r) => {
                 const above = Boolean(r.is_above_reference);
                 const below = Boolean(r.is_below_reference);
@@ -216,62 +225,52 @@ export function ExamsTab({ profileId }: ExamsTabProps) {
                 return (
                   <li
                     key={r.id}
-                    className={`
-                      rounded-xl border bg-[var(--color-surface-bg)] p-4
-                      ${
-                        outOfRange
-                          ? 'border-amber-200'
-                          : 'border-[var(--color-border-subtle)]'
-                      }
-                    `}
+                    className="py-4 first:pt-0 last:pb-0"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
-                        <h3 className="text-sm font-bold text-[var(--color-text-main)]">
+                        <h3 className="text-sm font-semibold text-text-main">
                           {r.test_name}
                         </h3>
 
-                        <div className="mt-2 flex flex-wrap items-baseline gap-2">
+                        <div className="mt-1.5 flex flex-wrap items-baseline gap-2">
                           <span
                             className={`
-                              text-2xl font-bold tabular-nums
+                              text-xl font-bold tabular-nums
                               ${
                                 outOfRange
-                                  ? 'text-amber-700'
-                                  : 'text-[var(--color-text-main)]'
+                                  ? 'text-attention'
+                                  : 'text-text-main'
                               }
                             `}
                           >
                             {r.result_value ?? '—'}
                           </span>
                           {r.result_unit && (
-                            <span className="text-xs text-[var(--color-text-muted)]">
+                            <span className="text-xs text-text-muted">
                               {r.result_unit}
                             </span>
                           )}
 
                           {above && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
-                              <TrendingUp className="h-3 w-3" />
-                              Acima
+                            <span className="badge-warning inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold">
+                              Acima da referência
                             </span>
                           )}
                           {below && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
-                              <TrendingDown className="h-3 w-3" />
-                              Abaixo
+                            <span className="badge-warning inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold">
+                              Abaixo da referência
                             </span>
                           )}
                         </div>
 
-                        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--color-text-muted)]">
-                          <span className="inline-flex items-center gap-1">
-                            <Calendar className="h-3 w-3" />
-                            {new Date(r.collected_at).toLocaleDateString('pt-BR')}
+                        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-muted tabular-nums">
+                          <span>
+                            Coleta em {new Date(r.collected_at).toLocaleDateString('pt-BR')}
                           </span>
                           {(r.reference_range_low || r.reference_range_high) && (
-                            <span className="tabular-nums">
-                              Ref.: {r.reference_range_low ?? '?'} –{' '}
+                            <span>
+                              · Ref.: {r.reference_range_low ?? '?'} –{' '}
                               {r.reference_range_high ?? '?'}
                               {r.result_unit ? ` ${r.result_unit}` : ''}
                             </span>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Mail, CheckCircle2, Loader2, XCircle, Calendar } from 'lucide-react';
+import { Check, Loader2 } from 'lucide-react';
 
 import { caregiverService } from '@/services/caregiverService';
 import type { MyPendingInvite } from '@/types';
@@ -55,25 +55,18 @@ export function PendingInvitesSection() {
   if (isLoading || invites.length === 0) return null;
 
   return (
-    <section className="rounded-2xl border border-[var(--color-vitaly-border)] bg-[var(--color-vitaly-light)] p-4 sm:p-5">
-      <div className="mb-4 flex items-center gap-2">
-        <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--color-vitaly-primary)] text-white">
-          <Mail className="h-4 w-4" />
+    <section className="rounded-xl border border-vitaly-border bg-vitaly-light/60 p-4 sm:p-5">
+      <div className="mb-3 flex items-baseline justify-between gap-2">
+        <h2 className="text-base font-semibold tracking-tight text-text-main">
+          Convites de cuidado
+        </h2>
+        <span className="text-xs font-medium text-text-muted tabular-nums">
+          {invites.length}{' '}
+          {invites.length === 1 ? 'convite pendente' : 'convites pendentes'}
         </span>
-        <div>
-          <h2 className="text-base font-bold text-[var(--color-text-main)]">
-            Convites de cuidado
-          </h2>
-          <p className="text-xs text-[var(--color-text-muted)]">
-            {invites.length}{' '}
-            {invites.length === 1
-              ? 'convite pendente'
-              : 'convites pendentes'}
-          </p>
-        </div>
       </div>
 
-      <ul className="space-y-3">
+      <ul className="space-y-2.5">
         {invites.map((invite) => {
           const isAccepting =
             acceptMutation.isPending &&
@@ -83,25 +76,24 @@ export function PendingInvitesSection() {
           return (
             <li
               key={invite.id}
-              className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-card)] p-4 shadow-sm"
+              className="rounded-xl border border-border-subtle bg-surface-card p-4"
             >
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-[var(--color-text-main)]">
+                  <p className="truncate text-sm font-semibold text-text-main">
                     {invite.dependent_profile_name}
                   </p>
-                  <p className="mt-0.5 truncate text-xs text-[var(--color-text-muted)]">
+                  <p className="mt-0.5 truncate text-xs text-text-muted">
                     Convidado por {invite.invited_by_email}
                   </p>
 
-                  <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-vitaly-light)] px-2 py-0.5 font-semibold text-[var(--color-vitaly-dark)]">
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-xs tabular-nums">
+                    <span className="inline-flex items-center rounded-full bg-vitaly-light px-2.5 py-0.5 font-semibold text-vitaly-dark">
                       {PERMISSION_LABEL[invite.permission_level] ??
                         invite.permission_level}
                     </span>
-                    <span className="inline-flex items-center gap-1 text-[var(--color-text-muted)]">
-                      <Calendar className="h-3 w-3" />
-                      expira em{' '}
+                    <span className="text-text-muted">
+                      · Expira em{' '}
                       {new Date(invite.invite_expires_at).toLocaleDateString(
                         'pt-BR',
                       )}
@@ -114,23 +106,21 @@ export function PendingInvitesSection() {
                   onClick={() => handleAccept(invite.invite_token)}
                   disabled={isAccepting}
                   className="
-                    flex shrink-0 items-center justify-center gap-2
-                    rounded-xl bg-[var(--color-vitaly-primary)] px-4 py-2.5
-                    text-xs font-bold text-white
-                    transition hover:bg-[var(--color-vitaly-dark)]
+                    flex min-h-10 shrink-0 items-center justify-center gap-2
+                    rounded-xl bg-vitaly-primary px-4 py-2
+                    text-xs font-semibold text-white
+                    transition hover:bg-vitaly-dark
                     disabled:cursor-not-allowed disabled:opacity-60
-                    focus-visible:outline-2 focus-visible:outline-offset-2
-                    focus-visible:outline-[var(--color-vitaly-primary)]
                   "
                 >
                   {isAccepting ? (
                     <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                       Aceitando…
                     </>
                   ) : (
                     <>
-                      <CheckCircle2 className="h-4 w-4" />
+                      <Check className="h-4 w-4" aria-hidden="true" />
                       Aceitar
                     </>
                   )}
@@ -138,9 +128,8 @@ export function PendingInvitesSection() {
               </div>
 
               {error && (
-                <div className="mt-3 flex items-start gap-2 rounded-lg bg-red-50 p-3 text-xs text-[var(--color-sos)]">
-                  <XCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>{error}</span>
+                <div className="clinical-error mt-3 rounded-lg border p-3 text-xs">
+                  {error}
                 </div>
               )}
             </li>

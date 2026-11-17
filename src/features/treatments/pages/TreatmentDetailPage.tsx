@@ -361,14 +361,14 @@ export function TreatmentDetailPage() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="space-y-5 pb-6 text-text-main">
       {/* Header */}
       <button
         type="button"
         onClick={() => navigate(ROUTE_PATHS.TREATMENTS)}
-        className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-vitaly-primary)] hover:underline"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-vitaly-primary hover:underline sm:text-sm"
       >
-        <ArrowLeft className="h-3.5 w-3.5" />
+        <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
         Voltar para tratamentos
       </button>
 
@@ -376,136 +376,202 @@ export function TreatmentDetailPage() {
       {feedback && (
         <div
           role="alert"
-          className={`mb-4 flex items-start gap-2 rounded-xl border px-4 py-3 text-sm ${
+          className={`flex items-start gap-2 rounded-xl border px-4 py-3 text-sm ${
             feedback.type === 'success'
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-              : 'border-red-200 bg-red-50 text-[var(--color-sos)]'
+              ? 'border-vitaly-border bg-vitaly-light text-vitaly-dark'
+              : 'clinical-error'
           }`}
         >
-          {feedback.type === 'success' ? (
-            <CheckCircle2 className="h-4 w-4 shrink-0" />
-          ) : (
-            <XCircle className="h-4 w-4 shrink-0" />
-          )}
           <span>{feedback.message}</span>
         </div>
       )}
 
-      {/* Card principal */}
-      <div className="mb-4 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-card)] p-5">
-        <div className="flex items-start gap-3">
-          <MedicationThumbnail medication={treatment} size="lg" />
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-bold text-[var(--color-text-main)]">
-                {name}
-              </h1>
-              <span
-                className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${STATUS_TONE[treatment.status]}`}
-              >
-                {STATUS_LABEL[treatment.status]}
-              </span>
-              {treatment.is_prn && (
-                <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700">
-                  Se necessário
-                </span>
-              )}
+      {/* Grid de 2 colunas no desktop */}
+      <div className="grid items-start gap-6 lg:grid-cols-12">
+        {/* Coluna Esquerda (5 col): Ficha do Medicamento, Estoque e Interações */}
+        <div className="space-y-5 lg:col-span-5">
+          {/* Card principal */}
+          <div className="clinical-panel rounded-xl border border-border-subtle bg-surface-card p-5">
+            <div className="flex items-start gap-3">
+              <MedicationThumbnail medication={treatment} size="lg" />
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="text-xl font-bold tracking-tight text-text-main">
+                    {name}
+                  </h1>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS_TONE[treatment.status]}`}
+                  >
+                    {STATUS_LABEL[treatment.status]}
+                  </span>
+                  {treatment.is_prn && (
+                    <span className="badge-info rounded-full px-2.5 py-0.5 text-xs font-semibold">
+                      Se necessário
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1 text-sm text-text-muted">
+                  {treatment.dosage_instruction}
+                </p>
+              </div>
             </div>
-            <p className="mt-1 text-sm text-[var(--color-text-muted)]">
-              {treatment.dosage_instruction}
-            </p>
-          </div>
-        </div>
 
-        <div className="mt-4 grid gap-3 border-t border-[var(--color-border-subtle)] pt-4 sm:grid-cols-2">
-          <MetaItem
-            icon={<Clock className="h-4 w-4" />}
-            label="Agendamento"
-            value={describeSchedule(treatment)}
-          />
-          {treatment.prescribing_doctor_name && (
-            <MetaItem
-              icon={<User className="h-4 w-4" />}
-              label="Médico prescritor"
-              value={treatment.prescribing_doctor_name}
-            />
-          )}
-          <MetaItem
-            icon={<Calendar className="h-4 w-4" />}
-            label="Início"
-            value={new Date(treatment.start_datetime).toLocaleString('pt-BR', {
-              dateStyle: 'short',
-              timeStyle: 'short',
-            })}
-          />
-          {treatment.end_datetime && (
-            <MetaItem
-              icon={<Calendar className="h-4 w-4" />}
-              label="Término"
-              value={new Date(treatment.end_datetime).toLocaleDateString(
-                'pt-BR',
+            <div className="mt-4 grid gap-3.5 border-t border-border-subtle pt-4 sm:grid-cols-2">
+              <MetaItem
+                label="Agendamento"
+                value={describeSchedule(treatment)}
+              />
+              {treatment.prescribing_doctor_name && (
+                <MetaItem
+                  label="Médico prescritor"
+                  value={treatment.prescribing_doctor_name}
+                />
               )}
-            />
-          )}
-          {treatment.administration_route && (
-            <MetaItem
-              icon={<Pill className="h-4 w-4" />}
-              label="Via"
-              value={treatment.administration_route}
-            />
-          )}
-          <MetaItem
-            icon={<Clock className="h-4 w-4" />}
-            label="Janela de tolerância"
-            value={`${treatment.tolerance_window_minutes} min`}
-          />
-        </div>
+              <MetaItem
+                label="Início"
+                value={new Date(treatment.start_datetime).toLocaleString(
+                  'pt-BR',
+                  {
+                    dateStyle: 'short',
+                    timeStyle: 'short',
+                  }
+                )}
+              />
+              {treatment.end_datetime && (
+                <MetaItem
+                  label="Término"
+                  value={new Date(treatment.end_datetime).toLocaleDateString(
+                    'pt-BR'
+                  )}
+                />
+              )}
+              {treatment.administration_route && (
+                <MetaItem
+                  label="Via"
+                  value={treatment.administration_route}
+                />
+              )}
+              <MetaItem
+                label="Janela de tolerância"
+                value={`${treatment.tolerance_window_minutes} min`}
+              />
+            </div>
 
-        {treatment.source_document && (
-          <div className="mt-4 border-t border-[var(--color-border-subtle)] pt-4">
-            <SourceDocumentLink
-              documentId={treatment.source_document}
+            {treatment.source_document && (
+              <div className="mt-4 border-t border-border-subtle pt-4">
+                <SourceDocumentLink
+                  documentId={treatment.source_document}
+                  variant="card"
+                />
+              </div>
+            )}
+
+            <div className="mt-4 flex flex-wrap gap-2 border-t border-border-subtle pt-4">
+              <button
+                type="button"
+                onClick={() => setEditOpen(true)}
+                className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-border-subtle bg-surface-bg px-3.5 py-2 text-xs font-semibold text-text-main transition hover:border-vitaly-border hover:bg-vitaly-light/40 sm:text-sm"
+              >
+                <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                Editar
+              </button>
+              {!isConcluded && (
+                <button
+                  type="button"
+                  onClick={handleToggleStatus}
+                  disabled={updateMutation.isPending}
+                  className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-border-subtle bg-surface-bg px-3.5 py-2 text-xs font-semibold text-text-main transition hover:border-vitaly-border hover:bg-vitaly-light/40 disabled:opacity-50 sm:text-sm"
+                >
+                  {isPaused ? (
+                    <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                  ) : (
+                    <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  {isPaused ? 'Retomar' : 'Pausar'}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleDelete}
+                disabled={deleteMutation.isPending}
+                className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-border-subtle bg-surface-bg px-3.5 py-2 text-xs font-semibold text-critical transition hover:border-critical hover:bg-critical-bg disabled:opacity-50 sm:text-sm"
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                Excluir
+              </button>
+            </div>
+          </div>
+
+          {/* Estoque */}
+          {(treatment.inventory_remaining_units != null ||
+            treatment.inventory_total_units != null) && (
+            <StockSection treatment={treatment} status={stock} />
+          )}
+
+          {/* Interações */}
+          {treatment.medication_principle && (
+            <MedicationInteractionAlert
+              interactions={relatedInteractions}
+              fallbackInteractions={allInteractions}
+              targetPrinciple={treatment.medication_principle}
+              medicationName={name}
+              showEmpty
               variant="card"
             />
-          </div>
-        )}
-
-        <div className="mt-4 flex flex-wrap gap-2 border-t border-[var(--color-border-subtle)] pt-4">
-          <button
-            type="button"
-            onClick={() => setEditOpen(true)}
-            className="inline-flex items-center gap-2 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-bg)] px-4 py-2.5 text-sm font-semibold text-[var(--color-text-main)] transition hover:border-[var(--color-vitaly-border)] hover:bg-[var(--color-vitaly-light)]/40"
-          >
-            <Pencil className="h-4 w-4" />
-            Editar
-          </button>
-          {!isConcluded && (
-            <button
-              type="button"
-              onClick={handleToggleStatus}
-              disabled={updateMutation.isPending}
-              className="inline-flex items-center gap-2 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-bg)] px-4 py-2.5 text-sm font-semibold text-[var(--color-text-main)] transition hover:border-[var(--color-vitaly-border)] hover:bg-[var(--color-vitaly-light)]/40 disabled:opacity-50"
-            >
-              {isPaused ? (
-                <Play className="h-4 w-4" />
-              ) : (
-                <Pause className="h-4 w-4" />
-              )}
-              {isPaused ? 'Retomar' : 'Pausar'}
-            </button>
           )}
-          <button
-            type="button"
-            onClick={handleDelete}
-            disabled={deleteMutation.isPending}
-            className="inline-flex items-center gap-2 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-bg)] px-4 py-2.5 text-sm font-semibold text-[var(--color-sos)] transition hover:border-red-200 hover:bg-red-50 disabled:opacity-50"
-          >
-            <Trash2 className="h-4 w-4" />
-            Excluir
-          </button>
+        </div>
+
+        {/* Coluna Direita (7 col): Próximas doses e Histórico */}
+        <div className="space-y-5 lg:col-span-7">
+          {!isConcluded && (
+            <SchedulesSection
+              title="Próximas doses"
+              subtitle={
+                upcomingQuery.isLoading
+                  ? 'Carregando…'
+                  : `${upcomingTotal} pendente${upcomingTotal === 1 ? '' : 's'}`
+              }
+              schedules={upcomingSchedules}
+              now={now}
+              onConfirm={handleConfirm}
+              isConfirming={confirmMutation.isPending}
+              emptyMessage="Nenhuma dose pendente no momento."
+              footer={
+                upcomingQuery.data && upcomingTotal > 0 ? (
+                  <Pagination
+                    currentPage={currentPage}
+                    totalPages={totalPages}
+                    hasNext={hasNext}
+                    hasPrevious={hasPrevious}
+                    onNext={() => {
+                      if (upcomingQuery.data?.next) {
+                        setUpcomingPageUrl(upcomingQuery.data.next);
+                      }
+                    }}
+                    onPrevious={() => {
+                      if (upcomingQuery.data?.previous) {
+                        setUpcomingPageUrl(upcomingQuery.data.previous);
+                      }
+                    }}
+                  />
+                ) : null
+              }
+            />
+          )}
+
+          {history.length > 0 && (
+            <SchedulesSection
+              title="Histórico de doses"
+              subtitle={`Últimas ${history.length} registradas`}
+              schedules={history}
+              now={now}
+              isHistory
+            />
+          )}
         </div>
       </div>
 
+<<<<<<< HEAD
       {/* Estoque */}
       {(treatment.inventory_remaining_units != null ||
         treatment.inventory_total_units != null) && (
@@ -575,6 +641,8 @@ export function TreatmentDetailPage() {
         />
       )}
 
+=======
+>>>>>>> d9f4855cb5ece3c49339ba364989315ca833d9bf
       {/* Modal de edição rápida */}
       {editOpen && (
         <EditTreatmentModal
@@ -596,21 +664,16 @@ export function TreatmentDetailPage() {
 // ─────────────────────────────────────────────────────────────
 
 function MetaItem({
-  icon,
   label,
   value,
 }: {
-  icon: React.ReactNode;
   label: string;
   value: string;
 }) {
   return (
     <div>
-      <div className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-[var(--color-text-muted)]">
-        {icon}
-        {label}
-      </div>
-      <p className="mt-1 text-sm font-medium text-[var(--color-text-main)]">
+      <p className="text-xs font-medium text-text-muted">{label}</p>
+      <p className="mt-0.5 text-sm font-semibold text-text-main tabular-nums">
         {value}
       </p>
     </div>
@@ -630,23 +693,18 @@ function StockSection({
 
   const barTone =
     status === 'esgotado'
-      ? 'bg-red-500'
+      ? 'bg-sos'
       : status === 'estoque_baixo'
-      ? 'bg-amber-500'
-      : 'bg-emerald-500';
+        ? 'bg-warning'
+        : 'bg-vitaly-primary';
 
   return (
-    <section className="mb-4 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-card)] p-5">
+    <section className="clinical-panel rounded-xl border border-border-subtle bg-surface-card p-5">
       <div className="mb-3 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--color-vitaly-light)] text-[var(--color-vitaly-primary)]">
-            <Package className="h-4 w-4" />
-          </span>
-          <h2 className="text-sm font-bold text-[var(--color-text-main)]">
-            Estoque
-          </h2>
-        </div>
-        <span className="text-xs tabular-nums text-[var(--color-text-muted)]">
+        <h2 className="text-sm font-semibold tracking-tight text-text-main">
+          Estoque
+        </h2>
+        <span className="text-xs font-medium tabular-nums text-text-muted">
           {remaining} / {total} unidades
         </span>
       </div>

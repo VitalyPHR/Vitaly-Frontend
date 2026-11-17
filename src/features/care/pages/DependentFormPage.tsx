@@ -131,20 +131,11 @@ export function DependentFormPage() {
 
       <div
         className="
-          overflow-hidden rounded-2xl
-          border border-[var(--color-border-subtle)]
-          bg-[var(--color-surface-card)]
+          clinical-panel overflow-hidden rounded-xl
+          border border-border-subtle
+          bg-surface-card
         "
       >
-        <div
-          className="
-            h-1 w-full
-            bg-gradient-to-r
-            from-[var(--color-vitaly-primary)]
-            via-[var(--color-vitaly-border)]
-            to-[var(--color-vitaly-primary)]
-          "
-        />
         <div className="p-6 sm:p-8">
           <h1 className="text-xl font-bold text-[var(--color-text-main)] sm:text-2xl">
             {isEdit ? 'Editar dependente' : 'Novo dependente'}

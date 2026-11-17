@@ -2,25 +2,8 @@ import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowLeft,
-  Calendar,
-  Eye,
-  PlusCircle,
-  Pencil,
-  Trash2,
-  Share2,
-  LogIn,
-  LogOut,
-  UserPlus,
-  Brain,
-  Filter,
-  X,
-  ShieldCheck,
   ChevronRight,
-  Link2,
-  KeyRound,
-  CheckCircle2,
-  UserMinus,
-  Pill,
+  X,
 } from 'lucide-react';
 
 import { useAuditLogsPaginated } from '@/hooks/useAuditLogs';
@@ -31,7 +14,6 @@ import {
   inputClass,
   labelClass,
   buttonRowClass,
-  secondaryButtonClass,
   primaryButtonClass,
 } from '@/components/ui/formStyles';
 import { ROUTE_PATHS } from '@/routes/routePaths';
@@ -41,89 +23,70 @@ import type { AccessAuditLog, AuditAction } from '@/types';
 // Config visual por ação
 // ─────────────────────────────────────────────────────────────
 
-const ACTION_CONFIG: Record<
-  AuditAction,
-  { label: string; tone: string; Icon: typeof Eye }
-> = {
+const ACTION_CONFIG: Record<AuditAction, { label: string; tone: string }> = {
   VISUALIZACAO: {
     label: 'Visualização',
-    tone: 'bg-blue-50 text-blue-700',
-    Icon: Eye,
+    tone: 'badge-info',
   },
   CRIACAO: {
     label: 'Criação',
-    tone: 'bg-emerald-50 text-emerald-700',
-    Icon: PlusCircle,
+    tone: 'badge-success',
   },
   ACEITO: {
     label: 'Aceito',
-    tone: 'bg-emerald-50 text-emerald-700',
-    Icon: CheckCircle2,
+    tone: 'badge-success',
   },
   EDICAO: {
     label: 'Edição',
-    tone: 'bg-amber-50 text-amber-800',
-    Icon: Pencil,
+    tone: 'badge-warning',
   },
   EXCLUSAO: {
     label: 'Exclusão',
-    tone: 'bg-red-50 text-red-700',
-    Icon: Trash2,
+    tone: 'badge-critical',
   },
   REMOCAO: {
     label: 'Remoção',
-    tone: 'bg-red-50 text-red-700',
-    Icon: UserMinus,
+    tone: 'badge-critical',
   },
   COMPARTILHAMENTO: {
     label: 'Compartilhamento',
-    tone: 'bg-violet-50 text-violet-700',
-    Icon: Share2,
+    tone: 'bg-vitaly-light text-vitaly-dark',
   },
   VINCULAR_USUARIO: {
     label: 'Vínculo de usuário',
-    tone: 'bg-cyan-50 text-cyan-700',
-    Icon: Link2,
+    tone: 'bg-vitaly-light text-vitaly-dark',
   },
   LOGIN: {
     label: 'Login',
-    tone: 'bg-[var(--color-surface-bg)] text-[var(--color-text-muted)]',
-    Icon: LogIn,
+    tone: 'bg-surface-elevated text-text-muted',
   },
   LOGOUT: {
     label: 'Logout',
-    tone: 'bg-[var(--color-surface-bg)] text-[var(--color-text-muted)]',
-    Icon: LogOut,
+    tone: 'bg-surface-elevated text-text-muted',
   },
   PASSWORD_RESET: {
     label: 'Solicitação de redefinição de senha',
-    tone: 'bg-amber-50 text-amber-800',
-    Icon: KeyRound,
+    tone: 'badge-warning',
   },
   PASSWORD_RESET_CONFIRM: {
     label: 'Redefinição de senha',
-    tone: 'bg-amber-50 text-amber-800',
-    Icon: KeyRound,
+    tone: 'badge-warning',
   },
   PASSWORD_CHANGE: {
     label: 'Alteração de senha',
-    tone: 'bg-amber-50 text-amber-800',
-    Icon: KeyRound,
+    tone: 'badge-warning',
   },
   REGISTRO: {
     label: 'Registro',
-    tone: 'bg-cyan-50 text-cyan-700',
-    Icon: UserPlus,
+    tone: 'bg-vitaly-light text-vitaly-dark',
   },
   CONFIRM_DOSE: {
     label: 'Confirmação de dose',
-    tone: 'bg-emerald-50 text-emerald-700',
-    Icon: Pill,
+    tone: 'badge-success',
   },
   CONSULTA_INTERACAO_EXTERNA: {
     label: 'Consulta de interação',
-    tone: 'bg-violet-50 text-violet-700',
-    Icon: Brain,
+    tone: 'bg-vitaly-light text-vitaly-dark',
   },
 };
 
@@ -258,30 +221,25 @@ export function AuditLogsPage() {
   return (
     <div className="mx-auto max-w-4xl">
       {/* Header */}
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-start gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--color-vitaly-light)] text-[var(--color-vitaly-primary)]">
-            <ShieldCheck className="h-5 w-5" />
-          </span>
-          <div>
-            <h1 className="text-xl font-bold text-[var(--color-text-main)] sm:text-2xl">
-              Histórico de acessos
-            </h1>
-            <p className="mt-0.5 max-w-xl text-xs text-[var(--color-text-muted)]">
-              Registro de quem acessou, criou ou alterou informações de saúde
-              deste perfil (LGPD).
-            </p>
-          </div>
+      <header className="page-heading mb-5 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-text-main sm:text-3xl">
+            Histórico de acessos
+          </h1>
+          <p className="mt-1 max-w-xl text-sm text-text-muted">
+            Registro de quem acessou, criou ou alterou informações de saúde
+            deste perfil (LGPD).
+          </p>
         </div>
 
         <Link
           to={ROUTE_PATHS.SETTINGS}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-vitaly-primary)] hover:underline"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-vitaly-primary hover:underline sm:text-sm"
         >
-          <ArrowLeft className="h-3.5 w-3.5" />
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           Voltar para configurações
         </Link>
-      </div>
+      </header>
 
       {/* Botão de toggle dos filtros (mobile) */}
       <div className="mb-3 flex items-center justify-between gap-2 lg:hidden">
@@ -290,15 +248,14 @@ export function AuditLogsPage() {
           onClick={() => setShowFilters((v) => !v)}
           className="
             inline-flex items-center gap-2 rounded-xl border
-            border-[var(--color-border-subtle)] bg-[var(--color-surface-card)]
-            px-3 py-2 text-xs font-semibold text-[var(--color-text-main)]
-            transition hover:border-[var(--color-vitaly-border)]
+            border-border-subtle bg-surface-card
+            px-3 py-2 text-xs font-semibold text-text-main
+            transition hover:border-vitaly-border
           "
         >
-          <Filter className="h-3.5 w-3.5" />
           Filtros
           {activeFilterCount > 0 && (
-            <span className="rounded-full bg-[var(--color-vitaly-primary)] px-1.5 py-0.5 text-[10px] font-bold text-white">
+            <span className="rounded-full bg-vitaly-primary px-1.5 py-0.5 text-xs font-semibold text-white tabular-nums">
               {activeFilterCount}
             </span>
           )}
@@ -452,12 +409,11 @@ export function AuditLogsPage() {
       )}
 
       {!query.isLoading && !query.isError && logs.length === 0 && (
-        <div className="flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-[var(--color-border-subtle)] bg-[var(--color-surface-card)] p-10 text-center">
-          <ShieldCheck className="h-10 w-10 text-[var(--color-text-muted)]" />
-          <p className="text-base font-semibold text-[var(--color-text-main)]">
+        <div className="clinical-panel flex flex-col items-center gap-2 rounded-xl border border-border-subtle bg-surface-card px-6 py-10 text-center">
+          <p className="text-base font-semibold tracking-tight text-text-main">
             Nenhum registro encontrado
           </p>
-          <p className="max-w-sm text-sm text-[var(--color-text-muted)]">
+          <p className="max-w-sm text-xs leading-relaxed text-text-muted sm:text-sm">
             {activeFilterCount > 0
               ? 'Tente remover alguns filtros para ver mais resultados.'
               : 'Ainda não há acessos registrados para seus perfis.'}
@@ -466,7 +422,7 @@ export function AuditLogsPage() {
             <button
               type="button"
               onClick={clearFilters}
-              className="mt-2 rounded-xl bg-[var(--color-vitaly-primary)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--color-vitaly-dark)]"
+              className="mt-3 rounded-xl border border-border-subtle bg-surface-bg px-4 py-2 text-xs font-semibold text-vitaly-primary hover:bg-vitaly-light"
             >
               Limpar filtros
             </button>
@@ -537,7 +493,6 @@ function LogRow({
   onClick: () => void;
 }) {
   const config = ACTION_CONFIG[log.action] ?? ACTION_CONFIG.VISUALIZACAO;
-  const { Icon } = config;
 
   return (
     <li>
@@ -545,47 +500,39 @@ function LogRow({
         type="button"
         onClick={onClick}
         className="
-          flex w-full items-start gap-3 rounded-xl
-          border border-[var(--color-border-subtle)]
-          bg-[var(--color-surface-card)] p-3 text-left transition
-          hover:border-[var(--color-vitaly-border)]
-          hover:bg-[var(--color-vitaly-light)]/30
+          flex w-full items-center justify-between gap-3 rounded-xl
+          border border-border-subtle
+          bg-surface-card px-4 py-3.5 text-left transition
+          hover:border-vitaly-border
+          hover:bg-vitaly-light/30
           focus-visible:outline-2 focus-visible:outline-offset-2
-          focus-visible:outline-[var(--color-vitaly-primary)]
+          focus-visible:outline-vitaly-primary
         "
       >
-        <span
-          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${config.tone}`}
-        >
-          <Icon className="h-4 w-4" />
-        </span>
-
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-baseline gap-2">
-            <span className="text-sm font-semibold text-[var(--color-text-main)]">
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${config.tone}`}
+            >
               {config.label}
             </span>
-            <span className="text-xs text-[var(--color-text-muted)]">
-              em {humanizeResourceType(log.resource_type)}
+            <span className="text-xs font-medium text-text-main">
+              {humanizeResourceType(log.resource_type)}
             </span>
           </div>
 
-          <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[var(--color-text-muted)]">
-            {log.profile_name && <span>{log.profile_name}</span>}
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-text-muted tabular-nums">
+            {log.profile_name && <span>{log.profile_name} ·</span>}
             {log.acting_user_email && (
-              <span className="truncate">{log.acting_user_email}</span>
+              <span className="truncate">{log.acting_user_email} ·</span>
             )}
-            <span
-              className="inline-flex items-center gap-1"
-              title={formatDateTime(log.created_at)}
-            >
-              <Calendar className="h-3 w-3" />
+            <span title={formatDateTime(log.created_at)}>
               {relativeTime(log.created_at)}
             </span>
           </div>
         </div>
 
-        <ChevronRight className="h-4 w-4 shrink-0 self-center text-[var(--color-text-muted)]" />
+        <ChevronRight className="h-4 w-4 shrink-0 text-text-muted" aria-hidden="true" />
       </button>
     </li>
   );
@@ -603,7 +550,6 @@ function LogDetailModal({
   onClose: () => void;
 }) {
   const config = ACTION_CONFIG[log.action] ?? ACTION_CONFIG.VISUALIZACAO;
-  const { Icon } = config;
 
   return (
     <Modal
@@ -613,20 +559,20 @@ function LogDetailModal({
       description="Informação de auditoria (LGPD)"
     >
       <div className="space-y-4">
-        <div className="flex items-center gap-3 rounded-xl bg-[var(--color-surface-bg)] p-3">
-          <span
-            className={`flex h-10 w-10 items-center justify-center rounded-lg ${config.tone}`}
-          >
-            <Icon className="h-5 w-5" />
-          </span>
+        <div className="flex items-center justify-between gap-3 rounded-xl bg-surface-bg p-3.5">
           <div>
-            <p className="text-sm font-semibold text-[var(--color-text-main)]">
+            <p className="text-sm font-semibold text-text-main">
               {log.action_display || config.label}
             </p>
-            <p className="text-xs text-[var(--color-text-muted)]">
+            <p className="text-xs text-text-muted">
               {humanizeResourceType(log.resource_type)}
             </p>
           </div>
+          <span
+            className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${config.tone}`}
+          >
+            {config.label}
+          </span>
         </div>
 
         <dl className="space-y-3">
