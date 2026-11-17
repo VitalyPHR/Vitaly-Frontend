@@ -1,4 +1,4 @@
-import { QrCode, Download, ExternalLink } from 'lucide-react';
+import { Download, ExternalLink } from 'lucide-react';
 import { useState } from 'react';
 
 import { emergencyService } from '@/services/emergencyService';
@@ -44,19 +44,14 @@ export function EmergencyQrCard({ profileId }: EmergencyQrCardProps) {
   };
 
   return (
-    <section className="emergency-qr clinical-panel rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-card)]">
-      <div className="flex items-center gap-3 border-b border-[var(--color-border-subtle)] p-5">
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-vitaly-light)] text-[var(--color-vitaly-primary)]">
-          <QrCode className="h-5 w-5" />
-        </span>
-        <div>
-          <h2 className="text-base font-bold text-[var(--color-text-main)]">
-            QR Code de emergência
-          </h2>
-          <p className="text-xs text-[var(--color-text-muted)]">
-            Socorristas acessam o perfil crítico sem precisar de login.
-          </p>
-        </div>
+    <section className="emergency-qr clinical-panel rounded-xl border border-border-subtle bg-surface-card">
+      <div className="border-b border-border-subtle px-5 py-4">
+        <h2 className="text-base font-semibold tracking-tight text-text-main">
+          QR Code de emergência
+        </h2>
+        <p className="mt-0.5 text-xs text-text-muted">
+          Socorristas acessam o perfil crítico sem precisar de login.
+        </p>
       </div>
 
       <div className="emergency-qr-body flex flex-col items-center gap-4 p-5 sm:flex-row sm:items-start">
