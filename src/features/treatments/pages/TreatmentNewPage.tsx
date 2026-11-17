@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Save, UserCircle } from 'lucide-react';
+import { ArrowLeft, Save } from 'lucide-react';
 
 import { useProfile } from '@/hooks/useProfile';
 import { useCreateTreatment } from '@/hooks/useTreatments';
@@ -48,13 +48,22 @@ const ROUTE_LABEL: Record<Exclude<AdministrationRoute, ''>, string> = {
   outra: 'Outra',
 };
 
-/**
- * O input `datetime-local` retorna "YYYY-MM-DDTHH:MM".
- * O backend aceita ISO 8601 — "YYYY-MM-DDTHH:MM:00" funciona.
- */
+function formatDisplayName(name?: string | null): string {
+  if (!name?.trim()) return '';
+  const lowerPrepositions = new Set(['da', 'de', 'do', 'das', 'dos', 'e']);
+  return name
+    .trim()
+    .split(/\s+/)
+    .map((word, index) => {
+      const lower = word.toLocaleLowerCase('pt-BR');
+      if (index > 0 && lowerPrepositions.has(lower)) return lower;
+      return lower.charAt(0).toLocaleUpperCase('pt-BR') + lower.slice(1);
+    })
+    .join(' ');
+}
+
 function normalizeDateTime(localValue: string): string {
   if (!localValue) return '';
-  // `datetime-local` é hora LOCAL → toISOString() converte pra UTC
   return new Date(localValue).toISOString();
 }
 
@@ -78,7 +87,7 @@ export function TreatmentNewPage() {
     isLoading: checkingInteractions,
   } = useMedicationInteractionsWithProfile(
     medication.active_principle,
-    activeProfile.id,
+    activeProfile?.id,
     medication.medication_id,
   );
   const [dosageInstruction, setDosageInstruction] = useState('');
@@ -102,16 +111,13 @@ export function TreatmentNewPage() {
 
   if (!activeProfile) {
     return (
-      <div className="mx-auto max-w-2xl">
-        <div className="flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-[var(--color-border-subtle)] bg-[var(--color-surface-card)] p-10 text-center">
-          <UserCircle className="h-10 w-10 text-[var(--color-vitaly-primary)]" />
-          <p className="text-base font-semibold text-[var(--color-text-main)]">
-            Selecione um perfil
-          </p>
-          <p className="max-w-sm text-sm text-[var(--color-text-muted)]">
-            Escolha um perfil no topo da tela antes de cadastrar um tratamento.
-          </p>
-        </div>
+      <div className="clinical-panel rounded-xl border border-border-subtle bg-surface-card p-10 text-center">
+        <p className="text-base font-semibold tracking-tight text-text-main">
+          Selecione um perfil
+        </p>
+        <p className="mx-auto mt-1.5 max-w-sm text-sm text-text-muted">
+          Escolha um perfil no topo da tela antes de cadastrar um tratamento.
+        </p>
       </div>
     );
   }
@@ -121,7 +127,6 @@ export function TreatmentNewPage() {
     e.preventDefault();
     setFormError(null);
 
-    // Validações que o backend também faz
     if (!medication.medication_id && !medication.custom_name?.trim()) {
       return setFormError('Escolha um medicamento do catálogo ou digite um nome.');
     }
@@ -171,12 +176,10 @@ export function TreatmentNewPage() {
         : undefined,
       start_datetime: normalizeDateTime(startDatetime),
       end_datetime: endDatetime ? normalizeDateTime(endDatetime) : null,
-      inventory_total_units: showInventory && inventoryTotal
-        ? Number(inventoryTotal)
-        : null,
-      inventory_remaining_units: showInventory && inventoryTotal
-        ? Number(inventoryTotal) // começa cheio
-        : null,
+      inventory_total_units:
+        showInventory && inventoryTotal ? Number(inventoryTotal) : null,
+      inventory_remaining_units:
+        showInventory && inventoryTotal ? Number(inventoryTotal) : null,
       units_per_dose: showInventory && unitsPerDose ? unitsPerDose : '1',
       inventory_alert_threshold:
         showInventory && inventoryAlert ? Number(inventoryAlert) : null,
@@ -190,7 +193,6 @@ export function TreatmentNewPage() {
       const data = (err as { response?: { data?: Record<string, unknown> } })
         ?.response?.data;
 
-      // Erros do DRF vêm como { campo: ["msg"] } — pega o primeiro
       if (data && typeof data === 'object') {
         const firstKey = Object.keys(data)[0];
         const firstValue = data[firstKey];
@@ -205,336 +207,387 @@ export function TreatmentNewPage() {
   };
 
   const isSaving = createMutation.isPending;
+  const displayName = formatDisplayName(activeProfile.full_name);
 
   return (
-    <div className="mx-auto max-w-2xl">
-      <button
-        type="button"
-        onClick={() => navigate(ROUTE_PATHS.TREATMENTS)}
-        className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-vitaly-primary)] hover:underline"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" />
-        Voltar para tratamentos
-      </button>
-
-      <div className="mb-5">
-        <h1 className="text-xl font-bold text-[var(--color-text-main)] sm:text-2xl">
-          Novo tratamento
-        </h1>
-        <p className="text-sm text-[var(--color-text-muted)]">
-          Para {activeProfile.full_name}
-        </p>
-      </div>
-
-      <form onSubmit={handleSubmit} className="space-y-4">
-        {/* Medicamento */}
-        <Section title="Medicamento" subtitle="Do catálogo ANVISA ou livre">
-          <MedicationPicker value={medication} onChange={setMedication} />
-
-          {medication.active_principle && (
-            <MedicationInteractionAlert
-              interactions={newMedicationInteractions}
-              fallbackInteractions={allInteractions}
-              targetPrinciple={medication.active_principle}
-              medicationName={medication.custom_name ?? undefined}
-              isLoading={checkingInteractions}
-              showEmpty
-              variant="banner"
-            />
-          )}
-
-          {medication.custom_name && !medication.medication_id && (
-            <p className="text-xs text-[var(--color-text-muted)]">
-              Medicamentos digitados manualmente não passam pela verificação
-              automática de interação.
-            </p>
-          )}
-        </Section>
-
-        {/* Prescrição */}
-        <Section title="Prescrição">
-          <div>
-            <label htmlFor="dosage_instruction" className={labelClass}>
-              Posologia *
-            </label>
-            <input
-              id="dosage_instruction"
-              type="text"
-              value={dosageInstruction}
-              onChange={(e) => setDosageInstruction(e.target.value)}
-              placeholder="Ex: 1 comprimido ao dia em jejum"
-              className={inputClass}
-              required
-            />
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label htmlFor="prescribing_doctor" className={labelClass}>
-                Médico prescritor
-              </label>
-              <input
-                id="prescribing_doctor"
-                type="text"
-                value={prescribingDoctor}
-                onChange={(e) => setPrescribingDoctor(e.target.value)}
-                placeholder="Dr(a). Nome · CRM"
-                className={inputClass}
-              />
-            </div>
-
-            <div>
-              <label htmlFor="administration_route" className={labelClass}>
-                Via de administração
-              </label>
-              <select
-                id="administration_route"
-                value={administrationRoute}
-                onChange={(e) =>
-                  setAdministrationRoute(e.target.value as AdministrationRoute)
-                }
-                className={inputClass}
-              >
-                <option value="">Não informada</option>
-                {(Object.keys(ROUTE_LABEL) as Array<keyof typeof ROUTE_LABEL>).map(
-                  (key) => (
-                    <option key={key} value={key}>
-                      {ROUTE_LABEL[key]}
-                    </option>
-                  ),
-                )}
-              </select>
-            </div>
-          </div>
-
-          <SourceDocumentPicker
-            profileId={activeProfile.id}
-            value={sourceDocument}
-            onChange={setSourceDocument}
-            defaultDocumentType="RECEITA_MEDICA"
-            label="Receita que originou este tratamento"
-          />
-        </Section>
-
-        {/* Agendamento */}
-        <Section title="Agendamento">
-          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-bg)] p-3">
-            <input
-              type="checkbox"
-              checked={isPrn}
-              onChange={(e) => setIsPrn(e.target.checked)}
-              className="mt-0.5 h-4 w-4 rounded accent-[var(--color-vitaly-primary)]"
-            />
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-[var(--color-text-main)]">
-                Se necessário (PRN)
-              </p>
-              <p className="text-xs text-[var(--color-text-muted)]">
-                Sem horários fixos. Toma quando precisar (ex: analgésico).
-              </p>
-            </div>
-          </label>
-
-          {!isPrn && (
-            <>
-              <div className="flex gap-1.5 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-bg)] p-1">
-                <button
-                  type="button"
-                  onClick={() => setSchedulingMode('HORARIO_FIXO')}
-                  className={`
-                    flex-1 rounded-lg px-3 py-2 text-xs font-semibold transition
-                    ${
-                      schedulingMode === 'HORARIO_FIXO'
-                        ? 'bg-white text-[var(--color-vitaly-dark)] shadow-sm'
-                        : 'text-[var(--color-text-muted)]'
-                    }
-                  `}
-                >
-                  Horários fixos
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSchedulingMode('A_PARTIR_ULTIMA_DOSE')}
-                  className={`
-                    flex-1 rounded-lg px-3 py-2 text-xs font-semibold transition
-                    ${
-                      schedulingMode === 'A_PARTIR_ULTIMA_DOSE'
-                        ? 'bg-white text-[var(--color-vitaly-dark)] shadow-sm'
-                        : 'text-[var(--color-text-muted)]'
-                    }
-                  `}
-                >
-                  A cada X horas
-                </button>
-              </div>
-
-              {schedulingMode === 'HORARIO_FIXO' && (
-                <div>
-                  <label className={labelClass}>Horários das doses *</label>
-                  <TimeListInput
-                    value={specificTimes}
-                    onChange={setSpecificTimes}
-                  />
-                </div>
-              )}
-
-              {schedulingMode === 'A_PARTIR_ULTIMA_DOSE' && (
-                <div>
-                  <label htmlFor="interval_minutes" className={labelClass}>
-                    Intervalo entre doses (minutos) *
-                  </label>
-                  <input
-                    id="interval_minutes"
-                    type="number"
-                    min={1}
-                    value={intervalMinutes}
-                    onChange={(e) => setIntervalMinutes(e.target.value)}
-                    placeholder="Ex: 480 (para 8h)"
-                    className={inputClass}
-                  />
-                  {intervalMinutes && (
-                    <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-                      ≈ {(Number(intervalMinutes) / 60).toFixed(1)} horas
-                    </p>
-                  )}
-                </div>
-              )}
-
-              <div>
-                <label htmlFor="tolerance_window" className={labelClass}>
-                  Janela de tolerância (minutos)
-                </label>
-                <input
-                  id="tolerance_window"
-                  type="number"
-                  min={0}
-                  value={toleranceWindow}
-                  onChange={(e) => setToleranceWindow(e.target.value)}
-                  placeholder="Padrão: 120 (2h)"
-                  className={inputClass}
-                />
-              </div>
-            </>
-          )}
-        </Section>
-
-        {/* Datas */}
-        <Section title="Período do tratamento">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label htmlFor="start_datetime" className={labelClass}>
-                Início *
-              </label>
-              <input
-                id="start_datetime"
-                type="datetime-local"
-                value={startDatetime}
-                onChange={(e) => setStartDatetime(e.target.value)}
-                className={inputClass}
-                required
-              />
-            </div>
-            <div>
-              <label htmlFor="end_datetime" className={labelClass}>
-                Término
-              </label>
-              <input
-                id="end_datetime"
-                type="datetime-local"
-                value={endDatetime}
-                onChange={(e) => setEndDatetime(e.target.value)}
-                className={inputClass}
-              />
-            </div>
-          </div>
-        </Section>
-
-        {/* Estoque (opcional) */}
-        <Section
-          title="Controle de estoque"
-          subtitle="Opcional — para alertas de reposição"
-        >
-          <label className="flex cursor-pointer items-center gap-2">
-            <input
-              type="checkbox"
-              checked={showInventory}
-              onChange={(e) => setShowInventory(e.target.checked)}
-              className="h-4 w-4 rounded accent-[var(--color-vitaly-primary)]"
-            />
-            <span className="text-sm text-[var(--color-text-main)]">
-              Controlar estoque deste medicamento
-            </span>
-          </label>
-
-          {showInventory && (
-            <div className="grid gap-3 sm:grid-cols-3">
-              <div>
-                <label htmlFor="inventory_total" className={labelClass}>
-                  Total na caixa
-                </label>
-                <input
-                  id="inventory_total"
-                  type="number"
-                  min={0}
-                  value={inventoryTotal}
-                  onChange={(e) => setInventoryTotal(e.target.value)}
-                  placeholder="Ex: 30"
-                  className={inputClass}
-                />
-              </div>
-              <div>
-                <label htmlFor="units_per_dose" className={labelClass}>
-                  Unidades por dose
-                </label>
-                <input
-                  id="units_per_dose"
-                  type="text"
-                  inputMode="decimal"
-                  value={unitsPerDose}
-                  onChange={(e) => setUnitsPerDose(e.target.value)}
-                  placeholder="1"
-                  className={inputClass}
-                />
-              </div>
-              <div>
-                <label htmlFor="inventory_alert" className={labelClass}>
-                  Alerta quando restar
-                </label>
-                <input
-                  id="inventory_alert"
-                  type="number"
-                  min={0}
-                  value={inventoryAlert}
-                  onChange={(e) => setInventoryAlert(e.target.value)}
-                  placeholder="Ex: 5"
-                  className={inputClass}
-                />
-              </div>
-            </div>
-          )}
-        </Section>
-
-        {formError && <div className={errorClass}>{formError}</div>}
-
-        <div className="sticky bottom-4 flex justify-end gap-3 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-card)] p-3 shadow-lg">
+    <form onSubmit={handleSubmit} className="space-y-5 pb-6 text-text-main">
+      {/* CABEÇALHO EM LARGURA TOTAL COM AÇÕES NO TOPO */}
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border-subtle pb-4">
+        <div>
           <button
             type="button"
             onClick={() => navigate(ROUTE_PATHS.TREATMENTS)}
-            className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-card)] px-4 py-2.5 text-sm font-semibold text-[var(--color-text-main)] transition hover:bg-[var(--color-vitaly-light)]/40"
+            className="mb-2 inline-flex items-center gap-1.5 text-xs font-semibold text-vitaly-primary hover:underline"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            Voltar para tratamentos
+          </button>
+
+          <h1 className="text-2xl font-bold tracking-tight text-text-main sm:text-3xl">
+            Novo tratamento
+          </h1>
+          <p className="mt-0.5 text-xs text-text-muted sm:text-sm">
+            Para{' '}
+            <strong className="font-semibold capitalize text-text-main">
+              {displayName}
+            </strong>
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => navigate(ROUTE_PATHS.TREATMENTS)}
+            className="inline-flex min-h-10 items-center justify-center rounded-xl border border-border-subtle bg-surface-card px-4 py-2 text-xs font-semibold text-text-main transition hover:bg-vitaly-light/40 sm:text-sm"
           >
             Cancelar
           </button>
           <button
             type="submit"
             disabled={isSaving}
-            className="inline-flex items-center gap-2 rounded-xl bg-[var(--color-vitaly-primary)] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[var(--color-vitaly-dark)] disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-vitaly-primary px-4 py-2 text-xs font-semibold text-white transition hover:bg-vitaly-dark disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
           >
-            <Save className="h-4 w-4" />
+            <Save className="h-4 w-4" aria-hidden="true" />
             {isSaving ? 'Salvando…' : 'Cadastrar tratamento'}
           </button>
         </div>
-      </form>
-    </div>
+      </header>
+
+      {formError && <div className={errorClass}>{formError}</div>}
+
+      {/* GRID DE 2 COLUNAS NO DESKTOP PARA ELIMINAR ROLAGEM EXCESSIVA */}
+      <div className="grid items-start gap-6 lg:grid-cols-12">
+        {/* COLUNA ESQUERDA (6 COLUNAS): MEDICAMENTO + PRESCRIÇÃO */}
+        <div className="space-y-5 lg:col-span-6">
+          <Section title="Medicamento" subtitle="Do catálogo ANVISA ou livre">
+            <MedicationPicker value={medication} onChange={setMedication} />
+
+            {medication.active_principle && (
+              <MedicationInteractionAlert
+                interactions={newMedicationInteractions}
+                fallbackInteractions={allInteractions}
+                targetPrinciple={medication.active_principle}
+                medicationName={medication.custom_name ?? undefined}
+                isLoading={checkingInteractions}
+                showEmpty
+                variant="banner"
+              />
+            )}
+
+            {medication.custom_name && !medication.medication_id && (
+              <p className="text-xs text-text-muted">
+                Medicamentos digitados manualmente não passam pela verificação
+                automática de interação.
+              </p>
+            )}
+          </Section>
+
+          <Section
+            title="Prescrição"
+            subtitle="Instruções de uso, médico responsável e receita"
+          >
+            <div>
+              <label htmlFor="dosage_instruction" className={labelClass}>
+                Posologia *
+              </label>
+              <input
+                id="dosage_instruction"
+                type="text"
+                value={dosageInstruction}
+                onChange={(e) => setDosageInstruction(e.target.value)}
+                placeholder="Ex: 1 comprimido ao dia em jejum"
+                className={inputClass}
+                required
+              />
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label htmlFor="prescribing_doctor" className={labelClass}>
+                  Médico prescritor
+                </label>
+                <input
+                  id="prescribing_doctor"
+                  type="text"
+                  value={prescribingDoctor}
+                  onChange={(e) => setPrescribingDoctor(e.target.value)}
+                  placeholder="Dr(a). Nome · CRM"
+                  className={inputClass}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="administration_route" className={labelClass}>
+                  Via de administração
+                </label>
+                <select
+                  id="administration_route"
+                  value={administrationRoute}
+                  onChange={(e) =>
+                    setAdministrationRoute(
+                      e.target.value as AdministrationRoute
+                    )
+                  }
+                  className={inputClass}
+                >
+                  <option value="">Não informada</option>
+                  {(
+                    Object.keys(ROUTE_LABEL) as Array<keyof typeof ROUTE_LABEL>
+                  ).map((key) => (
+                    <option key={key} value={key}>
+                      {ROUTE_LABEL[key]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <SourceDocumentPicker
+              profileId={activeProfile.id}
+              value={sourceDocument}
+              onChange={setSourceDocument}
+              defaultDocumentType="RECEITA_MEDICA"
+              label="Receita que originou este tratamento"
+            />
+          </Section>
+        </div>
+
+        {/* COLUNA DIREITA (6 COLUNAS): AGENDAMENTO + PERÍODO + ESTOQUE */}
+        <div className="space-y-5 lg:col-span-6">
+          <Section
+            title="Agendamento e período"
+            subtitle="Frequência de administração e datas de vigência"
+          >
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border-subtle bg-surface-bg/60 p-3">
+              <input
+                type="checkbox"
+                checked={isPrn}
+                onChange={(e) => setIsPrn(e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded accent-vitaly-primary"
+              />
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-text-main">
+                  Se necessário (PRN)
+                </p>
+                <p className="text-xs text-text-muted">
+                  Sem horários fixos. Toma quando precisar (ex: analgésico).
+                </p>
+              </div>
+            </label>
+
+            {!isPrn && (
+              <>
+                <div className="flex gap-1.5 rounded-xl border border-border-subtle bg-surface-bg p-1">
+                  <button
+                    type="button"
+                    onClick={() => setSchedulingMode('HORARIO_FIXO')}
+                    className={`
+                      flex-1 rounded-lg px-3 py-2 text-xs font-semibold transition
+                      ${
+                        schedulingMode === 'HORARIO_FIXO'
+                          ? 'bg-surface-card text-vitaly-dark shadow-2xs'
+                          : 'text-text-muted'
+                      }
+                    `}
+                  >
+                    Horários fixos
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSchedulingMode('A_PARTIR_ULTIMA_DOSE')}
+                    className={`
+                      flex-1 rounded-lg px-3 py-2 text-xs font-semibold transition
+                      ${
+                        schedulingMode === 'A_PARTIR_ULTIMA_DOSE'
+                          ? 'bg-surface-card text-vitaly-dark shadow-2xs'
+                          : 'text-text-muted'
+                      }
+                    `}
+                  >
+                    A cada X horas
+                  </button>
+                </div>
+
+                {schedulingMode === 'HORARIO_FIXO' && (
+                  <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_180px]">
+                    <div>
+                      <label className={labelClass}>Horários das doses *</label>
+                      <TimeListInput
+                        value={specificTimes}
+                        onChange={setSpecificTimes}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="tolerance_window" className={labelClass}>
+                        Tolerância (min)
+                      </label>
+                      <input
+                        id="tolerance_window"
+                        type="number"
+                        min={0}
+                        value={toleranceWindow}
+                        onChange={(e) => setToleranceWindow(e.target.value)}
+                        placeholder="Padrão: 120"
+                        className={inputClass}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {schedulingMode === 'A_PARTIR_ULTIMA_DOSE' && (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="interval_minutes" className={labelClass}>
+                        Intervalo (minutos) *
+                      </label>
+                      <input
+                        id="interval_minutes"
+                        type="number"
+                        min={1}
+                        value={intervalMinutes}
+                        onChange={(e) => setIntervalMinutes(e.target.value)}
+                        placeholder="Ex: 480 (para 8h)"
+                        className={inputClass}
+                      />
+                      {intervalMinutes && (
+                        <p className="mt-1 text-xs text-text-muted tabular-nums">
+                          ≈ {(Number(intervalMinutes) / 60).toFixed(1)} horas
+                        </p>
+                      )}
+                    </div>
+                    <div>
+                      <label htmlFor="tolerance_window" className={labelClass}>
+                        Tolerância (min)
+                      </label>
+                      <input
+                        id="tolerance_window"
+                        type="number"
+                        min={0}
+                        value={toleranceWindow}
+                        onChange={(e) => setToleranceWindow(e.target.value)}
+                        placeholder="Padrão: 120"
+                        className={inputClass}
+                      />
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+
+            <div className="grid gap-3 border-t border-border-subtle pt-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="start_datetime" className={labelClass}>
+                  Início do tratamento *
+                </label>
+                <input
+                  id="start_datetime"
+                  type="datetime-local"
+                  value={startDatetime}
+                  onChange={(e) => setStartDatetime(e.target.value)}
+                  className={inputClass}
+                  required
+                />
+              </div>
+              <div>
+                <label htmlFor="end_datetime" className={labelClass}>
+                  Término (opcional)
+                </label>
+                <input
+                  id="end_datetime"
+                  type="datetime-local"
+                  value={endDatetime}
+                  onChange={(e) => setEndDatetime(e.target.value)}
+                  className={inputClass}
+                />
+              </div>
+            </div>
+          </Section>
+
+          <Section
+            title="Controle de estoque"
+            subtitle="Opcional — para alertas de reposição"
+          >
+            <label className="flex cursor-pointer items-center gap-2.5">
+              <input
+                type="checkbox"
+                checked={showInventory}
+                onChange={(e) => setShowInventory(e.target.checked)}
+                className="h-4 w-4 rounded accent-vitaly-primary"
+              />
+              <span className="text-sm font-medium text-text-main">
+                Controlar estoque deste medicamento
+              </span>
+            </label>
+
+            {showInventory && (
+              <div className="grid gap-3 pt-1 sm:grid-cols-3">
+                <div>
+                  <label htmlFor="inventory_total" className={labelClass}>
+                    Total na caixa
+                  </label>
+                  <input
+                    id="inventory_total"
+                    type="number"
+                    min={0}
+                    value={inventoryTotal}
+                    onChange={(e) => setInventoryTotal(e.target.value)}
+                    placeholder="Ex: 30"
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="units_per_dose" className={labelClass}>
+                    Unidades / dose
+                  </label>
+                  <input
+                    id="units_per_dose"
+                    type="text"
+                    inputMode="decimal"
+                    value={unitsPerDose}
+                    onChange={(e) => setUnitsPerDose(e.target.value)}
+                    placeholder="1"
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="inventory_alert" className={labelClass}>
+                    Alerta restando
+                  </label>
+                  <input
+                    id="inventory_alert"
+                    type="number"
+                    min={0}
+                    value={inventoryAlert}
+                    onChange={(e) => setInventoryAlert(e.target.value)}
+                    placeholder="Ex: 5"
+                    className={inputClass}
+                  />
+                </div>
+              </div>
+            )}
+          </Section>
+
+          {/* Barra de ações integrada ao final da coluna direita */}
+          <div className="flex items-center justify-end gap-3 pt-1">
+            <button
+              type="button"
+              onClick={() => navigate(ROUTE_PATHS.TREATMENTS)}
+              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border-subtle bg-surface-card px-4 py-2.5 text-sm font-semibold text-text-main transition hover:bg-vitaly-light/40"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={isSaving}
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-vitaly-primary px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-vitaly-dark disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <Save className="h-4 w-4" aria-hidden="true" />
+              {isSaving ? 'Salvando…' : 'Cadastrar tratamento'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </form>
   );
 }
 
@@ -548,13 +601,13 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-card)] p-5">
-      <header className="mb-4">
-        <h2 className="text-base font-bold text-[var(--color-text-main)]">
+    <section className="clinical-panel rounded-xl border border-border-subtle bg-surface-card p-5">
+      <header className="mb-4 border-b border-border-subtle pb-3">
+        <h2 className="text-base font-semibold tracking-tight text-text-main">
           {title}
         </h2>
         {subtitle && (
-          <p className="text-xs text-[var(--color-text-muted)]">{subtitle}</p>
+          <p className="mt-0.5 text-xs text-text-muted">{subtitle}</p>
         )}
       </header>
       <div className="space-y-4">{children}</div>
