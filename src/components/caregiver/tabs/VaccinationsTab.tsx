@@ -1,12 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import {
-  Calendar,
-  MapPin,
   Pencil,
   Plus,
-  Syringe,
   Trash2,
-  Hash,
 } from 'lucide-react';
 
 import {
@@ -124,34 +120,29 @@ export function VaccinationsTab({ profileId }: VaccinationsTabProps) {
 
   return (
     <>
-      <div className="rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-card)]">
+      <div className="rounded-xl border border-border-subtle bg-surface-card">
         {/* Header */}
-        <div className="flex items-center justify-between gap-3 border-b border-[var(--color-border-subtle)] p-5">
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-vitaly-light)] text-[var(--color-vitaly-primary)]">
-              <Syringe className="h-5 w-5" />
-            </span>
-            <div>
-              <h2 className="text-base font-bold text-[var(--color-text-main)]">
-                Vacinas
-              </h2>
-              <p className="text-xs text-[var(--color-text-muted)]">
-                Registro de imunizações deste dependente.
-              </p>
-            </div>
+        <div className="flex items-center justify-between gap-3 border-b border-border-subtle px-5 py-4">
+          <div>
+            <h2 className="text-base font-semibold tracking-tight text-text-main">
+              Vacinas
+            </h2>
+            <p className="mt-0.5 text-xs text-text-muted">
+              Registro de imunizações deste perfil.
+            </p>
           </div>
 
           <button
             type="button"
             onClick={openAdd}
             className="
-              inline-flex items-center gap-2 rounded-xl
-              bg-[var(--color-vitaly-primary)] px-3 py-2
-              text-xs font-bold text-white transition
-              hover:bg-[var(--color-vitaly-dark)]
+              inline-flex min-h-9 items-center gap-1.5 rounded-lg
+              bg-vitaly-primary px-3.5 py-1.5
+              text-xs font-semibold text-white transition
+              hover:bg-vitaly-dark
             "
           >
-            <Plus className="h-3.5 w-3.5" />
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             Adicionar
           </button>
         </div>
@@ -163,7 +154,7 @@ export function VaccinationsTab({ profileId }: VaccinationsTabProps) {
               {[1, 2].map((i) => (
                 <div
                   key={i}
-                  className="h-20 animate-pulse rounded-xl bg-[var(--color-surface-bg)]"
+                  className="h-20 animate-pulse rounded-xl bg-surface-bg"
                 />
               ))}
             </div>
@@ -171,18 +162,25 @@ export function VaccinationsTab({ profileId }: VaccinationsTabProps) {
 
           {!isLoading && vaccinations?.length === 0 && (
             <div className="py-8 text-center">
-              <Syringe className="mx-auto mb-2 h-9 w-9 text-[var(--color-text-muted)]" />
-              <p className="text-sm font-medium text-[var(--color-text-main)]">
+              <p className="text-sm font-semibold text-text-main">
                 Nenhuma vacina registrada
               </p>
-              <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-                Adicione as vacinas para acompanhar o calendário de imunização.
+              <p className="mx-auto mt-1 max-w-xs text-xs leading-relaxed text-text-muted">
+                Adicione as vacinas aplicadas para acompanhar o calendário de imunização.
               </p>
+              <button
+                type="button"
+                onClick={openAdd}
+                className="mt-3.5 inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border-subtle bg-surface-bg px-3.5 py-1.5 text-xs font-semibold text-vitaly-primary transition hover:bg-vitaly-light"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                Adicionar vacina
+              </button>
             </div>
           )}
 
           {!isLoading && vaccinations && vaccinations.length > 0 && (
-            <ul className="space-y-3">
+            <ul className="divide-y divide-border-subtle">
               {vaccinations.map((v) => {
                 const daysUntil =
                   typeof v.days_until_next_dose === 'number'
@@ -192,41 +190,35 @@ export function VaccinationsTab({ profileId }: VaccinationsTabProps) {
                 return (
                   <li
                     key={v.id}
-                    className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-bg)] p-4"
+                    className="py-4 first:pt-0 last:pb-0"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="text-sm font-bold text-[var(--color-text-main)]">
+                          <h3 className="text-sm font-semibold text-text-main">
                             {v.vaccine_name}
                           </h3>
                           {v.dose_label && (
-                            <span className="rounded-full bg-[var(--color-vitaly-light)] px-2 py-0.5 text-[10px] font-bold text-[var(--color-vitaly-dark)]">
+                            <span className="rounded-full bg-vitaly-light px-2.5 py-0.5 text-xs font-semibold text-vitaly-dark">
                               {v.dose_label}
                             </span>
                           )}
                         </div>
 
-                        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--color-text-muted)]">
-                          <span className="inline-flex items-center gap-1">
-                            <Calendar className="h-3 w-3" />
+                        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-muted tabular-nums">
+                          <span>
+                            Aplicada em{' '}
                             {new Date(v.administered_at).toLocaleDateString(
                               'pt-BR',
                             )}
                           </span>
 
                           {v.administered_at_location && (
-                            <span className="inline-flex items-center gap-1">
-                              <MapPin className="h-3 w-3" />
-                              {v.administered_at_location}
-                            </span>
+                            <span>· {v.administered_at_location}</span>
                           )}
 
                           {v.batch_number && (
-                            <span className="inline-flex items-center gap-1">
-                              <Hash className="h-3 w-3" />
-                              {v.batch_number}
-                            </span>
+                            <span>· Lote {v.batch_number}</span>
                           )}
                         </div>
 

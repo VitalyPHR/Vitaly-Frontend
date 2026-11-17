@@ -1,13 +1,5 @@
 import { Link } from 'react-router-dom';
-import {
-  AlertTriangle,
-  Droplets,
-  HeartPulse,
-  Pill,
-  Syringe,
-  FlaskConical,
-  ChevronRight,
-} from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 
 import { useDependentOverview } from '@/hooks/useDependentOverview';
 import { ROUTE_PATHS } from '@/routes/routePaths';
@@ -20,7 +12,6 @@ export function GeneralTab({ profileId }: GeneralTabProps) {
   const { emergency, vaccinations, labResults, treatments } =
     useDependentOverview(profileId);
 
-  // ── Resumo crítico (emergência) ───────────────────────────
   const emergencyData = emergency.data;
   const hasCriticalInfo =
     emergencyData &&
@@ -32,34 +23,26 @@ export function GeneralTab({ profileId }: GeneralTabProps) {
     <div className="space-y-4">
       {/* Resumo crítico */}
       {hasCriticalInfo && (
-        <section className="critical-summary rounded-2xl border p-4 sm:p-5">
-          <div className="mb-3 flex items-center gap-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-red-100 text-[var(--color-sos)]">
-              <AlertTriangle className="h-4 w-4" />
-            </span>
-            <h2 className="text-base font-bold text-[var(--color-text-main)]">
-              Informações críticas
-            </h2>
-          </div>
+        <section className="critical-summary rounded-xl border border-border-subtle bg-surface-card p-5">
+          <h2 className="mb-3 text-base font-semibold tracking-tight text-text-main">
+            Informações críticas
+          </h2>
 
           <div className="grid gap-3 sm:grid-cols-3">
             {emergencyData.blood_type && (
               <CriticalItem
-                icon={<Droplets className="h-4 w-4" />}
                 label="Tipo sanguíneo"
                 value={emergencyData.blood_type}
               />
             )}
             {emergencyData.allergies_list && (
               <CriticalItem
-                icon={<AlertTriangle className="h-4 w-4" />}
                 label="Alergias"
                 value={emergencyData.allergies_list}
               />
             )}
             {emergencyData.chronic_conditions_list && (
               <CriticalItem
-                icon={<HeartPulse className="h-4 w-4" />}
                 label="Condições crônicas"
                 value={emergencyData.chronic_conditions_list}
               />
@@ -70,29 +53,27 @@ export function GeneralTab({ profileId }: GeneralTabProps) {
 
       {/* Tratamentos ativos */}
       <SummaryCard
-        icon={<Pill className="h-5 w-5" />}
         title="Tratamentos ativos"
         description={
           treatments.isLoading
             ? 'Carregando…'
             : treatments.data?.length
-            ? `${treatments.data.length} em andamento`
-            : 'Nenhum tratamento ativo'
+              ? `${treatments.data.length} em andamento`
+              : 'Nenhum tratamento ativo'
         }
         to={ROUTE_PATHS.TREATMENTS}
-        tone="vitaly"
       >
         {treatments.data && treatments.data.length > 0 && (
-          <ul className="space-y-2">
+          <ul className="divide-y divide-border-subtle">
             {treatments.data.slice(0, 3).map((t) => (
               <li
                 key={t.id}
-                className="flex items-center justify-between gap-2 text-sm"
+                className="flex items-center justify-between gap-2 py-2 first:pt-0 last:pb-0 text-sm"
               >
-                <span className="truncate text-[var(--color-text-main)]">
+                <span className="truncate font-medium text-text-main">
                   {t.medication_name ?? t.custom_medication_name ?? '—'}
                 </span>
-                <span className="shrink-0 text-xs text-[var(--color-text-muted)]">
+                <span className="shrink-0 text-xs text-text-muted tabular-nums">
                   {t.dosage_instruction}
                 </span>
               </li>
@@ -103,29 +84,27 @@ export function GeneralTab({ profileId }: GeneralTabProps) {
 
       {/* Últimas vacinas */}
       <SummaryCard
-        icon={<Syringe className="h-5 w-5" />}
         title="Vacinas"
         description={
           vaccinations.isLoading
             ? 'Carregando…'
             : vaccinations.data?.length
-            ? `${vaccinations.data.length} registradas`
-            : 'Nenhuma vacina registrada'
+              ? `${vaccinations.data.length} registradas`
+              : 'Nenhuma vacina registrada'
         }
         to={ROUTE_PATHS.DEPENDENTS}
-        tone="vitaly"
       >
         {vaccinations.data && vaccinations.data.length > 0 && (
-          <ul className="space-y-2">
+          <ul className="divide-y divide-border-subtle">
             {vaccinations.data.slice(0, 2).map((v) => (
               <li
                 key={v.id}
-                className="flex items-center justify-between gap-2 text-sm"
+                className="flex items-center justify-between gap-2 py-2 first:pt-0 last:pb-0 text-sm"
               >
-                <span className="truncate text-[var(--color-text-main)]">
+                <span className="truncate font-medium text-text-main">
                   {v.vaccine_name} {v.dose_label ? `· ${v.dose_label}` : ''}
                 </span>
-                <span className="shrink-0 text-xs text-[var(--color-text-muted)]">
+                <span className="shrink-0 text-xs text-text-muted tabular-nums">
                   {new Date(v.administered_at).toLocaleDateString('pt-BR')}
                 </span>
               </li>
@@ -136,29 +115,27 @@ export function GeneralTab({ profileId }: GeneralTabProps) {
 
       {/* Últimos exames */}
       <SummaryCard
-        icon={<FlaskConical className="h-5 w-5" />}
         title="Últimos exames"
         description={
           labResults.isLoading
             ? 'Carregando…'
             : labResults.data?.length
-            ? `${labResults.data.length} resultados recentes`
-            : 'Nenhum exame registrado'
+              ? `${labResults.data.length} resultados recentes`
+              : 'Nenhum exame registrado'
         }
         to={ROUTE_PATHS.DEPENDENTS}
-        tone="vitaly"
       >
         {labResults.data && labResults.data.length > 0 && (
-          <ul className="space-y-2">
+          <ul className="divide-y divide-border-subtle">
             {labResults.data.slice(0, 3).map((l) => (
               <li
                 key={l.id}
-                className="flex items-center justify-between gap-2 text-sm"
+                className="flex items-center justify-between gap-2 py-2 first:pt-0 last:pb-0 text-sm"
               >
-                <span className="truncate text-[var(--color-text-main)]">
+                <span className="truncate font-medium text-text-main">
                   {l.test_name}
                 </span>
-                <span className="shrink-0 text-xs tabular-nums text-[var(--color-text-muted)]">
+                <span className="shrink-0 text-xs font-semibold tabular-nums text-text-main">
                   {l.result_value ?? '—'} {l.result_unit ?? ''}
                 </span>
               </li>
@@ -170,28 +147,19 @@ export function GeneralTab({ profileId }: GeneralTabProps) {
   );
 }
 
-// ─────────────────────────────────────────────────────────────
-// Subcomponentes
-// ─────────────────────────────────────────────────────────────
-
 function CriticalItem({
-  icon,
   label,
   value,
 }: {
-  icon: React.ReactNode;
   label: string;
   value: string;
 }) {
   return (
-    <div className="critical-summary-item rounded-xl border p-3">
-      <div className="mb-1 flex items-center gap-1.5 text-[var(--color-sos)]">
-        {icon}
-        <span className="text-[11px] font-bold uppercase tracking-wide">
-          {label}
-        </span>
-      </div>
-      <p className="text-sm font-medium text-[var(--color-text-main)]">
+    <div className="critical-summary-item rounded-xl border border-border-subtle bg-surface-bg/60 p-3.5">
+      <p className="text-xs font-medium text-text-muted">
+        {label}
+      </p>
+      <p className="mt-1 text-sm font-semibold text-text-main">
         {value}
       </p>
     </div>
@@ -199,47 +167,34 @@ function CriticalItem({
 }
 
 function SummaryCard({
-  icon,
   title,
   description,
   to,
   children,
-  tone = 'vitaly',
 }: {
-  icon: React.ReactNode;
   title: string;
   description: string;
   to?: string;
   children?: React.ReactNode;
-  tone?: 'vitaly' | 'neutral';
 }) {
-  const iconTone =
-    tone === 'vitaly'
-      ? 'bg-[var(--color-vitaly-light)] text-[var(--color-vitaly-primary)]'
-      : 'bg-[var(--color-surface-bg)] text-[var(--color-text-muted)]';
-
   const content = (
     <>
-      <div className="flex items-start gap-3">
-        <span
-          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${iconTone}`}
-        >
-          {icon}
-        </span>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-[var(--color-text-main)]">
-              {title}
-            </h3>
-            {to && (
-              <ChevronRight className="h-4 w-4 shrink-0 text-[var(--color-text-muted)]" />
-            )}
-          </div>
-          <p className="text-xs text-[var(--color-text-muted)]">{description}</p>
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <h3 className="text-sm font-semibold text-text-main">
+            {title}
+          </h3>
+          <p className="mt-0.5 text-xs text-text-muted tabular-nums">{description}</p>
         </div>
+        {to && (
+          <ChevronRight
+            className="h-4 w-4 shrink-0 text-text-muted"
+            aria-hidden="true"
+          />
+        )}
       </div>
       {children && (
-        <div className="mt-3 border-t border-[var(--color-border-subtle)] pt-3">
+        <div className="mt-3 border-t border-border-subtle pt-3">
           {children}
         </div>
       )}
@@ -247,9 +202,9 @@ function SummaryCard({
   );
 
   const className = `
-    block rounded-2xl border border-[var(--color-border-subtle)]
-    bg-[var(--color-surface-card)] p-4 transition
-    hover:border-[var(--color-vitaly-border)]
+    block rounded-xl border border-border-subtle
+    bg-surface-card p-5 transition
+    hover:border-vitaly-border
   `;
 
   return to ? (
