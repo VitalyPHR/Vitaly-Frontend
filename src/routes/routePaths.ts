@@ -35,6 +35,7 @@ export const ROUTE_PATHS = {
   EMERGENCY_PROFILE: '/emergency/profile',
   EMERGENCY_QRCODE: '/emergency/qrcode',
   EMERGENCY_SOS: '/emergency/sos',
+  EMERGENCY_PUBLIC: '/emergency/public/:token',
 
   // Care
   DEPENDENTS: '/dependents',
@@ -59,6 +60,7 @@ export const PUBLIC_ROUTE_PATHS: readonly string[] = [
   ROUTE_PATHS.REGISTER,
   ROUTE_PATHS.FORGOT_PASSWORD,
   ROUTE_PATHS.RESET_PASSWORD_CONFIRM,
+  ROUTE_PATHS.EMERGENCY_PUBLIC.replace(':token', ''), // '/emergency/public/'
   // Rotas de teste
   '/test',
   '/test/theme-toggle',

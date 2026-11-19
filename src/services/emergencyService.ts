@@ -4,6 +4,7 @@ import type {
   EmergencyProfile,
   EmergencyContact,
   UpdateEmergencyProfilePayload,
+  EmergencyProfilePublic
 } from '@/types';
 
 export interface CreateEmergencyContactPayload {
@@ -25,6 +26,13 @@ export const emergencyService = {
     );
     return data;
   },
+
+  async getPublicProfile(token: string): Promise<EmergencyProfilePublic> {
+  const { data } = await api.get<EmergencyProfilePublic>(
+    `/public/emergency/${token}/`,
+  );
+  return data;
+},
 
   /** PATCH — cria se não existir, atualiza se existir. */
   async updateProfile(

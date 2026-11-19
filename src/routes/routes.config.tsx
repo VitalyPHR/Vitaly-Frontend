@@ -29,6 +29,7 @@ import { EmergencyProfilePage } from '@/features/auth/pages/EmergencyProfile';
 import { TimelinePage } from '@/features/timeline/pages/TimelinePage';
 import { SettingsPage } from '@/features/settings/pages/SettingsPage';
 import { AuditLogsPage } from '@/features/audit/pages/AuditLogsPage';
+import { PublicEmergencyPage } from '@/features/emergency/pages/PublicEmergencyPage';
 
 type RouteConfig = {
   path: string;
@@ -46,6 +47,7 @@ export const publicRoutes: RouteConfig[] = [
   { path: ROUTE_PATHS.REGISTER, element: <RegisterPage /> },
   { path: ROUTE_PATHS.FORGOT_PASSWORD, element: <ForgotPasswordPage /> },
   { path: ROUTE_PATHS.RESET_PASSWORD_CONFIRM, element: <ResetPasswordConfirmPage /> },
+  { path: ROUTE_PATHS.EMERGENCY_PUBLIC, element: <PublicEmergencyPage /> },
   { path: ROUTE_PATHS.TERMS,
   element: <TermsPage /> },
   { path: ROUTE_PATHS.PRIVACY,
