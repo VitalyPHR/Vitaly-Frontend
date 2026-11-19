@@ -571,7 +571,6 @@ export function TreatmentDetailPage() {
         </div>
       </div>
 
-<<<<<<< HEAD
       {/* Estoque */}
       {(treatment.inventory_remaining_units != null ||
         treatment.inventory_total_units != null) && (
@@ -641,8 +640,6 @@ export function TreatmentDetailPage() {
         />
       )}
 
-=======
->>>>>>> d9f4855cb5ece3c49339ba364989315ca833d9bf
       {/* Modal de edição rápida */}
       {editOpen && (
         <EditTreatmentModal

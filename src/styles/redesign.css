@@ -2,8 +2,8 @@
 @layer base {
   :root {
     --shadow-panel: 0 1px 3px 0 rgb(15 23 42 / 3%), 0 1px 2px -1px rgb(15 23 42 / 2%);
-    --color-brand-solid: #147d72;
-    --color-brand-solid-hover: #0e5951;
+    --color-brand-solid: #0f766e;
+    --color-brand-solid-hover: #0b5d57;
     font-family: var(--font-sans);
     font-synthesis: none;
     text-rendering: optimizeLegibility;
@@ -100,16 +100,16 @@
   }
 }
 .app-profile-switcher {
-  max-width: 360px;
+  max-width: 280px;
   margin-left: auto;
-  margin-right: 16px;
+  margin-right: 8px;
 }
 .app-profile-switcher > button {
   border-color: var(--color-border-subtle);
   background: var(--color-surface-bg);
 }
 .app-sidebar {
-  width: 248px;
+  width: 240px;
   scrollbar-width: thin;
   scrollbar-color: transparent transparent;
 }
@@ -194,6 +194,16 @@
 }
 .clinical-panel {
   box-shadow: var(--shadow-panel);
+}
+.clinical-card-interactive {
+  box-shadow: var(--shadow-panel);
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease;
+}
+.clinical-card-interactive:hover {
+  box-shadow: 0 8px 20px -4px rgb(15 23 42 / 6%);
 }
 
 /* Dose & Status Badges */
