@@ -139,7 +139,7 @@ export function DrawerContent({ variant, onNavigate }: DrawerContentProps) {
       )}
 
       {/* Nav */}
-      <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-4">
+      <nav className="flex-1 space-y-5 overflow-y-auto p-4">
         {SECTIONS.map((section) => (
           <Section key={section.title} title={section.title}>
             {section.items.map((item) => (
@@ -154,8 +154,8 @@ export function DrawerContent({ variant, onNavigate }: DrawerContentProps) {
             onClick={onNavigate}
             className={({ isActive }) =>
               `
-                app-nav-link app-nav-sos flex min-h-11 items-center gap-3 rounded-xl
-                px-3.5 py-2.5 text-sm font-semibold transition
+                app-nav-link app-nav-sos flex min-h-11 items-center gap-3 rounded-[10px]
+                px-3 py-2.5 text-sm font-semibold transition
                 ${isActive ? 'ring-2 ring-red-300' : ''}
               `
             }
@@ -171,12 +171,12 @@ export function DrawerContent({ variant, onNavigate }: DrawerContentProps) {
       </nav>
 
       {/* Rodapé */}
-      <div className="border-t border-border-subtle bg-surface-card px-3 py-3">
+      <div className="border-t border-border-subtle bg-surface-card px-4 py-3">
         <Link
           to={ROUTE_PATHS.SETTINGS}
           onClick={onNavigate}
           className="
-            flex min-h-11 items-center gap-3 rounded-xl px-3.5 py-2.5
+            flex min-h-11 items-center gap-3 rounded-[10px] px-3 py-2.5
             text-sm font-medium text-text-main
             transition hover:bg-surface-bg
           "
@@ -189,7 +189,7 @@ export function DrawerContent({ variant, onNavigate }: DrawerContentProps) {
           to={ROUTE_PATHS.PROFILE}
           onClick={onNavigate}
           className="
-            flex min-h-11 items-center gap-3 rounded-xl px-3.5 py-2.5
+            flex min-h-11 items-center gap-3 rounded-[10px] px-3 py-2.5
             text-sm font-medium text-text-main
             transition hover:bg-surface-bg
           "
@@ -202,7 +202,7 @@ export function DrawerContent({ variant, onNavigate }: DrawerContentProps) {
           type="button"
           onClick={handleLogout}
           className="
-            mt-1 flex min-h-11 w-full items-center gap-3 rounded-xl px-3.5 py-2.5
+            mt-1 flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 py-2.5
             text-sm font-medium text-critical
             transition hover:bg-critical-bg
           "
@@ -240,7 +240,7 @@ function NavItem({
       onClick={onNavigate}
       className={({ isActive }) =>
         `
-          app-nav-link flex min-h-11 items-center gap-3 rounded-xl px-3.5 py-2.5
+          app-nav-link flex min-h-11 items-center gap-3 rounded-[10px] px-3 py-2.5
           text-sm transition
           ${
             isActive

@@ -19,10 +19,10 @@
   /* ==========================================
    * 1. IDENTIDADE VISUAL E CORES (VITALY)
    * ========================================== */
-  --color-vitaly-primary: #147d72;
-  --color-vitaly-dark: #0e5951;
-  --color-vitaly-light: #e8f4f3;
-  --color-vitaly-border: #a2d2cc;
+  --color-vitaly-primary: #0f766e;
+  --color-vitaly-dark: #0b5d57;
+  --color-vitaly-light: #e6f4f1;
+  --color-vitaly-border: #a7d5ce;
 
   /* Cores Semânticas de Saúde */
   --color-sos: #dc2626;
@@ -33,7 +33,7 @@
   --color-info-bg: #eff6ff;
   --color-attention: #92400e;
   --color-attention-bg: #fffbeb;
-  --color-critical: #b91c1c;
+  --color-critical: #dc2626;
   --color-critical-bg: #fef2f2;
   --color-success-bg: #ecfdf5;
 
@@ -41,12 +41,12 @@
   --color-high-contrast: #000000;
 
   /* Neutros e Superfícies */
-  --color-surface-bg: #f4f7f6;
+  --color-surface-bg: #f6f8f7;
   --color-surface-card: #ffffff;
-  --color-surface-elevated: #edf2f1;
-  --color-text-main: #0f172a;
-  --color-text-muted: #475569;
-  --color-border-subtle: #dce5e3;
+  --color-surface-elevated: #edf2f0;
+  --color-text-main: #1e293b;
+  --color-text-muted: #64748b;
+  --color-border-subtle: #e5eae8;
   --color-field-border: #8fa19e;
 
   /* ==========================================
@@ -76,8 +76,8 @@
   /* ==========================================
    * 4. ARREDONDAMENTO DE BORDAS (BORDER RADIUS)
    * ========================================== */
-  --radius-button: 0.75rem;
-  --radius-card: 1rem;
+  --radius-button: 0.625rem;
+  --radius-card: 0.875rem;
   --radius-elderly: 1.25rem;
   --radius-full: 9999px;
 }

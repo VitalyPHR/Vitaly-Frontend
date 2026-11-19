@@ -306,7 +306,7 @@ const SIZE_CLASSES = {
     icon: 'h-4 w-4',
   },
   md: {
-    box: 'h-11 w-11 rounded-xl',
+    box: 'h-11 w-11 rounded-[10px]',
     icon: 'h-5 w-5',
   },
   lg: {
@@ -364,7 +364,7 @@ export function MedicationThumbnail({
         loading="lazy"
         decoding="async"
         onError={() => setFailedUrl(imageUrl)}
-        className={`${sizeConfig.box} shrink-0 border border-slate-200 bg-white object-contain p-0.5 ${className}`.trim()}
+        className={`${sizeConfig.box} shrink-0 border border-border-subtle bg-surface-card object-contain p-0.5 ${className}`.trim()}
       />
     );
   }
@@ -374,7 +374,7 @@ export function MedicationThumbnail({
       role="img"
       aria-label={`${formLabel}: ${medicationDisplayName}`}
       title={formLabel}
-      className={`flex ${sizeConfig.box} shrink-0 items-center justify-center bg-emerald-50 text-[var(--color-vitaly-primary)] ${className}`.trim()}
+      className={`flex ${sizeConfig.box} shrink-0 items-center justify-center border border-vitaly-border/40 bg-vitaly-light text-vitaly-primary ${className}`.trim()}
     >
       <FormIcon className={sizeConfig.icon} aria-hidden="true" />
     </span>

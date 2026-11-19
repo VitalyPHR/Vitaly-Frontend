@@ -327,10 +327,10 @@ export function AppHeader({ onOpenDrawer }: AppHeaderProps) {
           </span>
         </Link>
 
-        {/* Seletor de perfil */}
+        {/* Seletor de perfil (formato pílula alinhado à direita) */}
         <div
           ref={profileMenuRef}
-          className="app-profile-switcher relative min-w-0 flex-1"
+          className="app-profile-switcher relative ml-auto flex min-w-0 justify-end"
         >
           <button
             type="button"
@@ -342,9 +342,9 @@ export function AppHeader({ onOpenDrawer }: AppHeaderProps) {
             aria-haspopup="menu"
             aria-expanded={profileMenuOpen}
             className="
-              flex min-h-11 w-full items-center gap-2.5 rounded-xl
+              flex min-h-11 max-w-full items-center gap-2.5 rounded-full
               border border-border-subtle bg-surface-bg
-              px-3 py-1.5 text-left transition
+              py-1 pl-1.5 pr-3.5 text-left transition
               hover:border-vitaly-border
               hover:bg-vitaly-light
               focus-visible:outline-2 focus-visible:outline-offset-2
@@ -360,13 +360,13 @@ export function AppHeader({ onOpenDrawer }: AppHeaderProps) {
             >
               {initials}
             </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold capitalize text-text-main">
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-semibold leading-tight text-text-main">
                 {activeProfile?.full_name
                   ? formatDisplayName(activeProfile.full_name)
                   : 'Carregando…'}
               </span>
-              <span className="block truncate text-xs text-text-muted">
+              <span className="block truncate text-xs leading-tight text-text-muted">
                 {activeProfile
                   ? PROFILE_TYPE_LABEL[activeProfile.profile_type] ??
                     activeProfile.profile_type
@@ -386,8 +386,8 @@ export function AppHeader({ onOpenDrawer }: AppHeaderProps) {
             <div
               role="menu"
               className="
-                absolute left-0 right-0 top-full z-50 mt-2
-                overflow-hidden rounded-xl
+                absolute right-0 top-full z-50 mt-2 w-64
+                overflow-hidden rounded-[14px]
                 border border-border-subtle
                 bg-surface-card shadow-lg
               "

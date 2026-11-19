@@ -571,6 +571,75 @@ export function TreatmentDetailPage() {
         </div>
       </div>
 
+      {/* Estoque */}
+      {(treatment.inventory_remaining_units != null ||
+        treatment.inventory_total_units != null) && (
+        <StockSection treatment={treatment} status={stock} />
+      )}
+
+      <div className='mb-4'>
+        {/* Interações */}
+        {treatment.medication_principle && (
+          <MedicationInteractionAlert
+            interactions={relatedInteractions}
+            fallbackInteractions={allInteractions}
+            targetPrinciple={treatment.medication_principle}
+            medicationName={name}
+            showEmpty
+            variant="card"
+          />
+        )}
+      </div>
+
+      {/* Próximas doses (paginadas) */}
+      {!isConcluded && (
+        <SchedulesSection
+          title="Próximas doses"
+          subtitle={
+            upcomingTotal > 0
+              ? `${upcomingTotal} pendente${upcomingTotal === 1 ? '' : 's'}`
+              : undefined
+          }
+          schedules={upcomingSchedules}
+          now={now}
+          onConfirm={handleConfirm}
+          isConfirming={confirmMutation.isPending}
+          isFetching={upcomingQuery.isFetching && !upcomingQuery.isPlaceholderData}  // ⬅️
+          emptyMessage="Nenhuma dose pendente no momento."
+          footer={
+            upcomingQuery.data && upcomingTotal > 0 ? (
+              <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                hasNext={hasNext}
+                hasPrevious={hasPrevious}
+                onNext={() => {
+                  if (upcomingQuery.data?.next) {
+                    setUpcomingPageUrl(upcomingQuery.data.next);
+                  }
+                }}
+                onPrevious={() => {
+                  if (upcomingQuery.data?.previous) {
+                    setUpcomingPageUrl(upcomingQuery.data.previous);
+                  }
+                }}
+              />
+            ) : null
+          }
+        />
+      )}
+
+      {/* Histórico */}
+      {history.length > 0 && (
+        <SchedulesSection
+          title="Histórico de doses"
+          subtitle={`Últimas ${history.length}`}
+          schedules={history}
+          now={now}
+          isHistory
+        />
+      )}
+
       {/* Modal de edição rápida */}
       {editOpen && (
         <EditTreatmentModal
