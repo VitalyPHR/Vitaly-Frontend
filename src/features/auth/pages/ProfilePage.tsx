@@ -19,6 +19,7 @@ import { ROUTE_PATHS } from '@/routes/routePaths';
 import type { User as AuthUser } from '@/contexts/AuthContext';
 import { ChangePasswordModal } from '@/components/auth/ChangePasswordModal';
 import type { Profile, ProfileSummary, UpdateProfilePayload } from '@/types';
+import { PreferenceSwitch } from '@/components/ui/PreferenceSwitch';
 
 const panel =
   'clinical-panel rounded-xl border border-border-subtle bg-surface-card';
@@ -354,13 +355,15 @@ export function ProfilePage() {
               />
             </div>
             <div className="divide-y divide-border-subtle">
-              <Preference
+              <PreferenceSwitch
+                id='settings-dard'
                 label="Modo escuro"
                 description="Use uma aparência com fundo escuro."
                 checked={isDark}
                 onChange={toggleDarkMode}
               />
-              <Preference
+              <PreferenceSwitch
+                id="settings-reading"
                 label="Leitura ampliada"
                 description="Aumente o tamanho dos textos para facilitar a leitura."
                 checked={isElderly}
@@ -624,41 +627,6 @@ function LoadError({ retry }: { retry: () => void }) {
         className={`mt-3 min-h-10 text-sm font-semibold text-vitaly-primary hover:underline ${focus}`}
       >
         Tentar novamente
-      </button>
-    </div>
-  );
-}
-function Preference({
-  label,
-  description,
-  checked,
-  onChange,
-}: {
-  label: string;
-  description: string;
-  checked: boolean;
-  onChange: () => void;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-4 py-4 first:pt-0 last:pb-0">
-      <div>
-        <h3 className="text-sm font-semibold text-text-main">{label}</h3>
-        <p className="mt-0.5 text-xs leading-relaxed text-text-muted">
-          {description}
-        </p>
-      </div>
-      <button
-        type="button"
-        role="switch"
-        aria-label={label}
-        aria-checked={checked}
-        onClick={onChange}
-        className={`flex h-10 w-14 shrink-0 items-center rounded-full p-1 transition ${focus} ${checked ? 'bg-vitaly-primary' : 'bg-border-subtle'}`}
-      >
-        <span
-          aria-hidden="true"
-          className={`h-6 w-6 rounded-full bg-white shadow-sm transition-transform ${checked ? 'translate-x-5' : ''}`}
-        />
       </button>
     </div>
   );
