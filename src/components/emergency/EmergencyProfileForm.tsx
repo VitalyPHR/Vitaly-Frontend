@@ -1,5 +1,8 @@
 import { useState, useEffect, type FormEvent } from 'react';
 import { Save, Check } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ROUTE_PATHS } from '@/routes/routePaths';
+import { useProfile } from '@/hooks/useProfile';
 
 import {
   useEmergencyProfile,
@@ -28,7 +31,6 @@ interface FormState {
   blood_type: BloodType | '';
   weight_kg: string;
   is_organ_donor: boolean;
-  allergies_list: string;
   continuous_medications: string;
   chronic_conditions_list: string;
   surgical_history: string;
@@ -39,7 +41,6 @@ const EMPTY_FORM: FormState = {
   blood_type: '',
   weight_kg: '',
   is_organ_donor: false,
-  allergies_list: '',
   continuous_medications: '',
   chronic_conditions_list: '',
   surgical_history: '',
@@ -50,6 +51,8 @@ const WEIGHT_MAX_LENGTH = 6;
 const PROFILE_TEXT_MAX_LENGTH = 500;
 
 export function EmergencyProfileForm({ profileId }: EmergencyProfileFormProps) {
+  const { activeProfile, availableProfiles, setActiveProfile } = useProfile();
+  const targetProfile = availableProfiles.find((item) => item.id === profileId);
   const { data: profile, isLoading } = useEmergencyProfile(profileId);
   const updateMutation = useUpdateEmergencyProfile(profileId);
 
@@ -64,7 +67,6 @@ export function EmergencyProfileForm({ profileId }: EmergencyProfileFormProps) {
       blood_type: profile.blood_type ?? '',
       weight_kg: profile.weight_kg ?? '',
       is_organ_donor: profile.is_organ_donor ?? false,
-      allergies_list: profile.allergies_list ?? '',
       continuous_medications: profile.continuous_medications ?? '',
       chronic_conditions_list: profile.chronic_conditions_list ?? '',
       surgical_history: profile.surgical_history ?? '',
@@ -98,7 +100,6 @@ export function EmergencyProfileForm({ profileId }: EmergencyProfileFormProps) {
         blood_type: form.blood_type || null,
         weight_kg: weight || null,
         is_organ_donor: form.is_organ_donor,
-        allergies_list: form.allergies_list.trim() || null,
         continuous_medications: form.continuous_medications.trim() || null,
         chronic_conditions_list: form.chronic_conditions_list.trim() || null,
         surgical_history: form.surgical_history.trim() || null,
@@ -203,14 +204,19 @@ export function EmergencyProfileForm({ profileId }: EmergencyProfileFormProps) {
           </div>
         </div>
 
-        <Field
-          id="allergies_list"
-          label="Alergias"
-          value={form.allergies_list}
-          onChange={(v) => setForm((f) => ({ ...f, allergies_list: v }))}
-          placeholder="Ex: Dipirona, amendoim, penicilina…"
-          rows={2}
-        />
+        <section aria-label="Alergias do perfil">
+          <h3 className={labelClass}>Alergias</h3>
+          <p className="whitespace-pre-line break-words text-text-main">
+            {profile ? profile.allergies_list || 'Nenhuma alergia registrada.' : 'Resumo indisponível.'}
+          </p>
+          {(activeProfile?.id === profileId || targetProfile) && (
+            <Link to={ROUTE_PATHS.ALLERGIES} onClick={() => {
+              if (targetProfile && activeProfile?.id !== profileId) setActiveProfile(targetProfile);
+            }} className="inline-flex min-h-12 items-center font-semibold text-vitaly-primary underline">
+              Ver alergias do perfil
+            </Link>
+          )}
+        </section>
 
         <Field
           id="chronic_conditions_list"

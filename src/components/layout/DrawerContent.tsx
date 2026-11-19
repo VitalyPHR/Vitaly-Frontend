@@ -9,6 +9,7 @@ import {
   Home,
   LogOut,
   Pill,
+  ClipboardList,
   QrCode,
   Settings,
   ShieldCheck,
@@ -40,6 +41,7 @@ const SECTIONS: DrawerSection[] = [
     items: [
       { to: ROUTE_PATHS.AI_DIAGNOSIS, label: 'Assistente Vitaly', icon: Brain },
       { to: ROUTE_PATHS.DOCUMENTS, label: 'Documentos', icon: FileText },
+      { to: ROUTE_PATHS.ALLERGIES, label: 'Alergias', icon: ClipboardList },
     ],
   },
   {

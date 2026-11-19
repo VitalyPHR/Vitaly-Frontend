@@ -53,3 +53,22 @@ Diferente de portais hospitalares burocráticos ou aplicativos genéricos de lem
 - Alvos de toque mínimos de 44x44px a 48x48px no modo padrão e 64px no `.modo-idoso`.
 - Navegação completa por teclado (`focus-visible` nítido, suporte a `ArrowLeft`/`ArrowRight` em abas e `Escape` em menus/modais).
 - Respeito a `prefers-reduced-motion` preservando feedback visual de estado sem movimentos bruscos.
+
+## Repository Scope
+
+O Vitaly é um único produto web mantido em dois repositórios: `Vitaly-Frontend` e `Vitaly-Backend`. Os dois registros de produto compartilham público, propósito, posicionamento, voz e princípios. Alterações nesses fatos devem ser refletidas nos dois arquivos; responsabilidades técnicas permanecem específicas de cada repositório.
+
+Os requisitos de interface e acessibilidade acima descrevem o aplicativo web. Sua presença no backend preserva o contexto do produto atendido pela API; não representa uma interface React implementada neste repositório. As metas de acessibilidade são requisitos do produto, não uma certificação ou resultado de auditoria.
+
+### Vitaly-Frontend
+
+- Responsável pela interface React/TypeScript e pelos fluxos de uso do produto, com Vite, Tailwind CSS, TanStack Query e React Router.
+- Consome os serviços de `Vitaly-Backend`, preservando o contexto do perfil ativo em cada operação.
+- `DESIGN.md` neste repositório registra o sistema visual existente.
+- O contexto correspondente dos serviços está em `../Vitaly-Backend/PRODUCT.md` no checkout local com repositórios irmãos.
+
+## Evidence on Hand
+
+- `README.md`, `package.json`, `src/routes/routes.config.tsx` e `src/` documentam a interface e sua implementação.
+- `DESIGN.md` e `.impeccable/design.json` registram o sistema visual existente.
+- O contexto de produto acima foi preservado do registro existente. Não constitui evidência de validação clínica, desempenho medido ou conformidade auditada.

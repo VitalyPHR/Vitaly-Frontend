@@ -21,6 +21,7 @@ export const ROUTE_PATHS = {
 
   // Health Record
   DOCUMENTS: '/documents',
+  ALLERGIES: '/alergias',
   DOCUMENT_UPLOAD: '/documents/upload',
   DOCUMENT_DETAIL: '/documents/:id',
   OCR_REVIEW: '/documents/:id/review',
