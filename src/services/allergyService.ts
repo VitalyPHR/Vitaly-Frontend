@@ -3,6 +3,7 @@ import type { PaginatedResponse } from '@/lib/apiHelpers';
 
 export type AllergenKind = 'CLASS' | 'SUBSTANCE';
 export type Severity = 'LEVE' | 'MODERADA' | 'GRAVE';
+export const severityLabels: Record<Severity, string> = { LEVE: 'Leve', MODERADA: 'Moderada', GRAVE: 'Grave' };
 
 export interface Allergen {
   id: number;
@@ -30,6 +31,7 @@ interface MedicationMatch {
   active_principle: string;
   matched_substance: string;
   source: string;
+  reason?: string;
 }
 
 interface Matches extends PaginatedResponse<MedicationMatch> {

@@ -3,10 +3,10 @@ import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { Plus } from 'lucide-react';
 import { useProfile } from '@/hooks/useProfile';
-import { allergyService, type Allergy, type AllergyInput } from '@/services/allergyService';
+import { allergyService, severityLabels, type Allergy, type AllergyInput } from '@/services/allergyService';
 import { primaryButtonClass, errorClass } from '@/components/ui/formStyles';
 import { qk } from '@/lib/queryKeys';
-import { AllergyForm, severityLabels } from './AllergyForm';
+import { AllergyForm } from './AllergyForm';
 import { RelatedMedications } from './RelatedMedications';
 
 const actionClass = 'min-h-12 px-2 font-semibold text-vitaly-primary underline';
@@ -78,6 +78,8 @@ function ProfileAllergies({ profileId, name }: { profileId: string; name: string
         {records.data.map(item => <article key={item.id} className="space-y-2 p-5 break-words">
           <div className="flex flex-wrap items-start justify-between gap-x-3">
             <div className="min-w-0"><h2 className="text-lg font-semibold">{item.catalog_name || item.allergen_name}</h2>
+              {item.catalog_name && item.allergen_name.trim() !== item.catalog_name &&
+                <p className="text-sm text-text-muted">Relato original: {item.allergen_name}</p>}
               <p className="text-sm text-text-muted">{item.kind === 'CLASS' ? 'Classe' : item.kind === 'SUBSTANCE' ? 'Substância' : 'Relato sem vínculo com o catálogo'}
                 {item.severity && ` · Reação ${severityLabels[item.severity].toLowerCase()}`}</p></div>
             <div className="flex flex-wrap gap-1">

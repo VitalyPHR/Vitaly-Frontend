@@ -17,15 +17,17 @@ export function RelatedMedications({ allergy }: { allergy: Allergy }) {
   return (
     <section aria-label="Medicamentos relacionados" className="space-y-3">
       <h3 className="font-semibold">Medicamentos relacionados ({count})</h3>
-      <p className="text-sm text-text-muted">{coverage === 'unidentified' ? 'Dados insuficientes para avaliar este relato.' :
+      <p className="text-sm text-text-muted">{coverage === 'unidentified' ? allergy.kind === 'CLASS'
+        ? 'Não há vínculo clínico verificado entre esta classe e os medicamentos do catálogo. Não é possível avaliá-los por este relato.'
+        : 'Dados insuficientes para avaliar este relato.' :
         'A consulta cobre os princípios ativos identificados no catálogo. A ausência de um medicamento nesta lista não garante que ele seja seguro.'}</p>
       {results.length === 0 && coverage !== 'unidentified' && <p>Nenhuma correspondência identificada no catálogo.</p>}
       <ul className="divide-y divide-border-subtle">
         {results.map(item => <li className="py-3 break-words" key={item.id}>
           <strong>{item.commercial_name}</strong>
-          <p className="text-sm">{allergy.kind === 'CLASS'
-            ? `Contém ${item.matched_substance}, integrante de ${allergy.catalog_name}.`
-            : `Contém ${item.matched_substance}, substância informada neste relato.`}</p>
+          <p className="text-sm">{item.reason || (allergy.kind === 'CLASS'
+            ? `Princípio ativo identificado: ${item.matched_substance}.`
+            : `Contém ${item.matched_substance}, substância informada neste relato.`)}</p>
           <p className="text-sm text-text-muted">Fonte: {item.source}</p>
         </li>)}
       </ul>

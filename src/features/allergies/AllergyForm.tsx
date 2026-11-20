@@ -1,9 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { inputClass, labelClass, primaryButtonClass, secondaryButtonClass } from '@/components/ui/formStyles';
-import { allergyService, type Allergy, type AllergyInput, type Allergen, type Severity } from '@/services/allergyService';
-
-export const severityLabels = { LEVE: 'Leve', MODERADA: 'Moderada', GRAVE: 'Grave' };
+import { allergyService, severityLabels, type Allergy, type AllergyInput, type Allergen, type Severity } from '@/services/allergyService';
 
 interface Props {
   record?: Allergy;
@@ -29,7 +27,7 @@ export function AllergyForm({ record, busy, onSave, onCancel }: Props) {
   const search = useQuery({
     queryKey: ['allergen-catalog', query],
     queryFn: ({ signal }) => allergyService.search(query, signal),
-    enabled: !selected,
+    enabled: !selected && query.length > 0,
   });
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -44,23 +42,27 @@ export function AllergyForm({ record, busy, onSave, onCancel }: Props) {
       <fieldset disabled={busy} className="space-y-4">
         {selected ? (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-vitaly-border p-3">
-            <span><strong>{selected.name}</strong> · {selected.kind === 'CLASS' ? 'Classe' : 'Substância'}</span>
+            <div><strong>{selected.name}</strong> · {selected.kind === 'CLASS' ? 'Classe' : 'Substância'}
+              {text.trim() && text.trim() !== selected.name && <p className="text-sm text-text-muted">Seu relato: {text.trim()}</p>}
+            </div>
             <button type="button" className="min-h-12 font-semibold text-vitaly-primary underline" onClick={() => { setSelected(null); setOther(false); }}>Alterar seleção</button>
           </div>
         ) : (
           <div>
-            <label className={labelClass} htmlFor="allergen-name">Substância ou classe</label>
+            <label className={labelClass} htmlFor="allergen-name">Nome da alergia</label>
             <input autoFocus className={inputClass} id="allergen-name" autoComplete="off" maxLength={255}
               value={text} onChange={e => setText(e.target.value)} placeholder="Digite o nome para buscar" />
+            <p className="mt-2 text-sm text-text-muted">Pesquise substâncias do catálogo. Se sua alergia for a uma classe ainda não disponível, registre em Outro; não será possível avaliar medicamentos automaticamente. Os avisos cobrem apenas princípios ativos identificados.</p>
             <div aria-live="polite" className="mt-2 text-sm text-text-muted">
-              {search.isError ? 'Busca indisponível. Você ainda pode usar Outro.' :
-                search.isFetching || text.trim() !== query ? 'Buscando…' : !search.data?.length ? 'Nenhuma opção encontrada.' : 'Selecione uma opção do catálogo.'}
+              {!text.trim() ? 'Digite para buscar no catálogo.' :
+                search.isError ? 'Busca indisponível. Você ainda pode usar Outro.' :
+                  search.isFetching || text.trim() !== query ? 'Buscando…' : !search.data?.length ? 'Nenhuma opção encontrada.' : 'Selecione uma opção do catálogo.'}
             </div>
-            {text.trim() === query && Boolean(search.data?.length) && (
+            {query.length > 0 && text.trim() === query && Boolean(search.data?.length) && (
               <ul aria-label="Sugestões do catálogo" className="mt-2 max-h-60 divide-y divide-border-subtle overflow-y-auto rounded-xl border border-border-subtle">
                 {search.data!.map(item => <li key={item.id}><button type="button"
                   className="flex min-h-12 w-full items-center justify-between gap-2 px-3 text-left hover:bg-surface-bg"
-                  onClick={() => { if (!other) setText(item.name); setSelected(item); setOther(false); }}>
+                  onClick={() => { setSelected(item); setOther(false); }}>
                   <span>{item.name}</span><small className="text-text-muted">{item.kind === 'CLASS' ? 'Classe' : 'Substância'}</small>
                 </button></li>)}
               </ul>
