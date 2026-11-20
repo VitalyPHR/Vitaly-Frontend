@@ -1,20 +1,16 @@
 import { useMemo, useState } from "react";
 import {
-  Activity,
-  Bell,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
   Clock3,
   FileText,
   HeartPulse,
-  Menu,
   Pill,
   Plus,
   Search,
   User,
   X,
-  Check,
   Trash2,
   Pencil,
 } from "lucide-react";
@@ -1828,52 +1824,6 @@ function MedicineForm({
 /* =============================================================
    COMPONENTES
 ============================================================= */
-
-function NavItem({
-  label,
-  active = false,
-}: {
-  label: string;
-  active?: boolean;
-}) {
-  return (
-    <button
-      className={`
-        h-full px-4 text-sm transition
-        ${
-          active
-            ? "bg-white/10 text-white font-semibold border-b-2 border-white"
-            : "text-teal-100 hover:text-white hover:bg-white/5"
-        }
-      `}
-    >
-      {label}
-    </button>
-  );
-}
-
-function MobileNavItem({
-  label,
-  active = false,
-}: {
-  label: string;
-  active?: boolean;
-}) {
-  return (
-    <button
-      className={`
-        text-left px-3 py-2.5 rounded-lg text-sm
-        ${
-          active
-            ? "bg-[#e5f5f2] text-[#087f73] font-semibold"
-            : "text-slate-600 hover:bg-slate-50"
-        }
-      `}
-    >
-      {label}
-    </button>
-  );
-}
 
 function SummaryCard({
   icon,

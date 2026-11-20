@@ -83,7 +83,7 @@ export function HomeDashboardPage() {
 
   const confirmError =
     confirmErrorState?.profileId === activeProfile?.id
-      ? confirmErrorState.message
+      ? confirmErrorState?.message ?? null
       : null;
 
   const handleSelectDate = (dateKey: string) => {
