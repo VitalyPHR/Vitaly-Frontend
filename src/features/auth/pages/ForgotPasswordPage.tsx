@@ -1,7 +1,5 @@
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import axios from 'axios';
 
 import { ROUTE_PATHS } from '@/routes/routePaths';
 import { useTheme } from '@/hooks/useTheme';
@@ -11,35 +9,14 @@ import { authService } from '@/services/authService';
 import { AuthPageShell } from '@/components/layout/AuthPageShell';
 import { AuthBrandPanel } from '@/components/layout/AuthBrandPanel';
 import { AuthInput, AuthButton } from '@/components/ui';
+import { authErrorMessage } from '../authError';
+import { AuthNotice, type AuthNoticeData } from '../AuthNotice';
 
-type ToastType = 'success' | 'error';
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function isValidEmail(email: string) {
   return emailRegex.test(email);
-}
-
-function getErrorMessage(error: unknown) {
-  if (axios.isAxiosError(error)) {
-    const data = error.response?.data;
-    if (typeof data === 'string' && data.trim()) return data;
-    if (data && typeof data === 'object') {
-      const firstKey = Object.keys(data)[0];
-      if (firstKey) {
-        const value = (data as Record<string, unknown>)[firstKey];
-        if (Array.isArray(value) && value.length > 0) return String(value[0]);
-        if (typeof value === 'string') return value;
-      }
-    }
-    if (error.response?.status === 429) {
-      return 'Muitas tentativas. Tente novamente em alguns minutos.';
-    }
-    return error.message || 'Erro ao enviar e-mail de recuperação.';
-  }
-  return error instanceof Error
-    ? error.message
-    : 'Erro ao enviar e-mail de recuperação.';
 }
 
 export function ForgotPasswordPage() {
@@ -49,49 +26,31 @@ export function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [toast, setToast] = useState<{
-    message: string;
-    type: ToastType;
-  } | null>(null);
-
-  useEffect(() => {
-    if (!toast) return;
-    const timer = window.setTimeout(() => setToast(null), 4000);
-    return () => window.clearTimeout(timer);
-  }, [toast]);
+  const [toast, setToast] = useState<AuthNoticeData | null>(null);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (isLoading) return;
 
     if (!email) {
       setToast({ message: 'Por favor, informe seu e-mail.', type: 'error' });
       return;
     }
-    if (!isValidEmail(email)) {
+    if (!isValidEmail(email.trim())) {
       setToast({ message: 'Digite um e-mail válido.', type: 'error' });
       return;
     }
 
+    setToast(null);
     setIsLoading(true);
     try {
-      await authService.passwordReset({ email });
+      await authService.passwordReset({ email: email.trim() });
+      setIsSubmitted(true);
     } catch (error) {
-      // Só mostra erro real para 5xx / network; ignora 4xx de "email não existe"
-      if (
-        axios.isAxiosError(error) &&
-        error.response?.status &&
-        error.response.status < 500
-      ) {
-        // não revela
-      } else {
-        setToast({ message: getErrorMessage(error), type: 'error' });
-        setIsLoading(false);
-        return;
-      }
+      setToast({ message: authErrorMessage(error, 'Não foi possível solicitar a recuperação. Tente novamente.'), type: 'error' });
+    } finally {
+      setIsLoading(false);
     }
-    setIsSubmitted(true);
-    setToast({ message: 'Instruções enviadas para o seu e-mail!', type: 'success' });
-    setIsLoading(false);
   };
 
   return (
@@ -167,7 +126,7 @@ export function ForgotPasswordPage() {
             </form>
           </div>
         ) : (
-          <div className="animate-fadeIn py-2 text-center">
+          <div role="status" className="animate-fadeIn py-2 text-center">
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full border border-white/30 bg-white/20 text-2xl font-bold text-white backdrop-blur-md">
               <Icon name="check" />
             </div>
@@ -175,9 +134,8 @@ export function ForgotPasswordPage() {
               Verifique seu e-mail
             </h2>
             <p className="mb-6 text-sm leading-relaxed text-white/80">
-              Enviamos um link de recuperação para{' '}
-              <strong className="font-semibold text-white">{email}</strong>.
-              Siga as instruções no e-mail para redefinir sua senha.
+              Se houver uma conta com o e-mail{' '}
+              <strong className="font-semibold text-white">{email.trim()}</strong>, você receberá um link para redefinir sua senha.
             </p>
 
             <div className="space-y-3">
@@ -201,32 +159,7 @@ export function ForgotPasswordPage() {
       </AuthPageShell>
 
       {/* ═══════════════════ TOAST ═══════════════════ */}
-      {toast && (
-        <motion.div
-          initial={{ opacity: 0, y: 50 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 50 }}
-          className={`
-            fixed bottom-6 right-6 z-50 flex items-center gap-3
-            rounded-2xl border px-5 py-3.5 text-sm font-medium text-white
-            shadow-2xl backdrop-blur-xl
-            ${
-              toast.type === 'success'
-                ? 'border-emerald-400/30 bg-emerald-600/90'
-                : 'border-red-400/30 bg-red-600/90'
-            }
-          `}
-        >
-          <span>{toast.message}</span>
-          <button
-            type="button"
-            onClick={() => setToast(null)}
-            className="ml-2 cursor-pointer font-bold text-white/70 hover:text-white"
-          >
-            ✕
-          </button>
-        </motion.div>
-      )}
+      <AuthNotice notice={toast} onDismiss={() => setToast(null)} />
     </>
   );
 }

@@ -5,14 +5,14 @@ import {
   useMemo,
   useState,
 } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { X } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 import { ROUTE_PATHS } from '@/routes/routePaths';
 import { useAuth } from '@/hooks/useAuth';
 import logoVitaly from '@/assets/logo-vitaly.svg';
 import { Icon } from '@/components/Icons';
+import { authErrorMessage } from '../authError';
+import { AuthNotice, type AuthNoticeData } from '../AuthNotice';
 
 import { AuthPageShell } from '@/components/layout/AuthPageShell';
 import { AuthBrandPanel } from '@/components/layout/AuthBrandPanel';
@@ -26,7 +26,6 @@ import {
   type LegalDocument,
 } from '@/components/auth/LegalModal';
 
-type ToastType = 'success' | 'error';
 
 type LoginForm = { email: string; password: string };
 
@@ -89,10 +88,10 @@ export function LoginPage() {
     marketingConsent: false,
   });
 
-  const [toast, setToast] = useState<{ message: string; type: ToastType } | null>(null);
+  const [toast, setToast] = useState<AuthNoticeData | null>(null);
 
   useEffect(() => {
-    if (!toast) return;
+    if (toast?.type !== 'success') return;
     const timer = window.setTimeout(() => setToast(null), 4000);
     return () => window.clearTimeout(timer);
   }, [toast]);
@@ -119,25 +118,33 @@ export function LoginPage() {
 
   const handleSwitchTab = (tab: 'login' | 'register') => {
     setActiveTab(tab);
+    setToast(null);
     if (tab === 'register') setRegisterStep(1);
   };
 
   // ── Login ──────────────────────────────────────────────────
   const handleLoginSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const { email, password } = loginForm;
+    if (authLoading) return;
+    const email = loginForm.email.trim();
+    const { password } = loginForm;
 
     if (!email || !password) return setToast({ message: 'Preencha todos os campos.', type: 'error' });
     if (!isValidEmail(email)) return setToast({ message: 'Digite um e-mail válido.', type: 'error' });
 
+    setToast(null);
     setAuthLoading(true);
     try {
-      await login(email, password);
+      const user = await login(email, password);
+      if (!user) {
+        setToast({ message: 'Não foi possível confirmar sua sessão. Tente entrar novamente.', type: 'error' });
+        return;
+      }
       setToast({ message: 'Login realizado com sucesso!', type: 'success' });
       navigate(redirectTo || ROUTE_PATHS.DASHBOARD, { replace: true });
-    } catch (error: any) {
+    } catch (error) {
       setToast({
-        message: error?.response?.data?.detail || error?.message || 'Erro ao fazer login.',
+        message: authErrorMessage(error, 'Não foi possível entrar. Confira seus dados e tente novamente.'),
         type: 'error',
       });
     } finally {
@@ -165,6 +172,7 @@ export function LoginPage() {
   // ── Registro Passo 2 ───────────────────────────────────────
   const handleRegisterSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (authLoading) return;
     const {
       name, email, password, confirmPassword, cpf, gender, birthDate,
       terms, privacy, marketingConsent,
@@ -187,10 +195,11 @@ export function LoginPage() {
         type: 'error',
       });
 
+    setToast(null);
     setAuthLoading(true);
     try {
       await register({
-        email,
+        email: email.trim(),
         password1: password,
         password2: confirmPassword,
         full_name: name,
@@ -201,29 +210,15 @@ export function LoginPage() {
         marketing_consent: marketingConsent,
       });
 
-      setToast({ message: 'Cadastro realizado com sucesso!', type: 'success' });
       handleSwitchTab('login');
+      setToast({ message: 'Cadastro realizado com sucesso!', type: 'success' });
       setRegisterForm({
         name: '', email: '', password: '', confirmPassword: '', cpf: '',
         gender: 'M', birthDate: '', terms: false, privacy: false, marketingConsent: false,
       });
-    } catch (error: any) {
-      const responseData = error?.response?.data;
-      const fieldError = responseData && typeof responseData === 'object'
-        ? Object.entries(responseData).find(([, value]) =>
-            typeof value === 'string' ||
-            (Array.isArray(value) && typeof value[0] === 'string'),
-          )
-        : undefined;
-      const validationMessage = fieldError
-        ? `${fieldError[0]}: ${Array.isArray(fieldError[1]) ? fieldError[1][0] : fieldError[1]}`
-        : undefined;
+    } catch (error) {
       setToast({
-        message:
-          responseData?.detail ||
-          responseData?.message ||
-          validationMessage ||
-          'Erro ao cadastrar.',
+        message: authErrorMessage(error, 'Não foi possível concluir seu cadastro. Tente novamente.'),
         type: 'error',
       });
     } finally {
@@ -243,22 +238,16 @@ export function LoginPage() {
     const googleApi = (window as any).google;
 
     if (!clientId)
-      return setToast({ message: 'Google Client ID não configurado no frontend.', type: 'error' });
+      return setToast({ message: 'O login com Google está indisponível. Entre com e-mail e senha ou tente mais tarde.', type: 'error' });
     if (!googleApi?.accounts?.oauth2)
-      return setToast({ message: 'Google Identity Services ainda não carregou. Tente novamente.', type: 'error' });
+      return setToast({ message: 'Não foi possível carregar o login com Google. Verifique sua conexão e tente novamente.', type: 'error' });
 
-    const showGoogleError = (error: unknown) => {
-      const failure = error as {
-        response?: { data?: { detail?: string } };
-        message?: string;
-      };
-      setToast({
-        message: failure.response?.data?.detail || failure.message || 'Erro ao autenticar com Google.',
-        type: 'error',
-      });
+    const showGoogleError = (message: string) => {
+      setToast({ message, type: 'error' });
       setAuthLoading(false);
     };
 
+    setToast(null);
     setAuthLoading(true);
     try {
       const tokenClient = googleApi.accounts.oauth2.initTokenClient({
@@ -266,29 +255,33 @@ export function LoginPage() {
         scope: 'openid email profile',
         callback: async (response: { access_token?: string; error?: string }) => {
           try {
-            if (response.error) throw new Error(response.error);
-            if (!response.access_token) throw new Error('Token de acesso do Google não foi retornado.');
+            if (response.error || !response.access_token) {
+              showGoogleError('O Google não concluiu o login. Tente novamente.');
+              return;
+            }
             const user = await loginWithGoogle(response.access_token);
-            if (!user) throw new Error('Não foi possível carregar sua sessão. Tente entrar novamente.');
-            setToast({ message: 'Login com Vitaly realizado com sucesso!', type: 'success' });
+            if (!user) {
+              showGoogleError('Não foi possível confirmar sua sessão. Tente entrar novamente.');
+              return;
+            }
             navigate(redirectTo || ROUTE_PATHS.DASHBOARD, { replace: true });
           } catch (error: unknown) {
-            showGoogleError(error);
+            showGoogleError(authErrorMessage(error, 'Não foi possível entrar com Google. Tente novamente.'));
           } finally {
             setAuthLoading(false);
           }
         },
         error_callback: (error: { type?: string }) => {
-          showGoogleError(new Error(
+          showGoogleError(
             error.type === 'popup_closed'
               ? 'A janela do Google foi fechada. Tente novamente.'
               : 'Não foi possível abrir o login do Google. Verifique se o navegador permite pop-ups.',
-          ));
+          );
         },
       });
-      tokenClient.requestAccessToken({ prompt: 'consent' });
-    } catch (error: unknown) {
-      showGoogleError(error);
+      tokenClient.requestAccessToken({ prompt: 'select_account' });
+    } catch {
+      showGoogleError('Não foi possível abrir o login do Google. Tente novamente.');
     }
   };
 
@@ -363,7 +356,7 @@ export function LoginPage() {
               />
             </div>
 
-            <AuthButton type="submit">Entrar</AuthButton>
+            <AuthButton type="submit" disabled={authLoading}>Entrar</AuthButton>
           </form>
 
           <div className="my-6 flex items-center gap-4 text-xs text-white/60">
@@ -649,33 +642,7 @@ export function LoginPage() {
       />
 
       {/* Toast */}
-      {toast && (
-        <motion.div
-          initial={{ opacity: 0, y: 50 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 50 }}
-          className={`
-            fixed bottom-6 right-6 z-50 flex items-center gap-3
-            rounded-2xl border px-5 py-3.5 text-sm font-medium text-white
-            shadow-2xl backdrop-blur-xl
-            ${
-              toast.type === 'success'
-                ? 'border-emerald-400/30 bg-emerald-600/90'
-                : 'border-red-400/30 bg-red-600/90'
-            }
-          `}
-        >
-          <span>{toast.message}</span>
-          <button
-            type="button"
-            onClick={() => setToast(null)}
-            aria-label="Fechar aviso"
-            className="ml-2 flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-white/80 hover:bg-white/10 hover:text-white"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </motion.div>
-      )}
+      <AuthNotice notice={toast} onDismiss={() => setToast(null)} />
     </>
   );
 }

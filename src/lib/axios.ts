@@ -61,34 +61,15 @@ async function forceCleanupAndRedirect() {
   }, 2000);
 }
 
-async function tryRefresh(): Promise<boolean> {
-  // Se já tem refresh em andamento, espera ele
-  if (refreshPromise) {
-    try {
-      await refreshPromise;
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
-  // Inicia um novo refresh
-  refreshPromise = (async () => {
-    await axios.post(
-      `${API_BASE_URL}/auth/token/refresh/`,
-      {},
-      { withCredentials: true, timeout: 10_000 },
-    );
-  })();
-
-  try {
-    await refreshPromise;
-    return true;
-  } catch {
-    return false;
-  } finally {
-    refreshPromise = null;
-  }
+function refreshSession() {
+  refreshPromise ??= axios
+    .post(`${API_BASE_URL}/auth/token/refresh/`, {}, {
+      withCredentials: true,
+      timeout: 10_000,
+    })
+    .then(() => undefined)
+    .finally(() => { refreshPromise = null; });
+  return refreshPromise;
 }
 
 const api: AxiosInstance = axios.create({
@@ -141,13 +122,15 @@ api.interceptors.response.use(
     // 3) Primeira tentativa — marca e tenta refresh
     originalRequest._retry = true;
 
-    const refreshed = await tryRefresh();
-
-    if (!refreshed) {
-      if (!isSilentRefresh) {
-        await forceCleanupAndRedirect();
+    try {
+      await refreshSession();
+    } catch (refreshError) {
+      const status = axios.isAxiosError(refreshError) ? refreshError.response?.status : undefined;
+      if (status === 401 || status === 403) {
+        if (!isSilentRefresh) await forceCleanupAndRedirect();
+        return Promise.reject(error);
       }
-      return Promise.reject(error);
+      return Promise.reject(refreshError);
     }
 
     // Refresh ok → repete a request original com os cookies novos
