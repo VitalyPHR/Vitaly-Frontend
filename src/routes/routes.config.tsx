@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { ROUTE_PATHS } from './routePaths';
+import { Navigate } from 'react-router-dom';
 
 import { TestPage } from '@/features/tests/pages/TestPage';
 import { ThemeTest } from '@/features/tests/pages/ThemeTest';
@@ -25,11 +26,11 @@ import { TreatmentNewPage } from '@/features/treatments/pages/TreatmentNewPage';
 import { TreatmentDetailPage } from '@/features/treatments/pages/TreatmentDetailPage';
 import { IADiagnosticoPage } from '@/features/auth/pages/IADiagnosticoPage';
 import { DocumentsPage } from '@/features/documents/pages/DocumentsPage';
-import { EmergencyProfilePage } from '@/features/auth/pages/EmergencyProfile';
 import { TimelinePage } from '@/features/timeline/pages/TimelinePage';
 import { SettingsPage } from '@/features/settings/pages/SettingsPage';
 import { AuditLogsPage } from '@/features/audit/pages/AuditLogsPage';
 import { PublicEmergencyPage } from '@/features/emergency/pages/PublicEmergencyPage';
+import { EmergencyProfilePage } from '@/features/emergency/pages/EmergencyProfilePage';
 
 type RouteConfig = {
   path: string;
@@ -87,7 +88,7 @@ export const privateRoutes: RouteConfig[] = [
   { path: ROUTE_PATHS.TREATMENT_DETAIL, element: <TreatmentDetailPage /> },
   { path: ROUTE_PATHS.TIMELINE, element: <TimelinePage /> },
   { path: ROUTE_PATHS.EMERGENCY_PROFILE, element: <EmergencyProfilePage /> },
-  { path: ROUTE_PATHS.EMERGENCY_QRCODE, element: <div>QR Code Page</div> },
+  { path: ROUTE_PATHS.EMERGENCY_QRCODE, element: <Navigate to={ROUTE_PATHS.EMERGENCY_PROFILE} replace /> },
   { path: ROUTE_PATHS.EMERGENCY_SOS, element: <div>SOS Page</div> },
   { path: ROUTE_PATHS.CAREGIVER_DASHBOARD, element: <CarerPage /> },
 ];
