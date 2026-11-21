@@ -31,6 +31,7 @@ import { SettingsPage } from '@/features/settings/pages/SettingsPage';
 import { AuditLogsPage } from '@/features/audit/pages/AuditLogsPage';
 import { PublicEmergencyPage } from '@/features/emergency/pages/PublicEmergencyPage';
 import { EmergencyProfilePage } from '@/features/emergency/pages/EmergencyProfilePage';
+import { EmergencySosPage } from '@/features/emergency/pages/EmergencySosPage';
 
 type RouteConfig = {
   path: string;
@@ -89,7 +90,7 @@ export const privateRoutes: RouteConfig[] = [
   { path: ROUTE_PATHS.TIMELINE, element: <TimelinePage /> },
   { path: ROUTE_PATHS.EMERGENCY_PROFILE, element: <EmergencyProfilePage /> },
   { path: ROUTE_PATHS.EMERGENCY_QRCODE, element: <Navigate to={ROUTE_PATHS.EMERGENCY_PROFILE} replace /> },
-  { path: ROUTE_PATHS.EMERGENCY_SOS, element: <div>SOS Page</div> },
+  { path: ROUTE_PATHS.EMERGENCY_SOS, element: <EmergencySosPage /> },
   { path: ROUTE_PATHS.CAREGIVER_DASHBOARD, element: <CarerPage /> },
 ];
 
