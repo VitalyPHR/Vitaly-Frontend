@@ -4,6 +4,11 @@ import type {
   EmergencyProfile,
   EmergencyContact,
   UpdateEmergencyProfilePayload,
+  EmergencyProfilePublic,
+  TriggerSosPayload,
+  SosEvent,
+  SosStatus,
+  SosNotificationsReport
 } from '@/types';
 
 export interface CreateEmergencyContactPayload {
@@ -25,6 +30,13 @@ export const emergencyService = {
     );
     return data;
   },
+
+  async getPublicProfile(token: string): Promise<EmergencyProfilePublic> {
+  const { data } = await api.get<EmergencyProfilePublic>(
+    `/public/emergency/${token}/`,
+  );
+  return data;
+},
 
   /** PATCH — cria se não existir, atualiza se existir. */
   async updateProfile(
@@ -82,6 +94,50 @@ export const emergencyService = {
     const { data } = await api.get<Blob>(
       `/emergency/profiles/${profileId}/qrcode/`,
       { responseType: 'blob' }
+    );
+    return data;
+  },
+
+    // ── SOS ──────────────────────────────────────────────────
+  async triggerSos(payload: TriggerSosPayload): Promise<SosEvent> {
+    const { data } = await api.post<SosEvent>(
+      '/emergency/sos/trigger/',
+      payload,
+    );
+    return data;
+  },
+
+  async listSosEvents(
+    filters: { profile_id?: string; status?: SosStatus } = {},
+  ): Promise<SosEvent[]> {
+    const { data } = await api.get<ListResponse<SosEvent>>(
+      '/emergency/sos/events/',
+      { params: filters },
+    );
+    return unwrapList(data);
+  },
+
+  async getSosEvent(id: string): Promise<SosEvent> {
+    const { data } = await api.get<SosEvent>(`/emergency/sos/events/${id}/`);
+    return data;
+  },
+
+  async resolveSosEvent(
+    id: string,
+    status: 'RESOLVIDO' | 'FALSO_ALARME' | 'SOCORRO_A_CAMINHO',
+  ): Promise<SosEvent> {
+    const { data } = await api.patch<SosEvent>(
+      `/emergency/sos/events/${id}/resolve/`,
+      { status },
+    );
+    return data;
+  },
+
+  async getSosNotificationsReport(
+    id: string,
+  ): Promise<SosNotificationsReport> {
+    const { data } = await api.get<SosNotificationsReport>(
+      `/emergency/sos/events/${id}/notifications/`,
     );
     return data;
   },

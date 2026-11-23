@@ -12,7 +12,6 @@ export type BloodType =
   | 'O-'
   | 'DESCONHECIDO';
 
-
 export interface EmergencyContact {
   id: UUID;
   profile: UUID;
@@ -119,6 +118,20 @@ export interface TriggerSosPayload {
   latitude?: string | number | null;
   longitude?: string | number | null;
   accuracy_meters?: number | null;
+}
+
+export interface SosNotificationsReport {
+  event_id: UUID;
+  profile_name: string;
+  event_datetime: DateTimeString;
+  status: SosStatus;
+  summary: {
+    total: number;
+    delivered: number;
+    failed: number;
+    pending: number;
+  };
+  notifications: SosNotification[];
 }
 
 export interface ResolveSosPayload {

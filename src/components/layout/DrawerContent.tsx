@@ -10,7 +10,6 @@ import {
   LogOut,
   Pill,
   ClipboardList,
-  QrCode,
   Settings,
   ShieldCheck,
   UserCircle,
@@ -54,7 +53,6 @@ const SECTIONS: DrawerSection[] = [
 ];
 
 const EMERGENCY_ITEMS: DrawerItem[] = [
-  { to: ROUTE_PATHS.EMERGENCY_QRCODE, label: 'QR Code médico', icon: QrCode },
   { to: ROUTE_PATHS.EMERGENCY_PROFILE, label: 'Perfil crítico', icon: ShieldCheck },
 ];
 
