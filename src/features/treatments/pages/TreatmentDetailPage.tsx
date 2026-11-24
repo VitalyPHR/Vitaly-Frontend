@@ -48,6 +48,7 @@ import type {
 import { SourceDocumentLink } from '@/components/documents/SourceDocumentLink';
 import { MedicationInteractionAlert } from '@/components/treatments/MedicationInteractionAlert';
 import { MedicationThumbnail } from '@/components/treatments/MedicationThumbnail';
+import { TreatmentSpeech } from '@/components/treatments/TreatmentSpeech';
 import { useMedicationInteractionsWithProfile } from '@/hooks/useMedicationInteractions';
 import { treatmentService } from '@/services/treatmentService';
 
@@ -391,6 +392,11 @@ function TreatmentDetail({ id }: { id?: string }) {
                 <p className="mt-1 text-sm text-text-muted">
                   {treatment.dosage_instruction}
                 </p>
+                <TreatmentSpeech
+                  key={JSON.stringify([treatment.id, name, treatment.dosage_instruction])}
+                  name={name}
+                  instructions={treatment.dosage_instruction}
+                />
               </div>
             </div>
 
