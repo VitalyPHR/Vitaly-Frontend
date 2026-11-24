@@ -3,6 +3,9 @@ import { grantAiConsent, sendAiMessage } from '@/services/aiServices';
 import { isAxiosError } from 'axios';
 import { useEffect, useRef, useState } from 'react';
 import { RotateCcw, Send } from 'lucide-react';
+import Markdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import './IADiagnosticoPage.css';
 
 type Message = {
   id: string;
@@ -248,9 +251,28 @@ function AiChat({
                     : 'border border-border-subtle bg-surface-card text-text-main'
                 }`}
               >
-                <p className="whitespace-pre-wrap break-words">
-                  {message.content}
-                </p>
+                {message.role === 'assistant' ? (
+                  <div className="ai-message-markdown">
+                    <Markdown
+                      remarkPlugins={[remarkGfm]}
+                      skipHtml
+                      components={{
+                        img: ({ alt }) => alt,
+                        table: ({ children }) => (
+                          <div className="overflow-x-auto">
+                            <table>{children}</table>
+                          </div>
+                        ),
+                      }}
+                    >
+                      {message.content}
+                    </Markdown>
+                  </div>
+                ) : (
+                  <p className="whitespace-pre-wrap break-words">
+                    {message.content}
+                  </p>
+                )}
               </div>
             </div>
           ))}
