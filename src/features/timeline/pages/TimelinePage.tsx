@@ -74,6 +74,12 @@ export function TimelinePage() {
             .
           </p>
         </div>
+        <Link
+          to={ROUTE_PATHS.CONSULTATION_REPORT}
+          className={`${control} bg-surface-card`}
+        >
+          Relatório para consulta
+        </Link>
         <button
           type="button"
           className={`${control} bg-surface-card`}

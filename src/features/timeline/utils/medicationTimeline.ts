@@ -59,6 +59,15 @@ export async function loadTakenSchedules(
   loadPage: SchedulePageLoader,
   signal?: AbortSignal
 ): Promise<TreatmentSchedule[]> {
+  return loadScheduleHistory(profileId, { status: 'TOMADO' }, loadPage, signal);
+}
+
+export async function loadScheduleHistory(
+  profileId: string,
+  filters: Pick<ScheduleFilters, 'status' | 'from_date' | 'to_date'>,
+  loadPage: SchedulePageLoader,
+  signal?: AbortSignal
+): Promise<TreatmentSchedule[]> {
   const schedules = new Map<string, TreatmentSchedule>();
   const visited = new Set<string>();
   let pageUrl: string | undefined;
@@ -67,7 +76,7 @@ export async function loadTakenSchedules(
     signal?.throwIfAborted();
     const page = await loadPage({
       profile_id: profileId,
-      status: 'TOMADO',
+      ...filters,
       ordering: '-scheduled_datetime',
       page_size: 100,
       ...(pageUrl ? { pageUrl } : {}),
@@ -75,7 +84,9 @@ export async function loadTakenSchedules(
     signal?.throwIfAborted();
     const results = Array.isArray(page) ? page : page.results;
     for (const schedule of results) {
-      if (schedule.status === 'TOMADO') schedules.set(schedule.id, schedule);
+      if (!filters.status || schedule.status === filters.status) {
+        schedules.set(schedule.id, schedule);
+      }
     }
     const next = Array.isArray(page) ? null : page.next;
     if (next && visited.has(next)) {

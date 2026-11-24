@@ -3,19 +3,7 @@ import { Search, X, Check, Loader2 } from 'lucide-react';
 
 import { useMedicationSearch } from '@/hooks/useMedications';
 import type { Medication } from '@/types';
-import {
-  MedicationThumbnail,
-  getMedicationImageUrl,
-  resolvePharmaceuticalForm,
-  sanitizeMedicationText,
-} from './MedicationThumbnail';
-
-export {
-  MedicationThumbnail,
-  getMedicationImageUrl,
-  resolvePharmaceuticalForm,
-  sanitizeMedicationText,
-};
+import { MedicationThumbnail } from './MedicationThumbnail';
 
 export interface MedicationValue {
   medication_id: string | null;

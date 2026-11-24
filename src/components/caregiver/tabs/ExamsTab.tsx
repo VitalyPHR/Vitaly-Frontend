@@ -68,6 +68,7 @@ export function ExamsTab({
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [formError, setFormError] = useState<string | null>(null);
   const [sourceDocument, setSourceDocument] = useState<string | null>(null);
+  const [handledOpen, setHandledOpen] = useState(false);
 
   const openAdd = () => {
     setEditing(null);
@@ -77,11 +78,12 @@ export function ExamsTab({
     setModalOpen(true);
   };
 
+  if (initialOpenAdd !== handledOpen) {
+    setHandledOpen(initialOpenAdd);
+    if (initialOpenAdd) openAdd();
+  }
   useEffect(() => {
-    if (initialOpenAdd) {
-      openAdd();
-      onOpenAddHandled?.();
-    }
+    if (initialOpenAdd) onOpenAddHandled?.();
   }, [initialOpenAdd, onOpenAddHandled]);
 
   const openEdit = (r: LabResult) => {

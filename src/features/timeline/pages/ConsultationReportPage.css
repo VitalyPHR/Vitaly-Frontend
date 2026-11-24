@@ -1,0 +1,27 @@
+.consultation-report th,
+.consultation-report td {
+  padding: 0.45rem 0.6rem;
+  border-bottom: 1px solid var(--color-border-subtle);
+  vertical-align: top;
+}
+
+.consultation-report-print {
+  display: none;
+}
+
+@media print {
+  body:has(> .consultation-report-print) > :not(.consultation-report-print) {
+    display: none !important;
+  }
+
+  .consultation-report-print {
+    display: block;
+    color: #0f172a;
+    background: #fff;
+    overflow-wrap: anywhere;
+  }
+
+  .consultation-report-print tr {
+    break-inside: avoid;
+  }
+}

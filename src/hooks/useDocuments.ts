@@ -19,8 +19,8 @@ export function useDocument(id: string | null | undefined) {
     queryKey: ['documents', 'detail', id],
     queryFn: () => documentService.get(id!),
     enabled: !!id,
-    staleTime: 1000 * 60 * 10,  
-    retry: 0,       
+    gcTime: 0,
+    retry: 0,
   });
 }
 

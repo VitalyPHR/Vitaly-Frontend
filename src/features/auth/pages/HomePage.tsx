@@ -445,7 +445,7 @@ export function HomePage() {
                           tabIndex={selectedPreview === index ? 0 : -1}
                           onClick={() => setSelectedPreview(index)}
                           onKeyDown={(event) => {
-                            let next = index;
+                            let next: number;
                             if (event.key === 'ArrowRight')
                               next = (index + 1) % previews.length;
                             else if (event.key === 'ArrowLeft')

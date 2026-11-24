@@ -16,7 +16,7 @@ export interface AuthContextData {
   sessionUnavailable: boolean;
   login: (email: string, password: string) => Promise<User | null>;
   loginWithGoogle: (accessToken: string, idToken?: string) => Promise<User | null>;
-  register: (data: RegisterData) => Promise<any>;
+  register: (data: RegisterData) => Promise<unknown>;
   logout: () => Promise<void>;
   fetchProfile: () => Promise<User | null>;
 }

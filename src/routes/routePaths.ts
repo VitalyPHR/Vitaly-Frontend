@@ -31,6 +31,7 @@ export const ROUTE_PATHS = {
   TREATMENT_NEW: '/treatments/new',
   TREATMENT_DETAIL: '/treatments/:id',
   TIMELINE: '/timeline',
+  CONSULTATION_REPORT: '/timeline/relatorio',
 
   // Emergency
   EMERGENCY_PROFILE: '/emergency/profile',

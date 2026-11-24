@@ -58,7 +58,7 @@ const DEFAULT_IMAGE_SEARCH_ENDPOINT = 'https://tse2.mm.bing.net/th';
  * e colapsa múltiplos espaços em um único espaço em caixa alta.
  * Ex: "Aradois® 100 mg - Com Rev" -> "ARADOIS 100 MG COM REV"
  */
-export function sanitizeMedicationText(raw: string | null | undefined): string {
+function sanitizeMedicationText(raw: string | null | undefined): string {
   if (!raw) return '';
   return raw
     .normalize('NFD')
@@ -75,7 +75,7 @@ export function sanitizeMedicationText(raw: string | null | undefined): string {
  * Ex: "100 MG COM REV CT BL AL PLAS INC X 30" -> "100 MG"
  * Ex: "500 MG/5 ML SUSP OR CT FR X 100 ML" -> "500 MG/5 ML"
  */
-export function extractConcentration(
+function extractConcentration(
   presentation: string | null | undefined,
 ): string {
   if (!presentation) return '';
@@ -91,7 +91,7 @@ export function extractConcentration(
  * Analisa a string de apresentação da ANVISA, posologia ou via de administração
  * (ex: COM REV, CAP, SOL OR, GOTAS, POM, CREM, INJ, SPRAY) para identificar a forma farmacêutica.
  */
-export function resolvePharmaceuticalForm(
+function resolvePharmaceuticalForm(
   presentation: string | null | undefined,
   administrationRoute?: string | null,
 ): PharmaceuticalForm {
@@ -185,7 +185,7 @@ export type MedicationLike = Partial<Medication> & {
  * b) Mapeamento local/dicionário ou endpoint de busca de imagem baseado no nome comercial + concentração
  *    (ex: "ARADOIS 100 MG"), sanitizando o texto para evitar caracteres especiais.
  */
-export function getMedicationImageUrl(
+function getMedicationImageUrl(
   medicamento: MedicationLike | null | undefined,
 ): string | null {
   if (!medicamento) return null;

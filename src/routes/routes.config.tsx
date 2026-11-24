@@ -26,7 +26,10 @@ import { TreatmentNewPage } from '@/features/treatments/pages/TreatmentNewPage';
 import { TreatmentDetailPage } from '@/features/treatments/pages/TreatmentDetailPage';
 import { IADiagnosticoPage } from '@/features/auth/pages/IADiagnosticoPage';
 import { DocumentsPage } from '@/features/documents/pages/DocumentsPage';
+import { DocumentDetailPage } from '@/features/documents/pages/DocumentDetailPage';
+import { PrescriptionReviewPage } from '@/features/documents/pages/PrescriptionReviewPage';
 import { TimelinePage } from '@/features/timeline/pages/TimelinePage';
+import { ConsultationReportPage } from '@/features/timeline/pages/ConsultationReportPage';
 import { SettingsPage } from '@/features/settings/pages/SettingsPage';
 import { AuditLogsPage } from '@/features/audit/pages/AuditLogsPage';
 import { AllergiesPage } from '@/features/allergies/AllergiesPage';
@@ -79,13 +82,14 @@ export const privateRoutes: RouteConfig[] = [
   { path: ROUTE_PATHS.AI_DIAGNOSIS, element: <IADiagnosticoPage /> },
   { path: ROUTE_PATHS.DOCUMENTS, element: <DocumentsPage /> },
   { path: ROUTE_PATHS.ALLERGIES, element: <AllergiesPage /> },
-  { path: ROUTE_PATHS.DOCUMENT_UPLOAD, element: <div>Upload Document Page</div> },
-  { path: ROUTE_PATHS.DOCUMENT_DETAIL, element: <div>Document Detail Page</div> },
-  { path: ROUTE_PATHS.OCR_REVIEW, element: <div>OCR Review Page</div> },
+  { path: ROUTE_PATHS.DOCUMENT_UPLOAD, element: <DocumentsPage /> },
+  { path: ROUTE_PATHS.DOCUMENT_DETAIL, element: <DocumentDetailPage /> },
+  { path: ROUTE_PATHS.OCR_REVIEW, element: <PrescriptionReviewPage /> },
   { path: ROUTE_PATHS.TREATMENTS, element: <TreatmentsPage /> },
   { path: ROUTE_PATHS.TREATMENT_NEW, element: <TreatmentNewPage /> },
   { path: ROUTE_PATHS.TREATMENT_DETAIL, element: <TreatmentDetailPage /> },
   { path: ROUTE_PATHS.TIMELINE, element: <TimelinePage /> },
+  { path: ROUTE_PATHS.CONSULTATION_REPORT, element: <ConsultationReportPage /> },
   { path: ROUTE_PATHS.EMERGENCY_PROFILE, element: <EmergencyProfilePage /> },
   { path: ROUTE_PATHS.EMERGENCY_QRCODE, element: <Navigate to={ROUTE_PATHS.EMERGENCY_PROFILE} replace /> },
   { path: ROUTE_PATHS.EMERGENCY_SOS, element: <EmergencySosPage /> },

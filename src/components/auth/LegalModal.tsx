@@ -25,16 +25,17 @@ export function LegalModal({
   onClose,
   onAccept,
 }: LegalModalProps) {
-  const [reachedBottom, setReachedBottom] = useState(false);
+  if (!isOpen || !doc) return null;
+  return <LegalModalContent key={doc} doc={doc} onClose={onClose} onAccept={onAccept} />;
+}
 
-  // Sempre que abrir (ou trocar de documento), volta a bloquear o botão
-  useEffect(() => {
-    if (isOpen) setReachedBottom(false);
-  }, [isOpen, doc]);
+function LegalModalContent({
+  doc, onClose, onAccept,
+}: Pick<LegalModalProps, 'onClose' | 'onAccept'> & { doc: LegalDocument }) {
+  const [reachedBottom, setReachedBottom] = useState(false);
 
   // ESC fecha + trava o scroll da página de trás
   useEffect(() => {
-    if (!isOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
@@ -45,9 +46,7 @@ export function LegalModal({
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = previousOverflow;
     };
-  }, [isOpen, onClose]);
-
-  if (!isOpen || !doc) return null;
+  }, [onClose]);
 
   const handleScroll = (e: UIEvent<HTMLDivElement>) => {
     if (reachedBottom) return;

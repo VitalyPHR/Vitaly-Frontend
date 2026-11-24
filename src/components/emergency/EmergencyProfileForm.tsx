@@ -51,6 +51,10 @@ const WEIGHT_MAX_LENGTH = 6;
 const PROFILE_TEXT_MAX_LENGTH = 500;
 
 export function EmergencyProfileForm({ profileId }: EmergencyProfileFormProps) {
+  return <EmergencyProfileFields key={profileId} profileId={profileId} />;
+}
+
+function EmergencyProfileFields({ profileId }: EmergencyProfileFormProps) {
   const { activeProfile, availableProfiles, setActiveProfile } = useProfile();
   const targetProfile = availableProfiles.find((item) => item.id === profileId);
   const { data: profile, isLoading } = useEmergencyProfile(profileId);
@@ -59,11 +63,12 @@ export function EmergencyProfileForm({ profileId }: EmergencyProfileFormProps) {
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [savedAt, setSavedAt] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loadedProfile, setLoadedProfile] = useState<typeof profile>();
 
   // Hidrata o form quando chegam os dados
-  useEffect(() => {
-    if (!profile) return;
-    setForm({
+  if (loadedProfile !== profile) {
+    setLoadedProfile(profile);
+    setForm(profile ? {
       blood_type: profile.blood_type ?? '',
       weight_kg: profile.weight_kg ?? '',
       is_organ_donor: profile.is_organ_donor ?? false,
@@ -71,8 +76,8 @@ export function EmergencyProfileForm({ profileId }: EmergencyProfileFormProps) {
       chronic_conditions_list: profile.chronic_conditions_list ?? '',
       surgical_history: profile.surgical_history ?? '',
       additional_notes: profile.additional_notes ?? '',
-    });
-  }, [profile]);
+    } : EMPTY_FORM);
+  }
 
   // Limpa o "salvo!" depois de 2s
   useEffect(() => {

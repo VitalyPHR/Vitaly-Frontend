@@ -28,6 +28,16 @@ import {
 
 
 type LoginForm = { email: string; password: string };
+type GoogleOAuth = {
+  initTokenClient(config: {
+    client_id: string;
+    scope: string;
+    callback: (response: { access_token?: string; error?: string }) => void;
+    error_callback: (error: { type?: string }) => void;
+  }): {
+    requestAccessToken(config: { prompt: string }): void;
+  };
+};
 
 type RegisterForm = {
   name: string;
@@ -241,7 +251,9 @@ export function LoginPage() {
   const handleGoogleLogin = async () => {
     if (authLoading) return;
     const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
-    const googleApi = (window as any).google;
+    const googleApi = (window as Window & {
+      google?: { accounts?: { oauth2?: GoogleOAuth } };
+    }).google;
 
     if (!clientId)
       return setToast({ message: 'O login com Google está indisponível. Entre com e-mail e senha ou tente mais tarde.', type: 'error' });

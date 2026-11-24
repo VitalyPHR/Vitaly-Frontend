@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
+import { Link, useMatch, useNavigate } from 'react-router-dom';
 
 import { useDocuments, useDeleteDocument } from '@/hooks/useDocuments';
 import { useProfile } from '@/hooks/useProfile';
 import { DocumentCard } from '@/components/documents/DocumentCard';
 import { DocumentUploadModal } from '@/components/documents/DocumentUploadModal';
 import type { DocumentType, MedicalDocument } from '@/types';
+import { ROUTE_PATHS } from '@/routes/routePaths';
 
 type FilterKey = 'ALL' | DocumentType;
 
@@ -39,7 +41,8 @@ export function DocumentsPage() {
   const deleteMutation = useDeleteDocument(profileId ?? '');
 
   const [filter, setFilter] = useState<FilterKey>('ALL');
-  const [uploadOpen, setUploadOpen] = useState(false);
+  const uploadOpen = useMatch(ROUTE_PATHS.DOCUMENT_UPLOAD) !== null;
+  const navigate = useNavigate();
 
   if (!activeProfile) {
     return (
@@ -82,14 +85,13 @@ export function DocumentsPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setUploadOpen(true)}
+        <Link
+          to={ROUTE_PATHS.DOCUMENT_UPLOAD}
           className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-vitaly-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-vitaly-dark"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           Enviar documento
-        </button>
+        </Link>
       </header>
 
       {/* Filtros */}
@@ -144,14 +146,13 @@ export function DocumentsPage() {
               : 'Troque o filtro acima para visualizar outros documentos.'}
           </p>
           {documents?.length === 0 && (
-            <button
-              type="button"
-              onClick={() => setUploadOpen(true)}
+            <Link
+              to={ROUTE_PATHS.DOCUMENT_UPLOAD}
               className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-border-subtle bg-surface-bg px-4 py-2 text-xs font-semibold text-vitaly-primary transition hover:bg-vitaly-light"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               Enviar primeiro documento
-            </button>
+            </Link>
           )}
         </div>
       )}
@@ -172,7 +173,7 @@ export function DocumentsPage() {
       {uploadOpen && (
         <DocumentUploadModal
           profileId={activeProfile.id}
-          onClose={() => setUploadOpen(false)}
+          onClose={() => navigate(ROUTE_PATHS.DOCUMENTS, { replace: true })}
         />
       )}
     </div>

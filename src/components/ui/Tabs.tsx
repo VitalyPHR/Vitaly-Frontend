@@ -47,7 +47,7 @@ export function Tabs<K extends string = string>({
             onClick={() => onChange(item.key)}
             onKeyDown={(event) => {
               const index = items.findIndex((tab) => tab.key === item.key);
-              let next = index;
+              let next: number;
               if (event.key === 'ArrowRight') next = (index + 1) % items.length;
               else if (event.key === 'ArrowLeft')
                 next = (index + items.length - 1) % items.length;
@@ -56,9 +56,9 @@ export function Tabs<K extends string = string>({
               else return;
               event.preventDefault();
               onChange(items[next].key);
-              event.currentTarget.parentElement
-                ?.querySelectorAll<HTMLButtonElement>('[role="tab"]')
-                [next]?.focus();
+              const tabs = event.currentTarget.parentElement
+                ?.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+              tabs?.[next]?.focus();
             }}
             className={`
               group relative flex shrink-0 items-center gap-2

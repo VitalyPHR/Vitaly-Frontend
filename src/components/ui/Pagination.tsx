@@ -1,20 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
-/**
- * Extrai o número da página a partir de uma URL do backend.
- * - Sem URL → 1
- * - URL com ?page=N → N
- * - URL sem ?page → 1 (base URL é a primeira página)
- */
-export function getPageNumberFromUrl(url: string | undefined | null): number {
-  if (!url) return 1;
-  const queryString = url.split('?')[1] ?? '';
-  const page = new URLSearchParams(queryString).get('page');
-  if (!page) return 1;
-  const n = parseInt(page, 10);
-  return Number.isFinite(n) && n >= 1 ? n : 1;
-}
-
 interface PaginationProps {
   currentPage: number;
   totalPages: number;

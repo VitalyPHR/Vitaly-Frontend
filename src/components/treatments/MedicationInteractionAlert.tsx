@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import {
   AlertTriangle,
   AlertOctagon,
@@ -58,8 +58,6 @@ export function MedicationInteractionAlert({
   showEmpty = false,
   variant = 'card',
 }: MedicationInteractionAlertProps) {
-  const [page, setPage] = useState(1);
-
   const hasRelevant = interactions.length > 0;
   const fallback = !hasRelevant ? fallbackInteractions ?? [] : [];
   const isFallback = !hasRelevant && fallback.length > 0;
@@ -67,9 +65,10 @@ export function MedicationInteractionAlert({
 
   // Reset página quando a lista muda (troca de medicamento etc.)
   const listKey = list.map((i) => i.raw.id).join(',');
-  useEffect(() => {
-    setPage(1);
-  }, [listKey]);
+  const [pagination, setPagination] = useState({ listKey, page: 1 });
+  const page = pagination.listKey === listKey ? pagination.page : 1;
+  if (pagination.listKey !== listKey) setPagination({ listKey, page: 1 });
+  const setPage = (next: number) => setPagination({ listKey, page: next });
 
   if (isLoading) {
     return (
@@ -194,7 +193,7 @@ export function MedicationInteractionAlert({
         >
           <button
             type="button"
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            onClick={() => setPage(Math.max(1, currentPage - 1))}
             disabled={currentPage <= 1}
             className="
               inline-flex items-center gap-1 rounded-lg border
@@ -215,7 +214,7 @@ export function MedicationInteractionAlert({
 
           <button
             type="button"
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            onClick={() => setPage(Math.min(totalPages, currentPage + 1))}
             disabled={currentPage >= totalPages}
             className="
               inline-flex items-center gap-1 rounded-lg border

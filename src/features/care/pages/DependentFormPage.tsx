@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Save } from 'lucide-react';
 
@@ -35,8 +35,12 @@ function applyCpfMask(value: string): string {
 }
 
 export function DependentFormPage() {
-  const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
+  return <DependentForm key={id ?? 'new'} id={id} />;
+}
+
+function DependentForm({ id }: { id?: string }) {
+  const navigate = useNavigate();
   const isEdit = !!id;
 
   const { data: existing, isLoading: isLoadingExisting } = useDependent(id);
@@ -45,19 +49,19 @@ export function DependentFormPage() {
 
   const [form, setForm] = useState<FormState>(INITIAL);
   const [error, setError] = useState<string | null>(null);
+  const [loadedDependent, setLoadedDependent] = useState<typeof existing>();
 
   // Preenche o form quando estiver editando
-  useEffect(() => {
-    if (existing) {
-      setForm({
+  if (loadedDependent !== existing) {
+    setLoadedDependent(existing);
+    setForm(existing ? {
         full_name: existing.full_name,
         cpf: existing.cpf ? applyCpfMask(existing.cpf) : '',
         gender_biologic: existing.gender_biologic,
         date_of_birth: existing.date_of_birth,
         profile_type: existing.profile_type,
-      });
-    }
-  }, [existing]);
+    } : INITIAL);
+  }
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();

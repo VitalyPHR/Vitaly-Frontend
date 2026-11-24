@@ -17,7 +17,8 @@ import {
   useDeleteTreatment,
   useConfirmDose,
 } from '@/hooks/useTreatments';
-import { Pagination, getPageNumberFromUrl } from '@/components/ui/Pagination';
+import { Pagination } from '@/components/ui/Pagination';
+import { getPageNumberFromUrl } from '@/components/ui/paginationUtils';
 import {
   useTreatmentSchedules,
   useTreatmentSchedulesPaginated,
@@ -122,9 +123,13 @@ const STATUS_TONE: Record<TreatmentStatus, string> = {
 // ─────────────────────────────────────────────────────────────
 
 export function TreatmentDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  return <TreatmentDetail key={id} id={id} />;
+}
+
+function TreatmentDetail({ id }: { id?: string }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { id } = useParams<{ id: string }>();
   const { activeProfile } = useProfile();
 
   const { data: treatment, isLoading, isError } = useTreatment(id);
@@ -188,36 +193,17 @@ export function TreatmentDetailPage() {
     return () => clearTimeout(t);
   }, [feedback]);
 
-  // Reset de paginação ao trocar de tratamento
-  useEffect(() => {
+  const upcomingData = upcomingQuery.data;
+  if (observedPageSize === null && upcomingData?.results.length) {
+    setObservedPageSize(upcomingData.results.length);
+  }
+  const pageError = upcomingQuery.error as { response?: { status?: number } } | null;
+  if (pageError?.response?.status === 404 && upcomingPageUrl !== undefined) {
     setUpcomingPageUrl(undefined);
-    setObservedPageSize(null);
-  }, [id]);
-
-  // Congela o tamanho real da página a partir da primeira resposta
-  useEffect(() => {
-    if (observedPageSize === null && upcomingQuery.data?.results.length) {
-      setObservedPageSize(upcomingQuery.data.results.length);
-    }
-  }, [upcomingQuery.data, observedPageSize]);
-
-  // Fallback: se a página atual virou vazia mas há `previous`,
-  // volta pra página anterior
-  useEffect(() => {
-    const data = upcomingQuery.data;
-    if (data && data.results.length === 0 && data.count > 0 && data.previous) {
-      setUpcomingPageUrl(data.previous);
-    }
-  }, [upcomingQuery.data]);
-
-  // Fallback: se o backend retornou 404 (página deixou de existir),
-  // volta pra primeira
-  useEffect(() => {
-    const err = upcomingQuery.error as { response?: { status?: number } } | null;
-    if (err?.response?.status === 404 && upcomingPageUrl !== undefined) {
-      setUpcomingPageUrl(undefined);
-    }
-  }, [upcomingQuery.error, upcomingPageUrl]);
+  } else if (upcomingData?.results.length === 0 && upcomingData.count > 0 &&
+      upcomingData.previous && upcomingData.previous !== upcomingPageUrl) {
+    setUpcomingPageUrl(upcomingData.previous);
+  }
 
   useEffect(() => {
   const nextUrl = upcomingQuery.data?.next;

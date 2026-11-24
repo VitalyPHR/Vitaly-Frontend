@@ -40,6 +40,29 @@ export const treatmentService = {
     return unwrapList(data);
   },
 
+  async listActiveForReport(profileId: string, signal: AbortSignal): Promise<Treatment[]> {
+    const treatments = new Map<string, Treatment>();
+    let page = 1;
+    let next: string | null;
+    const visited = new Set<string>();
+    do {
+      const { data } = await api.get<ListResponse<Treatment>>('/treatments/', {
+        params: { profile_id: profileId, status: 'ATIVO', page },
+        signal,
+      });
+      for (const treatment of unwrapList(data)) {
+        if (treatment.status === 'ATIVO') treatments.set(treatment.id, treatment);
+      }
+      next = Array.isArray(data) ? null : data.next;
+      if (next && visited.has(next)) {
+        throw new Error('Não foi possível carregar todos os tratamentos ativos.');
+      }
+      if (next) visited.add(next);
+      page += 1;
+    } while (next);
+    return [...treatments.values()];
+  },
+
   async get(id: string): Promise<Treatment> {
     const { data } = await api.get<Treatment>(`/treatments/${id}`);
     return data;
@@ -79,6 +102,7 @@ export const treatmentService = {
 
   async listSchedulesPaginated(
     filters: ScheduleFilters,
+    signal?: AbortSignal,
   ): Promise<PaginatedResponse<TreatmentSchedule>> {
     const { pageUrl, ...rest } = filters;
 
@@ -99,7 +123,7 @@ export const treatmentService = {
 
     const { data } = await api.get<PaginatedResponse<TreatmentSchedule>>(
       '/treatments/schedules/',
-      { params },
+      { params, signal },
     );
     return data;
   },
@@ -114,4 +138,4 @@ export const treatmentService = {
     );
     return data;
   },
-};      
+};

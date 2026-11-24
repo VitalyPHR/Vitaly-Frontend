@@ -11,7 +11,7 @@ interface ProfileProviderProps {
 }
 
 export function ProfileProvider({ children }: ProfileProviderProps) {
-  const { user } = useAuth();
+  const { user, isLoading, sessionUnavailable } = useAuth();
   const [activeProfileId, setActiveProfileId] = useState<string | null>(
     () => localStorage.getItem(STORAGE_KEY)
   );
@@ -42,34 +42,6 @@ export function ProfileProvider({ children }: ProfileProviderProps) {
     return profiles;
   }, [user]);
 
-  /**
-   * Sempre que a lista mudar (ex: login, logout, refresh),
-   * garante que o perfil ativo continue válido.
-   */
-  useEffect(() => {
-    if (availableProfiles.length === 0) {
-      setActiveProfileId(null);
-      return;
-    }
-
-    const stillExists = availableProfiles.some(
-      (p) => p.id === activeProfileId
-    );
-
-    if (!stillExists) {
-      setActiveProfileId(availableProfiles[0].id);
-    }
-  }, [availableProfiles, activeProfileId]);
-
-  // Persiste a escolha
-  useEffect(() => {
-    if (activeProfileId) {
-      localStorage.setItem(STORAGE_KEY, activeProfileId);
-    } else {
-      localStorage.removeItem(STORAGE_KEY);
-    }
-  }, [activeProfileId]);
-
   const setActiveProfile = useCallback((profile: ProfileSummary) => {
     setActiveProfileId(profile.id);
   }, []);
@@ -81,6 +53,15 @@ export function ProfileProvider({ children }: ProfileProviderProps) {
       null,
     [availableProfiles, activeProfileId]
   );
+  const currentProfileId = activeProfile?.id ?? null;
+  if (!isLoading && !sessionUnavailable && currentProfileId !== activeProfileId) {
+    setActiveProfileId(currentProfileId);
+  }
+  useEffect(() => {
+    if (isLoading || sessionUnavailable) return;
+    if (currentProfileId) localStorage.setItem(STORAGE_KEY, currentProfileId);
+    else localStorage.removeItem(STORAGE_KEY);
+  }, [currentProfileId, isLoading, sessionUnavailable]);
 
   const value = {
     activeProfile,

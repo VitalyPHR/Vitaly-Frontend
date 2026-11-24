@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Check, Loader2 } from 'lucide-react';
+import { isAxiosError } from 'axios';
 
 import { caregiverService } from '@/services/caregiverService';
 import type { MyPendingInvite } from '@/types';
@@ -33,11 +34,12 @@ export function PendingInvitesSection() {
       queryClient.invalidateQueries({ queryKey: ['dependents'] });
       queryClient.invalidateQueries({ queryKey: ['caregiver-invites-pending'] });
     },
-    onError: (err: any, token) => {
-      const message =
-        err?.response?.data?.detail ||
-        err?.response?.data?.[0] ||
-        'Não foi possível aceitar o convite.';
+    onError: (err, token) => {
+      const data = isAxiosError<{ detail?: unknown; 0?: unknown }>(err)
+        ? err.response?.data : undefined;
+      const detail = data?.detail ?? data?.[0];
+      const message = typeof detail === 'string'
+        ? detail : 'Não foi possível aceitar o convite.';
       setErrorByToken((prev) => ({ ...prev, [token]: message }));
     },
   });

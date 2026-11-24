@@ -4,7 +4,8 @@ import { ArrowLeft, ChevronRight, X } from 'lucide-react';
 
 import { useAuditLogsPaginated } from '@/hooks/useAuditLogs';
 import { useProfile } from '@/hooks/useProfile';
-import { Pagination, getPageNumberFromUrl } from '@/components/ui/Pagination';
+import { Pagination } from '@/components/ui/Pagination';
+import { getPageNumberFromUrl } from '@/components/ui/paginationUtils';
 import { Modal } from '@/components/ui/Modal';
 import {
   inputClass,

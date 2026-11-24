@@ -1,6 +1,8 @@
 import { ExternalLink, Trash2, Loader2 } from 'lucide-react';
+import { generatePath, Link } from 'react-router-dom';
 
 import type { MedicalDocument, DocumentType, ProcessedStatus } from '@/types';
+import { ROUTE_PATHS } from '@/routes/routePaths';
 
 const TYPE_CONFIG: Record<DocumentType, { label: string; tone: string }> = {
   RECEITA_MEDICA: {
@@ -43,8 +45,8 @@ const STATUS_CONFIG: Record<ProcessedStatus, { label: string; tone: string }> =
 
 interface DocumentCardProps {
   document: MedicalDocument;
-  onDelete: (doc: MedicalDocument) => void;
-  isDeleting: boolean;
+  onDelete?: (doc: MedicalDocument) => void;
+  isDeleting?: boolean;
 }
 
 export function DocumentCard({
@@ -82,7 +84,11 @@ export function DocumentCard({
         </div>
 
         <h3 className="mt-2.5 truncate text-sm font-semibold tracking-tight text-text-main sm:text-base">
-          {document.title}
+          {onDelete ? (
+            <Link className="underline underline-offset-4" to={generatePath(ROUTE_PATHS.DOCUMENT_DETAIL, { id: document.id })}>
+              {document.title}
+            </Link>
+          ) : document.title}
         </h3>
 
         <div className="mt-1 flex flex-wrap gap-x-2 gap-y-1 text-xs text-text-muted tabular-nums">
@@ -111,15 +117,17 @@ export function DocumentCard({
           </span>
         )}
 
-        <button
-          type="button"
-          onClick={() => onDelete(document)}
-          disabled={isDeleting}
-          aria-label="Excluir documento"
-          className="flex h-10 w-10 items-center justify-center rounded-xl border border-border-subtle text-text-muted transition hover:border-critical hover:bg-critical-bg hover:text-critical disabled:opacity-50"
-        >
-          <Trash2 className="h-4 w-4" aria-hidden="true" />
-        </button>
+        {onDelete && (
+          <button
+            type="button"
+            onClick={() => onDelete(document)}
+            disabled={isDeleting}
+            aria-label="Excluir documento"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-border-subtle text-text-muted transition hover:border-critical hover:bg-critical-bg hover:text-critical disabled:opacity-50"
+          >
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
       </div>
     </article>
   );

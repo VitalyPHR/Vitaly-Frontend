@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams, useNavigate, Link } from 'react-router-dom';
 import { Heart, LogIn, UserPlus, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
+import { isAxiosError } from 'axios';
 
 import { ROUTE_PATHS } from '@/routes/routePaths';
 import { useAuth } from '@/hooks/useAuth';
@@ -11,21 +12,21 @@ type PageState = 'loading' | 'ready' | 'accepting' | 'accepted' | 'error';
 
 export function AcceptInvitePage() {
   const [params] = useSearchParams();
+  const token = params.get('token') ?? '';
+  return <AcceptInvite key={token} token={token} />;
+}
+
+function AcceptInvite({ token }: { token: string }) {
   const navigate = useNavigate();
   const { isAuthenticated, isLoading: authLoading } = useAuth();
 
-  const token = params.get('token') ?? '';
   const [inviteInfo, setInviteInfo] = useState<CaregiverInviteInfo | null>(null);
   const [state, setState] = useState<PageState>('loading');
   const [errorMsg, setErrorMsg] = useState('');
 
   // 1. Busca info do convite assim que monta
   useEffect(() => {
-    if (!token) {
-      setState('error');
-      setErrorMsg('Token não informado.');
-      return;
-    }
+    if (!token) return;
 
     let cancelled = false;
     caregiverService
@@ -38,7 +39,7 @@ export function AcceptInvitePage() {
       .catch((err) => {
         if (cancelled) return;
         setState('error');
-        const status = err?.response?.status;
+        const status = isAxiosError(err) ? err.response?.status : undefined;
         if (status === 404) {
           setErrorMsg('Convite não encontrado ou já expirado.');
         } else {
@@ -58,19 +59,20 @@ export function AcceptInvitePage() {
       setState('accepted');
       // Redireciona depois de 2s
       setTimeout(() => navigate(ROUTE_PATHS.DASHBOARD, { replace: true }), 2000);
-    } catch (err: any) {
+    } catch (err) {
       setState('error');
+      const detail = isAxiosError<{ detail?: unknown }>(err)
+        ? err.response?.data?.detail : undefined;
       setErrorMsg(
-        err?.response?.data?.detail ||
+        typeof detail === 'string' ? detail :
           'Erro ao aceitar o convite. Tente novamente.',
       );
     }
   };
 
   // Redireciona para login preservando o token
-  const loginRedirect = `${ROUTE_PATHS.LOGIN}?redirect=${encodeURIComponent(
-    `/caregiver/accept?token=${token}`,
-  )}`;
+  const inviteTarget = `${ROUTE_PATHS.CAREGIVER_ACCEPT}?${new URLSearchParams({ token })}`;
+  const redirect = `?${new URLSearchParams({ redirect: inviteTarget })}`;
 
   // ─────────────────────────────────────────────────────────
   // RENDER
@@ -80,7 +82,7 @@ export function AcceptInvitePage() {
       <div className="w-full max-w-md rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-card)] p-6 shadow-lg sm:p-8">
 
         {/* LOADING */}
-        {state === 'loading' && (
+        {token && state === 'loading' && (
           <div className="flex flex-col items-center gap-4 py-10 text-center">
             <Loader2 className="h-8 w-8 animate-spin text-[var(--color-vitaly-primary)]" />
             <p className="text-sm text-[var(--color-text-muted)]">
@@ -90,7 +92,7 @@ export function AcceptInvitePage() {
         )}
 
         {/* ERRO */}
-        {state === 'error' && (
+        {(!token || state === 'error') && (
           <div className="flex flex-col items-center gap-4 py-6 text-center">
             <span className="flex h-14 w-14 items-center justify-center rounded-full bg-red-50 text-[var(--color-sos)]">
               <AlertCircle className="h-7 w-7" />
@@ -98,7 +100,9 @@ export function AcceptInvitePage() {
             <h1 className="text-lg font-bold text-[var(--color-text-main)]">
               Não foi possível abrir o convite
             </h1>
-            <p className="text-sm text-[var(--color-text-muted)]">{errorMsg}</p>
+            <p className="text-sm text-[var(--color-text-muted)]">
+              {token ? errorMsg : 'Token não informado.'}
+            </p>
             <Link
               to={ROUTE_PATHS.DASHBOARD}
               className="mt-2 rounded-xl bg-[var(--color-vitaly-primary)] px-5 py-2.5 text-sm font-semibold text-white"
@@ -171,16 +175,14 @@ export function AcceptInvitePage() {
                       Você precisa estar logado para aceitar este convite.
                     </p>
                     <Link
-                      to={loginRedirect}
+                      to={ROUTE_PATHS.LOGIN + redirect}
                       className="flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--color-vitaly-primary)] px-5 py-3 text-sm font-bold text-white transition hover:bg-[var(--color-vitaly-dark)]"
                     >
                       <LogIn className="h-4 w-4" />
                       Entrar para aceitar
                     </Link>
                     <Link
-                      to={`${ROUTE_PATHS.REGISTER}?redirect=${encodeURIComponent(
-                        `/caregiver/accept?token=${token}`,
-                      )}`}
+                      to={ROUTE_PATHS.REGISTER + redirect}
                       className="flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-bg)] px-5 py-3 text-sm font-semibold text-[var(--color-text-main)] transition hover:bg-[var(--color-vitaly-light)]"
                     >
                       <UserPlus className="h-4 w-4" />

@@ -18,9 +18,18 @@ const { outputText } = ts.transpileModule(source, {
     module: ts.ModuleKind.ESNext,
   },
 });
-const { groupTakenDoses, loadTakenSchedules } = await import(
-  `data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`
-);
+const moduleUrl = (code) => `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`;
+const timelineModule = moduleUrl(outputText);
+const { groupTakenDoses, loadTakenSchedules } = await import(timelineModule);
+const reportSource = readFileSync(
+  new URL('../src/features/timeline/utils/consultationReport.ts', import.meta.url),
+  'utf8'
+).replace("'./medicationTimeline'", JSON.stringify(timelineModule));
+const { consultationDoses, consultationPeriod } = await import(moduleUrl(
+  ts.transpileModule(reportSource, {
+    compilerOptions: { target: ts.ScriptTarget.ES2023, module: ts.ModuleKind.ESNext },
+  }).outputText
+));
 
 const dose = (id, fields = {}) => ({
   id,
@@ -29,6 +38,20 @@ const dose = (id, fields = {}) => ({
   scheduled_datetime: '2026-11-04T20:00:00-03:00',
   taken_datetime: '2026-11-04T20:15:00-03:00',
   ...fields,
+});
+
+test('consultation report includes today and previous 29 local days, excluding future doses', () => {
+  const now = new Date('2026-11-24T12:00:00-03:00');
+  assert.deepEqual(consultationPeriod(now), { from: '2026-10-26', to: '2026-11-24' });
+  const dates = [
+    ['start', '2026-10-26T00:00:00-03:00'],
+    ['old', '2026-10-25T23:59:59-03:00'],
+    ['today', '2026-11-24T09:00:00-03:00'],
+    ['future', '2026-11-24T12:01:00-03:00'],
+    ['invalid', 'invalid'],
+  ];
+  const history = dates.map(([id, scheduled_datetime]) => dose(id, { scheduled_datetime }));
+  assert.deepEqual(consultationDoses(history, now).map(({schedule}) => schedule.id), ['today', 'start']);
 });
 
 test('only confirmed doses enter the timeline', () => {
