@@ -1,0 +1,74 @@
+.ai-message-markdown {
+  max-inline-size: 68ch;
+  overflow-wrap: anywhere;
+}
+
+.ai-message-markdown > * + * {
+  margin-block-start: 0.75em;
+}
+
+.ai-message-markdown p {
+  white-space: pre-line;
+}
+
+.ai-message-markdown :is(h1, h2, h3, h4, h5, h6) {
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.ai-message-markdown :is(h1, h2) {
+  font-size: 1.125em;
+}
+
+.ai-message-markdown :is(h1, h2, h3, h4, h5, h6) + * {
+  margin-block-start: 0.35em;
+}
+
+.ai-message-markdown :is(ul, ol) {
+  padding-inline-start: 1.5em;
+}
+
+.ai-message-markdown ul {
+  list-style-type: disc;
+}
+
+.ai-message-markdown ol {
+  list-style-type: decimal;
+}
+
+.ai-message-markdown li + li {
+  margin-block-start: 0.25em;
+}
+
+.ai-message-markdown a {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.ai-message-markdown blockquote {
+  border-inline-start: 1px solid var(--color-border-subtle);
+  padding-inline-start: 0.75em;
+}
+
+.ai-message-markdown :is(pre, :not(pre) > code) {
+  border-radius: 0.5rem;
+  background: var(--color-surface-elevated);
+}
+
+.ai-message-markdown pre {
+  overflow-x: auto;
+  padding: 0.75em;
+}
+
+.ai-message-markdown :not(pre) > code {
+  padding: 0.1em 0.25em;
+}
+
+.ai-message-markdown :is(th, td) {
+  border: 1px solid var(--color-border-subtle);
+  padding: 0.35em 0.6em;
+}
+
+.ai-message-markdown th {
+  background: var(--color-surface-elevated);
+}
