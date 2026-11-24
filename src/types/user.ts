@@ -11,6 +11,7 @@ export interface User {
   updated_at: DateTimeString;
   profile: ProfileSummary | null;
   dependents_summary: ProfileSummary[];
+  caregiver_dependents_summary: ProfileSummary[];
 }
 
 export interface UserMinimal {

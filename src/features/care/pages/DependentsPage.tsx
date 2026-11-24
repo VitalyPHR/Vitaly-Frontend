@@ -5,6 +5,7 @@ import { useDependents, useDeleteDependent } from '@/hooks/useDependents';
 import { ROUTE_PATHS } from '@/routes/routePaths';
 import type { Profile } from '@/types';
 import { PendingInvitesSection } from '@/components/caregiver/PendingInvitesSection';
+import { CaregiverDependentsSection } from '@/components/caregiver/CaregiverDependentsSection';
 
 const PROFILE_TYPE_LABEL: Record<string, string> = {
   DEPENDENTE_CRIANCA: 'Criança',
@@ -74,6 +75,8 @@ export function DependentsPage() {
       </header>
 
       <PendingInvitesSection />
+
+      <CaregiverDependentsSection />
 
       {/* Estados */}
       {isLoading && (

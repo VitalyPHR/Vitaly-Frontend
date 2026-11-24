@@ -23,24 +23,33 @@ export function ProfileProvider({ children }: ProfileProviderProps) {
    *  - `dependents_summary`: lista de dependentes
    */
   const availableProfiles: ProfileSummary[] = useMemo(() => {
-    if (!user) return [];
+  if (!user) return [];
 
-    const profiles: ProfileSummary[] = [];
+  const profiles: ProfileSummary[] = [];
+  const seen = new Set<string>();
 
-    const titular = (user as unknown as {
-      profile?: ProfileSummary | null;
-    }).profile;
+  const push = (p?: ProfileSummary | null) => {
+    if (!p || seen.has(p.id)) return;
+    seen.add(p.id);
+    profiles.push(p);
+  };
 
-    if (titular) profiles.push(titular);
+  // Titular
+  push((user as unknown as { profile?: ProfileSummary | null }).profile);
 
-    const dependents = (user as unknown as {
-      dependents_summary?: ProfileSummary[];
-    }).dependents_summary;
+  // Dependentes que EU POSSUO
+  const owned = (user as unknown as { dependents_summary?: ProfileSummary[] })
+    .dependents_summary;
+  if (Array.isArray(owned)) owned.forEach(push);
 
-    if (Array.isArray(dependents)) profiles.push(...dependents);
+  // Dependentes que EU ACOMPANHO como CUIDADOR
+  const caregiving = (
+    user as unknown as { caregiver_dependents_summary?: ProfileSummary[] }
+  ).caregiver_dependents_summary;
+  if (Array.isArray(caregiving)) caregiving.forEach(push);
 
-    return profiles;
-  }, [user]);
+  return profiles;
+}, [user]);
 
   /**
    * Sempre que a lista mudar (ex: login, logout, refresh),

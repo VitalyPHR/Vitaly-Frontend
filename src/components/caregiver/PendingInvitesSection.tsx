@@ -4,6 +4,7 @@ import { Check, Loader2 } from 'lucide-react';
 
 import { caregiverService } from '@/services/caregiverService';
 import type { MyPendingInvite } from '@/types';
+import { useAuth } from '@/hooks/useAuth';
 
 const PERMISSION_LABEL: Record<string, string> = {
   VISUALIZACAO: 'Visualização',
@@ -15,9 +16,18 @@ export function PendingInvitesSection() {
   const queryClient = useQueryClient();
   const [errorByToken, setErrorByToken] = useState<Record<string, string>>({});
 
+  const { user, isAuthenticated } = useAuth();
+
   const { data: invites = [], isLoading } = useQuery({
-    queryKey: ['caregiver-invites-pending'],
+    queryKey: ['caregiver-invites-pending', user?.id],
     queryFn: () => caregiverService.listMyPendingInvites(),
+    enabled: isAuthenticated && !!user,
+    retry: (failureCount, error) => {
+      const status = (error as { response?: { status?: number } })?.response
+        ?.status;
+      if (status === 401 || status === 403) return false;
+      return failureCount < 2;
+    },
   });
 
   const acceptMutation = useMutation({
@@ -31,6 +41,7 @@ export function PendingInvitesSection() {
       // Revalida perfis (novo dependente aparece na lista de perfis)
       queryClient.invalidateQueries({ queryKey: ['profile'] });
       queryClient.invalidateQueries({ queryKey: ['dependents'] });
+      queryClient.invalidateQueries({ queryKey: ['caregiver-dependents'] });
       queryClient.invalidateQueries({ queryKey: ['caregiver-invites-pending'] });
     },
     onError: (err: any, token) => {
