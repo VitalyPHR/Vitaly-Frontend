@@ -39,15 +39,11 @@ type RouteConfig = {
   element: ReactNode;
 };
 
-// Páginas placeholder que ainda não foram implementadas
-const RegisterPage = () => <div>Register Page</div>;
-const NotFoundPage = () => <div>404 - Página não encontrada</div>;
-
 // --- ROTAS PÚBLICAS ---
 export const publicRoutes: RouteConfig[] = [
   { path: ROUTE_PATHS.HOMEPAGE, element: <HomePage /> },
   { path: ROUTE_PATHS.LOGIN, element: <LoginPage /> },
-  { path: ROUTE_PATHS.REGISTER, element: <RegisterPage /> },
+  { path: ROUTE_PATHS.REGISTER, element: <LoginPage key="register" /> },
   { path: ROUTE_PATHS.FORGOT_PASSWORD, element: <ForgotPasswordPage /> },
   { path: ROUTE_PATHS.RESET_PASSWORD_CONFIRM, element: <ResetPasswordConfirmPage /> },
   { path: ROUTE_PATHS.EMERGENCY_PUBLIC, element: <PublicEmergencyPage /> },
@@ -95,8 +91,6 @@ export const privateRoutes: RouteConfig[] = [
   { path: ROUTE_PATHS.EMERGENCY_SOS, element: <EmergencySosPage /> },
   { path: ROUTE_PATHS.CAREGIVER_DASHBOARD, element: <CarerPage /> },
 ];
-
-export { NotFoundPage };
 
 if (import.meta.env.DEV) {
   const declaredPublic = new Set(publicRoutes.map((r) => r.path));

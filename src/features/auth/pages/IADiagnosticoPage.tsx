@@ -86,15 +86,23 @@ function AiChat({
   const [input, setInput] = useState('');
   const [error, setError] = useState<string | null>(null);
 
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesViewportRef = useRef<HTMLDivElement>(null);
+  const latestMessageRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({
-      behavior: 'smooth',
-      block: 'nearest',
-    });
-  }, [messages]);
+    const viewport = messagesViewportRef.current;
+    const latest = latestMessageRef.current;
+    if (!viewport || !latest) return;
+
+    const top =
+      messages.length === 1
+        ? 0
+        : viewport.scrollTop +
+          latest.getBoundingClientRect().top -
+          viewport.getBoundingClientRect().top;
+    viewport.scrollTo({ top });
+  }, [messages.length]);
 
   useEffect(() => {
     const textarea = textareaRef.current;
@@ -219,7 +227,10 @@ function AiChat({
       </div>
 
       {/* ÁREA DAS MENSAGENS */}
-      <div className="min-h-0 flex-1 overflow-y-auto bg-surface-bg/50 px-4 py-6 md:px-7">
+      <div
+        ref={messagesViewportRef}
+        className="min-h-0 flex-1 overflow-y-auto bg-surface-bg/50 px-4 py-6 md:px-7"
+      >
         <div className="mx-auto flex max-w-4xl flex-col gap-5">
           {messages.length === 1 && (
             <div className="mb-1 pt-2">
@@ -233,9 +244,10 @@ function AiChat({
             </div>
           )}
 
-          {messages.map((message) => (
+          {messages.map((message, index) => (
             <div
               key={message.id}
+              ref={index === messages.length - 1 ? latestMessageRef : undefined}
               className={`flex flex-col ${
                 message.role === 'user' ? 'items-end' : 'items-start'
               }`}
@@ -256,6 +268,9 @@ function AiChat({
                     <Markdown
                       remarkPlugins={[remarkGfm]}
                       skipHtml
+                      urlTransform={(url) =>
+                        /^(https?:\/\/|#)/i.test(url) ? url : undefined
+                      }
                       components={{
                         img: ({ alt }) => alt,
                         table: ({ children }) => (
@@ -301,7 +316,6 @@ function AiChat({
             </div>
           )}
 
-          <div ref={messagesEndRef} />
           {sending && (
             <p role="status" className="text-center text-sm text-text-muted">
               Aguardando resposta…

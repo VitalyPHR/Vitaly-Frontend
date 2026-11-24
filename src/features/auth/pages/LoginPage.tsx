@@ -63,13 +63,19 @@ function getPasswordStrength(password: string) {
 export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const redirectTo = (location.state as { from?: { pathname?: string } } | null)
-    ?.from?.pathname;
+  const from = (location.state as { from?: { pathname: string; search?: string } } | null)
+    ?.from;
+  const inviteRedirect = new URLSearchParams(location.search).get('redirect');
+  const redirectTo = inviteRedirect?.startsWith(`${ROUTE_PATHS.CAREGIVER_ACCEPT}?`)
+    ? inviteRedirect
+    : from && `${from.pathname}${from.search ?? ''}`;
 
   const { login, register, loginWithGoogle } = useAuth();
   const [activeLegal, setActiveLegal] = useState<LegalDocument | null>(null);
 
-  const [activeTab, setActiveTab] = useState<'login' | 'register'>('login');
+  const [activeTab, setActiveTab] = useState<'login' | 'register'>(
+    location.pathname === ROUTE_PATHS.REGISTER ? 'register' : 'login',
+  );
   const [registerStep, setRegisterStep] = useState<1 | 2>(1);
   const [authLoading, setAuthLoading] = useState(false);
 

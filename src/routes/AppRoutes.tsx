@@ -1,5 +1,5 @@
 import { ROUTE_PATHS } from './routePaths';
-import { publicRoutes, privateRoutes, NotFoundPage } from './routes.config';
+import { publicRoutes, privateRoutes } from './routes.config';
 import { PrivateRoute } from './PrivateRoute';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom';
@@ -27,7 +27,7 @@ const router = createBrowserRouter([
   // 404
   {
     path: ROUTE_PATHS.NOT_FOUND,
-    element: <NotFoundPage />,
+    element: <div>404 - Página não encontrada</div>,
   },
 ]);
 
