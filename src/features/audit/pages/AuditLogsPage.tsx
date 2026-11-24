@@ -1,10 +1,6 @@
 import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  ArrowLeft,
-  ChevronRight,
-  X,
-} from 'lucide-react';
+import { ArrowLeft, ChevronRight, X } from 'lucide-react';
 
 import { useAuditLogsPaginated } from '@/hooks/useAuditLogs';
 import { useProfile } from '@/hooks/useProfile';
@@ -24,30 +20,12 @@ import type { AccessAuditLog, AuditAction } from '@/types';
 // ─────────────────────────────────────────────────────────────
 
 const ACTION_CONFIG: Record<AuditAction, { label: string; tone: string }> = {
-  VISUALIZACAO: {
-    label: 'Visualização',
-    tone: 'badge-info',
-  },
-  CRIACAO: {
-    label: 'Criação',
-    tone: 'badge-success',
-  },
-  ACEITO: {
-    label: 'Aceito',
-    tone: 'badge-success',
-  },
-  EDICAO: {
-    label: 'Edição',
-    tone: 'badge-warning',
-  },
-  EXCLUSAO: {
-    label: 'Exclusão',
-    tone: 'badge-critical',
-  },
-  REMOCAO: {
-    label: 'Remoção',
-    tone: 'badge-critical',
-  },
+  VISUALIZACAO: { label: 'Visualização', tone: 'badge-info' },
+  CRIACAO: { label: 'Criação', tone: 'badge-success' },
+  ACEITO: { label: 'Aceito', tone: 'badge-success' },
+  EDICAO: { label: 'Edição', tone: 'badge-warning' },
+  EXCLUSAO: { label: 'Exclusão', tone: 'badge-critical' },
+  REMOCAO: { label: 'Remoção', tone: 'badge-critical' },
   COMPARTILHAMENTO: {
     label: 'Compartilhamento',
     tone: 'bg-vitaly-light text-vitaly-dark',
@@ -56,14 +34,8 @@ const ACTION_CONFIG: Record<AuditAction, { label: string; tone: string }> = {
     label: 'Vínculo de usuário',
     tone: 'bg-vitaly-light text-vitaly-dark',
   },
-  LOGIN: {
-    label: 'Login',
-    tone: 'bg-surface-elevated text-text-muted',
-  },
-  LOGOUT: {
-    label: 'Logout',
-    tone: 'bg-surface-elevated text-text-muted',
-  },
+  LOGIN: { label: 'Login', tone: 'bg-surface-elevated text-text-muted' },
+  LOGOUT: { label: 'Logout', tone: 'bg-surface-elevated text-text-muted' },
   PASSWORD_RESET: {
     label: 'Solicitação de redefinição de senha',
     tone: 'badge-warning',
@@ -80,10 +52,7 @@ const ACTION_CONFIG: Record<AuditAction, { label: string; tone: string }> = {
     label: 'Registro',
     tone: 'bg-vitaly-light text-vitaly-dark',
   },
-  CONFIRM_DOSE: {
-    label: 'Confirmação de dose',
-    tone: 'badge-success',
-  },
+  CONFIRM_DOSE: { label: 'Confirmação de dose', tone: 'badge-success' },
   CONSULTA_INTERACAO_EXTERNA: {
     label: 'Consulta de interação',
     tone: 'bg-vitaly-light text-vitaly-dark',
@@ -127,6 +96,20 @@ const RESOURCE_TYPE_SUGGESTIONS = [
 // Helpers
 // ─────────────────────────────────────────────────────────────
 
+function formatDisplayName(name?: string | null): string {
+  if (!name?.trim()) return '';
+  const lowerPrepositions = new Set(['da', 'de', 'do', 'das', 'dos', 'e']);
+  return name
+    .trim()
+    .split(/\s+/)
+    .map((word, index) => {
+      const lower = word.toLocaleLowerCase('pt-BR');
+      if (index > 0 && lowerPrepositions.has(lower)) return lower;
+      return lower.charAt(0).toLocaleUpperCase('pt-BR') + lower.slice(1);
+    })
+    .join(' ');
+}
+
 function formatDateTime(iso: string): string {
   return new Date(iso).toLocaleString('pt-BR', {
     dateStyle: 'short',
@@ -137,8 +120,7 @@ function formatDateTime(iso: string): string {
 function relativeTime(iso: string): string {
   const now = Date.now();
   const then = new Date(iso).getTime();
-  const diffMs = now - then;
-  const min = Math.round(diffMs / 60_000);
+  const min = Math.round((now - then) / 60_000);
   if (min < 1) return 'agora';
   if (min < 60) return `há ${min}min`;
   const h = Math.floor(min / 60);
@@ -157,9 +139,9 @@ function humanizeResourceType(t: string): string {
 // ─────────────────────────────────────────────────────────────
 
 export function AuditLogsPage() {
-  const { availableProfiles, hasMultipleProfiles } = useProfile();
+  const { availableProfiles, hasMultipleProfiles, activeProfile } =
+    useProfile();
 
-  // Filtros
   const [profileId, setProfileId] = useState('');
   const [action, setAction] = useState<AuditAction | ''>('');
   const [resourceType, setResourceType] = useState('');
@@ -167,10 +149,7 @@ export function AuditLogsPage() {
   const [toDate, setToDate] = useState('');
   const [showFilters, setShowFilters] = useState(false);
 
-  // Paginação URL-driven
   const [pageUrl, setPageUrl] = useState<string | undefined>(undefined);
-
-  // Modal de detalhe
   const [selectedLog, setSelectedLog] = useState<AccessAuditLog | null>(null);
 
   const filters = useMemo(
@@ -212,37 +191,46 @@ export function AuditLogsPage() {
     setPageUrl(undefined);
   };
 
-  // Toda mudança de filtro reseta paginação
   const updateFilter = <T,>(setter: (v: T) => void) => (v: T) => {
     setter(v);
     setPageUrl(undefined);
   };
 
   return (
-    <div className="mx-auto max-w-4xl">
-      {/* Header */}
-      <header className="page-heading mb-5 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-text-main sm:text-3xl">
-            Histórico de acessos
-          </h1>
-          <p className="mt-1 max-w-xl text-sm text-text-muted">
-            Registro de quem acessou, criou ou alterou informações de saúde
-            deste perfil (LGPD).
-          </p>
-        </div>
+    <div className="space-y-6 pb-6 text-text-main">
+      {/* Back */}
+      <Link
+        to={ROUTE_PATHS.SETTINGS}
+        className="inline-flex w-fit items-center gap-1.5 text-xs font-semibold text-vitaly-primary hover:underline"
+      >
+        <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+        Voltar para configurações
+      </Link>
 
-        <Link
-          to={ROUTE_PATHS.SETTINGS}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-vitaly-primary hover:underline sm:text-sm"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          Voltar para configurações
-        </Link>
+      {/* Header */}
+      <header className="page-heading">
+        <h1 className="text-2xl font-bold tracking-tight text-text-main sm:text-3xl">
+          Histórico de acessos
+        </h1>
+        <p className="mt-1 text-sm text-text-muted">
+          Registro de quem acessou, criou ou alterou informações de saúde
+          {activeProfile ? (
+            <>
+              {' '}
+              de{' '}
+              <strong className="font-semibold capitalize text-text-main">
+                {formatDisplayName(activeProfile.full_name)}
+              </strong>
+            </>
+          ) : (
+            ' dos seus perfis'
+          )}{' '}
+          (LGPD).
+        </p>
       </header>
 
       {/* Botão de toggle dos filtros (mobile) */}
-      <div className="mb-3 flex items-center justify-between gap-2 lg:hidden">
+      <div className="flex items-center justify-between gap-2 lg:hidden">
         <button
           type="button"
           onClick={() => setShowFilters((v) => !v)}
@@ -255,7 +243,7 @@ export function AuditLogsPage() {
         >
           Filtros
           {activeFilterCount > 0 && (
-            <span className="rounded-full bg-vitaly-primary px-1.5 py-0.5 text-xs font-semibold text-white tabular-nums">
+            <span className="rounded-full bg-vitaly-primary px-1.5 py-0.5 text-xs font-semibold tabular-nums text-white">
               {activeFilterCount}
             </span>
           )}
@@ -264,7 +252,7 @@ export function AuditLogsPage() {
           <button
             type="button"
             onClick={clearFilters}
-            className="text-xs font-semibold text-[var(--color-vitaly-primary)] hover:underline"
+            className="text-xs font-semibold text-vitaly-primary hover:underline"
           >
             Limpar
           </button>
@@ -274,8 +262,7 @@ export function AuditLogsPage() {
       {/* Filtros */}
       <div
         className={`
-          mb-4 rounded-2xl border border-[var(--color-border-subtle)]
-          bg-[var(--color-surface-card)] p-4
+          rounded-2xl border border-border-subtle bg-surface-card p-4
           ${showFilters ? 'block' : 'hidden lg:block'}
         `}
       >
@@ -330,9 +317,7 @@ export function AuditLogsPage() {
               type="text"
               list="resource-types"
               value={resourceType}
-              onChange={(e) =>
-                updateFilter(setResourceType)(e.target.value)
-              }
+              onChange={(e) => updateFilter(setResourceType)(e.target.value)}
               placeholder="Ex: MedicalDocument"
               className={inputClass}
             />
@@ -376,10 +361,9 @@ export function AuditLogsPage() {
               disabled={activeFilterCount === 0}
               className="
                 inline-flex w-full items-center justify-center gap-2 rounded-xl
-                border border-[var(--color-border-subtle)]
-                bg-[var(--color-surface-bg)] px-3 py-2.5
-                text-sm font-semibold text-[var(--color-text-main)]
-                transition hover:border-[var(--color-vitaly-border)]
+                border border-border-subtle bg-surface-bg px-3 py-2.5
+                text-sm font-semibold text-text-main
+                transition hover:border-vitaly-border
                 disabled:cursor-not-allowed disabled:opacity-40
               "
             >
@@ -396,23 +380,23 @@ export function AuditLogsPage() {
           {[1, 2, 3, 4, 5].map((i) => (
             <div
               key={i}
-              className="h-16 animate-pulse rounded-xl bg-[var(--color-surface-card)]"
+              className="h-16 animate-pulse rounded-xl bg-surface-card"
             />
           ))}
         </div>
       )}
 
       {query.isError && (
-        <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center text-sm text-[var(--color-sos)]">
+        <div className="clinical-error rounded-xl border p-6 text-center text-sm">
           Erro ao carregar o histórico. Tente novamente.
         </div>
       )}
 
       {!query.isLoading && !query.isError && logs.length === 0 && (
         <div className="clinical-panel flex flex-col items-center gap-2 rounded-xl border border-border-subtle bg-surface-card px-6 py-10 text-center">
-          <p className="text-base font-semibold tracking-tight text-text-main">
+          <h2 className="text-base font-semibold tracking-tight text-text-main">
             Nenhum registro encontrado
-          </p>
+          </h2>
           <p className="max-w-sm text-xs leading-relaxed text-text-muted sm:text-sm">
             {activeFilterCount > 0
               ? 'Tente remover alguns filtros para ver mais resultados.'
@@ -422,7 +406,7 @@ export function AuditLogsPage() {
             <button
               type="button"
               onClick={clearFilters}
-              className="mt-3 rounded-xl border border-border-subtle bg-surface-bg px-4 py-2 text-xs font-semibold text-vitaly-primary hover:bg-vitaly-light"
+              className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-border-subtle bg-surface-bg px-4 py-2 text-xs font-semibold text-vitaly-primary transition hover:bg-vitaly-light"
             >
               Limpar filtros
             </button>
@@ -433,7 +417,7 @@ export function AuditLogsPage() {
       {/* Lista */}
       {!query.isLoading && !query.isError && logs.length > 0 && (
         <>
-          <div className="mb-3 flex items-center justify-between px-1 text-xs text-[var(--color-text-muted)]">
+          <div className="flex items-center justify-between px-1 text-xs text-text-muted">
             <span>
               {total} registro{total === 1 ? '' : 's'} encontrado
               {total === 1 ? '' : 's'}
@@ -501,10 +485,9 @@ function LogRow({
         onClick={onClick}
         className="
           flex w-full items-center justify-between gap-3 rounded-xl
-          border border-border-subtle
-          bg-surface-card px-4 py-3.5 text-left transition
-          hover:border-vitaly-border
-          hover:bg-vitaly-light/30
+          border border-border-subtle bg-surface-card px-4 py-3.5
+          text-left transition
+          hover:border-vitaly-border hover:bg-vitaly-light/30
           focus-visible:outline-2 focus-visible:outline-offset-2
           focus-visible:outline-vitaly-primary
         "
@@ -521,7 +504,7 @@ function LogRow({
             </span>
           </div>
 
-          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-text-muted tabular-nums">
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs tabular-nums text-text-muted">
             {log.profile_name && <span>{log.profile_name} ·</span>}
             {log.acting_user_email && (
               <span className="truncate">{log.acting_user_email} ·</span>
@@ -532,7 +515,10 @@ function LogRow({
           </div>
         </div>
 
-        <ChevronRight className="h-4 w-4 shrink-0 text-text-muted" aria-hidden="true" />
+        <ChevronRight
+          className="h-4 w-4 shrink-0 text-text-muted"
+          aria-hidden="true"
+        />
       </button>
     </li>
   );
@@ -586,13 +572,13 @@ function LogDetailModal({
             value={log.acting_user_email ?? 'Não registrado'}
           />
           {log.resource_id && (
-            <Row
-              label="ID do recurso"
-              value={log.resource_id}
-              mono
-            />
+            <Row label="ID do recurso" value={log.resource_id} mono />
           )}
-          <Row label="Endereço IP" value={log.ip_address ?? 'Não registrado'} mono />
+          <Row
+            label="Endereço IP"
+            value={log.ip_address ?? 'Não registrado'}
+            mono
+          />
         </dl>
 
         <div className={buttonRowClass}>
@@ -619,12 +605,12 @@ function Row({
   mono?: boolean;
 }) {
   return (
-    <div className="flex justify-between gap-3 border-b border-[var(--color-border-subtle)] pb-2 last:border-b-0">
-      <dt className="text-xs font-medium uppercase tracking-wide text-[var(--color-text-muted)]">
+    <div className="flex justify-between gap-3 border-b border-border-subtle pb-2 last:border-b-0">
+      <dt className="text-xs font-medium uppercase tracking-wide text-text-muted">
         {label}
       </dt>
       <dd
-        className={`text-right text-sm font-medium text-[var(--color-text-main)] ${
+        className={`text-right text-sm font-medium text-text-main ${
           mono ? 'break-all font-mono text-xs' : ''
         }`}
       >
