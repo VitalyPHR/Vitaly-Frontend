@@ -1,4 +1,4 @@
-import { useState, useRef, type FormEvent, type ChangeEvent } from 'react';
+import { useState, useRef, type ChangeEvent } from 'react';
 import { Upload, FileUp, X } from 'lucide-react';
 
 import { Modal } from '@/components/ui/Modal';
@@ -11,7 +11,7 @@ import {
   primaryButtonClass,
 } from '@/components/ui/formStyles';
 import { useUploadDocument } from '@/hooks/useDocuments';
-import type { DocumentType, MedicalDocument } from '@/types';
+import type { DocumentType } from '@/types';
 
 interface DocumentUploadModalProps {
   profileId: string;
@@ -94,7 +94,7 @@ export function DocumentUploadModal({
     }
 
     try {
-      const created = await uploadMutation.mutateAsync({
+      await uploadMutation.mutateAsync({
         profile: profileId,
         document_type: documentType,
         title: title.trim(),

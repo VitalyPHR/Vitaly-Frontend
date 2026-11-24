@@ -52,7 +52,6 @@ export interface UpdateEmergencyProfilePayload {
   blood_type?: BloodType | null;
   weight_kg?: string | number | null;
   is_organ_donor?: boolean;
-  allergies_list?: string | null;
   continuous_medications?: string | null;
   surgical_history?: string | null;
   additional_notes?: string | null;

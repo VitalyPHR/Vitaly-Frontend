@@ -3,18 +3,12 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
-  Pill,
   Pencil,
   Pause,
   Play,
   Trash2,
-  Clock,
-  User,
-  Calendar,
   AlertTriangle,
-  CheckCircle2,
   XCircle,
-  Package,
 } from 'lucide-react';
 
 import {
@@ -28,7 +22,6 @@ import {
   useTreatmentSchedules,
   useTreatmentSchedulesPaginated,
 } from '@/hooks/useTreatmentSchedules';
-import { useProfileInteractions } from '@/hooks/useProfileInteractions';
 import { useProfile } from '@/hooks/useProfile';
 import { ROUTE_PATHS } from '@/routes/routePaths';
 import { Modal } from '@/components/ui/Modal';
@@ -50,7 +43,6 @@ import type {
   TreatmentStatus,
   TreatmentSchedule,
   TreatmentStockStatus,
-  MedicationInteraction,
 } from '@/types';
 import { SourceDocumentLink } from '@/components/documents/SourceDocumentLink';
 import { MedicationInteractionAlert } from '@/components/treatments/MedicationInteractionAlert';
@@ -729,85 +721,6 @@ function StockSection({
           <span>Estoque esgotado. Reponha antes de continuar o tratamento.</span>
         </div>
       )}
-    </section>
-  );
-}
-
-function InteractionsInline({
-  interactions,
-  name,
-}: {
-  interactions: MedicationInteraction[];
-  name: string;
-}) {
-  const hasCritical = interactions.some(
-    (i) => i.severity === 'GRAVE' || i.severity === 'MODERADA',
-  );
-
-  const tone = hasCritical
-    ? 'border-red-200 bg-red-50/50'
-    : 'border-amber-200 bg-amber-50/50';
-
-  return (
-    <section className={`mb-4 rounded-2xl border-2 p-4 sm:p-5 ${tone}`}>
-      <header className="mb-3 flex items-start gap-3">
-        <span
-          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
-            hasCritical
-              ? 'bg-red-100 text-red-700'
-              : 'bg-amber-100 text-amber-800'
-          }`}
-        >
-          <AlertTriangle className="h-4 w-4" />
-        </span>
-        <div>
-          <h2 className="text-sm font-bold text-[var(--color-text-main)]">
-            {name} interage com outros medicamentos
-          </h2>
-          <p className="text-xs text-[var(--color-text-muted)]">
-            Consulte um profissional antes de combinar.
-          </p>
-        </div>
-      </header>
-
-      <ul className="space-y-2">
-        {interactions.map((inter) => {
-          const other =
-            inter.medication_a_name === name
-              ? inter.medication_b_name
-              : inter.medication_a_name;
-
-          const sevTone =
-            inter.severity === 'GRAVE'
-              ? 'bg-red-100 text-red-700'
-              : inter.severity === 'MODERADA'
-              ? 'bg-amber-100 text-amber-800'
-              : 'bg-blue-100 text-blue-800';
-
-          return (
-            <li
-              key={inter.id}
-              className="rounded-xl border border-[var(--color-border-subtle)] bg-white p-3 text-sm"
-            >
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-semibold text-[var(--color-text-main)]">
-                  ↔ {other}
-                </span>
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${sevTone}`}
-                >
-                  {inter.severity}
-                </span>
-              </div>
-              {inter.description && (
-                <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-                  {inter.description}
-                </p>
-              )}
-            </li>
-          );
-        })}
-      </ul>
     </section>
   );
 }

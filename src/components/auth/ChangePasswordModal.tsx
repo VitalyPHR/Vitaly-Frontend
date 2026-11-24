@@ -11,6 +11,8 @@ import {
   primaryButtonClass,
 } from '@/components/ui/formStyles';
 import { useChangePassword } from '@/hooks/useChangePassword';
+import { useAuth } from '@/hooks/useAuth';
+import { authErrorMessage } from '@/features/auth/authError';
 
 const MIN_LENGTH = 14;
 
@@ -24,7 +26,11 @@ export function ChangePasswordModal({
   onClose,
 }: ChangePasswordModalProps) {
   const mutation = useChangePassword();
+  const { user, fetchProfile } = useAuth();
+  const needsCurrentPassword = user?.has_usable_password !== false;
 
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [showCurrent, setShowCurrent] = useState(false);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showNew, setShowNew] = useState(false);
@@ -33,6 +39,8 @@ export function ChangePasswordModal({
   const [success, setSuccess] = useState(false);
 
   const reset = () => {
+    setCurrentPassword('');
+    setShowCurrent(false);
     setNewPassword('');
     setConfirmPassword('');
     setShowNew(false);
@@ -48,8 +56,12 @@ export function ChangePasswordModal({
   };
 
   const handleSubmit = async () => {
+    if (mutation.isPending) return;
     setError(null);
 
+    if (needsCurrentPassword && !currentPassword) {
+      return setError('Informe sua senha atual.');
+    }
     if (newPassword.length < MIN_LENGTH) {
       return setError(
         `A nova senha precisa ter pelo menos ${MIN_LENGTH} caracteres.`,
@@ -61,23 +73,15 @@ export function ChangePasswordModal({
 
     try {
       await mutation.mutateAsync({
+        old_password: needsCurrentPassword ? currentPassword : undefined,
         new_password1: newPassword,
         new_password2: confirmPassword,
       });
+      void fetchProfile().catch(() => undefined);
       setSuccess(true);
       setTimeout(() => handleClose(), 1800);
-    } catch (err: unknown) {
-      const data = (err as {
-        response?: { data?: Record<string, unknown> };
-      })?.response?.data;
-
-      let msg = 'Não foi possível alterar a senha. Tente novamente.';
-      if (data && typeof data === 'object') {
-        const firstKey = Object.keys(data)[0];
-        const v = data[firstKey];
-        msg = Array.isArray(v) ? String(v[0]) : String(v);
-      }
-      setError(msg);
+    } catch (error) {
+      setError(authErrorMessage(error, 'Não foi possível alterar a senha. Tente novamente.'));
     }
   };
 
@@ -101,11 +105,22 @@ export function ChangePasswordModal({
             Senha alterada com sucesso
           </h3>
           <p className="text-sm text-[var(--color-text-muted)]">
-            Você pode continuar usando o Vitaly normalmente.
+            Use a nova senha quando precisar entrar novamente.
           </p>
         </div>
       ) : (
         <div className="space-y-4">
+          {needsCurrentPassword && (
+            <PasswordField
+              id="cp-current"
+              label="Senha atual"
+              value={currentPassword}
+              onChange={setCurrentPassword}
+              show={showCurrent}
+              onToggle={() => setShowCurrent((visible) => !visible)}
+              autoComplete="current-password"
+            />
+          )}
           <PasswordField
             id="cp-new"
             label="Nova senha"
@@ -154,7 +169,7 @@ export function ChangePasswordModal({
             </p>
           )}
 
-          {error && <div className={errorClass}>{error}</div>}
+          {error && <div role="alert" className={errorClass}>{error}</div>}
 
           <div className={buttonRowClass}>
             <button
