@@ -56,10 +56,11 @@ export const publicRoutes: RouteConfig[] = [
   element: <PrivacyPage />,
   },
   { path: ROUTE_PATHS.CAREGIVER_ACCEPT, element: <AcceptInvitePage /> },
-  // Rotas de teste (podem ser removidas em prod)
-  { path: '/test', element: <TestPage /> },
-  { path: '/test/theme-toggle', element: <ThemeTest /> },
-  { path: '/test/auth', element: <TestAuthPage /> },
+  ...(import.meta.env.DEV ? [
+    { path: '/test', element: <TestPage /> },
+    { path: '/test/theme-toggle', element: <ThemeTest /> },
+    { path: '/test/auth', element: <TestAuthPage /> },
+  ] : []),
 ];
 
 // --- ROTAS PRIVADAS (exigem autenticação) ---

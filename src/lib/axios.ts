@@ -3,6 +3,7 @@ import axios, {
   type AxiosInstance,
   type InternalAxiosRequestConfig,
 } from 'axios';
+import { matchPath } from 'react-router-dom';
 import { PUBLIC_ROUTE_PATHS } from '@/routes/routePaths';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
@@ -50,7 +51,7 @@ async function forceCleanupAndRedirect() {
   }
 
   const currentPath = window.location.pathname;
-  const isPublic = PUBLIC_ROUTE_PATHS.some((p) => currentPath.startsWith(p));
+  const isPublic = PUBLIC_ROUTE_PATHS.some((path) => matchPath(path, currentPath));
 
   if (!isPublic) {
     window.location.replace('/login');
