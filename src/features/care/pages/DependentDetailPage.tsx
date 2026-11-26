@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Pencil } from 'lucide-react';
+import { ArrowLeft, Pencil, Eye, ShieldCheck, HeartHandshake } from 'lucide-react';
 
 import { useDependent } from '@/hooks/useDependents';
+import { useCaregiverDependents } from '@/hooks/useCaregiverDependents';
 import { useProfile } from '@/hooks/useProfile';
 import { ROUTE_PATHS } from '@/routes/routePaths';
 
@@ -12,6 +13,12 @@ import { CaregiversTab } from '@/components/caregiver/tabs/CaregiversTab';
 import { VaccinationsTab } from '@/components/caregiver/tabs/VaccinationsTab';
 import { ExamsTab } from '@/components/caregiver/tabs/ExamsTab';
 import { EmergencyTab } from '@/components/caregiver/tabs/EmergencyTab';
+
+import type { CaregiverPermission } from '@/types';
+
+// ─────────────────────────────────────────────────────────────
+// Types e constantes
+// ─────────────────────────────────────────────────────────────
 
 type TabKey =
   | 'general'
@@ -25,6 +32,31 @@ const PROFILE_TYPE_LABEL: Record<string, string> = {
   DEPENDENTE_IDOSO: 'Idoso',
   TITULAR: 'Titular',
 };
+
+const SHARED_PERMISSION: Record<
+  CaregiverPermission,
+  { label: string; tone: string; Icon: typeof Eye }
+> = {
+  VISUALIZACAO: {
+    label: 'Visualização',
+    tone: 'badge-info',
+    Icon: Eye,
+  },
+  GESTAO_COMPLETA: {
+    label: 'Gestão completa',
+    tone: 'badge-success',
+    Icon: ShieldCheck,
+  },
+  APENAS_EMERGENCIA: {
+    label: 'Apenas emergência',
+    tone: 'badge-warning',
+    Icon: HeartHandshake,
+  },
+};
+
+// ─────────────────────────────────────────────────────────────
+// Helpers
+// ─────────────────────────────────────────────────────────────
 
 function formatDisplayName(name?: string | null): string {
   if (!name?.trim()) return '';
@@ -49,14 +81,31 @@ function calcAge(dateOfBirth: string): number {
   return age;
 }
 
+// ─────────────────────────────────────────────────────────────
+// Página
+// ─────────────────────────────────────────────────────────────
+
 export function DependentDetailPage() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const { data: dep, isLoading } = useDependent(id);
+  const { data: caregiverLinks } = useCaregiverDependents();
   const { setActiveProfile } = useProfile();
 
   const [activeTab, setActiveTab] = useState<TabKey>('general');
 
+  // ── Detecção de cuidador / permissão ──────────────────────
+  const sharedLink = caregiverLinks?.find(
+    (l) => l.dependent_profile === id,
+  );
+  const isShared = !!sharedLink;
+  const permission = sharedLink?.permission_level;
+
+  const canEdit = !isShared || permission === 'GESTAO_COMPLETA';
+  const canManageCaregivers = !isShared;
+  const canSeeFullRecord = !isShared || permission !== 'APENAS_EMERGENCIA';
+
+  // Sincroniza perfil ativo
   useEffect(() => {
     if (dep) {
       setActiveProfile({
@@ -70,6 +119,7 @@ export function DependentDetailPage() {
     }
   }, [dep, setActiveProfile]);
 
+  // ── Loading ───────────────────────────────────────────────
   if (isLoading || !dep) {
     return (
       <div className="space-y-4">
@@ -80,6 +130,55 @@ export function DependentDetailPage() {
     );
   }
 
+  // ── Sem permissão de ver o prontuário completo ────────────
+  if (!canSeeFullRecord) {
+    return (
+      <div className="space-y-4 pb-6 text-text-main">
+        <button
+          type="button"
+          onClick={() => navigate(ROUTE_PATHS.DEPENDENTS)}
+          className="
+            inline-flex min-h-10 items-center gap-1.5 text-xs font-semibold
+            text-vitaly-primary hover:underline sm:text-sm
+          "
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          Voltar para dependentes
+        </button>
+
+        <div
+          className="
+            clinical-panel flex flex-col items-center gap-3 rounded-xl
+            border border-border-subtle bg-surface-card px-6 py-10 text-center
+          "
+        >
+          <HeartHandshake className="h-10 w-10 text-amber-600" />
+          <h2 className="text-base font-semibold tracking-tight text-text-main">
+            Acesso restrito
+          </h2>
+          <p className="max-w-md text-xs leading-relaxed text-text-muted sm:text-sm">
+            Você tem permissão apenas de <strong>Emergência</strong> para este
+            dependente. Para acessar o prontuário completo, solicite ao
+            responsável uma alteração no nível de acesso.
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate(ROUTE_PATHS.EMERGENCY_PROFILE)}
+            className="
+              mt-2 inline-flex min-h-10 items-center gap-1.5 rounded-xl
+              bg-vitaly-primary px-4 py-2
+              text-xs font-semibold text-white transition
+              hover:bg-vitaly-dark
+            "
+          >
+            Ver perfil crítico
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // ── Dados derivados ───────────────────────────────────────
   const tabs: TabItem<TabKey>[] = [
     { key: 'general', label: 'Geral' },
     { key: 'vaccinations', label: 'Vacinas' },
@@ -98,8 +197,12 @@ export function DependentDetailPage() {
       .join('')
       .toUpperCase() || '?';
 
+  const permissionMeta = permission ? SHARED_PERMISSION[permission] : null;
+  const PermissionIcon = permissionMeta?.Icon;
+
   return (
     <div className="space-y-5 pb-6 text-text-main">
+      {/* Top bar */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <button
           type="button"
@@ -113,32 +216,42 @@ export function DependentDetailPage() {
           Voltar para dependentes
         </button>
 
-        <button
-          type="button"
-          onClick={() =>
-            navigate(ROUTE_PATHS.DEPENDENT_EDIT.replace(':id', dep.id))
-          }
-          className="
-            inline-flex min-h-10 items-center gap-2 rounded-xl
-            border border-border-subtle bg-surface-card px-3.5 py-2
-            text-xs font-semibold text-text-main transition
-            hover:bg-vitaly-light
-          "
-        >
-          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-          Editar dependente
-        </button>
+        {canEdit && (
+          <button
+            type="button"
+            onClick={() =>
+              navigate(ROUTE_PATHS.DEPENDENT_EDIT.replace(':id', dep.id))
+            }
+            className="
+              inline-flex min-h-10 items-center gap-2 rounded-xl
+              border border-border-subtle bg-surface-card px-3.5 py-2
+              text-xs font-semibold text-text-main transition
+              hover:bg-vitaly-light
+            "
+          >
+            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+            Editar dependente
+          </button>
+        )}
       </div>
 
-      {/* Banner horizontal do dependente */}
+      {/* Banner do dependente */}
       <section
         aria-label="Identificação do dependente"
-        className="clinical-panel flex flex-col justify-between gap-4 rounded-xl border border-border-subtle bg-surface-card px-5 py-4 lg:flex-row lg:items-center sm:px-6"
+        className="
+          clinical-panel flex flex-col justify-between gap-4 rounded-xl
+          border border-border-subtle bg-surface-card
+          px-5 py-4 sm:px-6
+          lg:flex-row lg:items-center
+        "
       >
         <div className="flex min-w-0 items-center gap-3.5">
           <span
             aria-hidden="true"
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-vitaly-light text-base font-bold text-vitaly-primary"
+            className="
+              flex h-12 w-12 shrink-0 items-center justify-center
+              rounded-full bg-vitaly-light text-base font-bold text-vitaly-primary
+            "
           >
             {initials}
           </span>
@@ -147,13 +260,32 @@ export function DependentDetailPage() {
               <h1 className="truncate text-lg font-bold tracking-tight capitalize text-text-main sm:text-xl">
                 {displayName}
               </h1>
-              <span className="inline-flex items-center rounded-full bg-vitaly-light px-2.5 py-0.5 text-xs font-semibold text-vitaly-dark tabular-nums">
+              <span
+                className="
+                  inline-flex items-center rounded-full bg-vitaly-light
+                  px-2.5 py-0.5 text-xs font-semibold
+                  text-vitaly-dark tabular-nums
+                "
+              >
                 {PROFILE_TYPE_LABEL[dep.profile_type] ?? dep.profile_type} ·{' '}
                 {calcAge(dep.date_of_birth)} anos
               </span>
+              {isShared && permissionMeta && PermissionIcon && (
+                <span
+                  className={`
+                    inline-flex items-center gap-1 rounded-full
+                    px-2.5 py-0.5 text-xs font-semibold ${permissionMeta.tone}
+                  `}
+                >
+                  <PermissionIcon className="h-3 w-3" aria-hidden="true" />
+                  {permissionMeta.label}
+                </span>
+              )}
             </div>
             <p className="mt-0.5 text-xs text-text-muted">
-              Prontuário individual do dependente
+              {isShared
+                ? 'Prontuário compartilhado · você é cuidador'
+                : 'Prontuário individual do dependente'}
             </p>
           </div>
         </div>
@@ -202,7 +334,25 @@ export function DependentDetailPage() {
         <EmergencyTab profileId={dep.id} />
       </TabPanel>
       <TabPanel tabKey="caregivers" activeKey={activeTab}>
-        <CaregiversTab profileId={dep.id} />
+        {canManageCaregivers ? (
+          <CaregiversTab profileId={dep.id} />
+        ) : (
+          <div
+            className="
+              clinical-panel flex flex-col items-center gap-2 rounded-xl
+              border border-border-subtle bg-surface-card px-6 py-10 text-center
+            "
+          >
+            <h2 className="text-base font-semibold tracking-tight text-text-main">
+              Gestão de cuidadores
+            </h2>
+            <p className="max-w-sm text-xs leading-relaxed text-text-muted sm:text-sm">
+              A gestão dos cuidadores deste dependente é feita pelo responsável
+              pelo perfil. Você pode consultar os dados de saúde nas outras
+              abas.
+            </p>
+          </div>
+        )}
       </TabPanel>
     </div>
   );
