@@ -27,25 +27,25 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseStyles =
-      'inline-flex items-center justify-center font-semibold rounded-xl transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed select-none';
+      'clinical-button inline-flex items-center justify-center font-semibold rounded-xl transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50 disabled:cursor-not-allowed select-none';
 
     const variants = {
       primary:
-        'bg-teal-600 hover:bg-teal-700 text-white shadow-sm hover:shadow focus:ring-teal-500 active:scale-[0.98]',
+        'clinical-primary text-white shadow-sm',
       secondary:
-        'bg-emerald-100 hover:bg-emerald-200 text-emerald-800 focus:ring-emerald-500',
+        'bg-vitaly-light hover:bg-surface-bg text-vitaly-dark',
       outline:
-        'border border-slate-300 hover:bg-slate-100 text-slate-700 focus:ring-slate-400',
+        'border border-border-subtle hover:bg-vitaly-light text-text-main',
       ghost:
-        'bg-transparent hover:bg-slate-100 text-slate-600 hover:text-slate-900 focus:ring-slate-300',
+        'bg-transparent hover:bg-vitaly-light text-text-muted hover:text-text-main',
       danger:
-        'bg-red-600 hover:bg-red-700 text-white shadow-sm focus:ring-red-500 active:scale-[0.98]',
+        'bg-red-700 hover:bg-red-800 text-white shadow-sm',
     };
 
     const sizes = {
-      sm: 'text-xs px-3 py-1.5 gap-1.5',
-      md: 'text-sm px-4 py-2.5 gap-2',
-      lg: 'text-base px-6 py-3.5 gap-2.5',
+      sm: 'min-h-11 text-sm px-3 py-2 gap-1.5',
+      md: 'min-h-12 text-sm px-4 py-3 gap-2',
+      lg: 'min-h-14 text-base px-6 py-3.5 gap-2.5',
     };
 
     return (

@@ -1,24 +1,24 @@
-import { useState, type FormEvent } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import {
-  ArrowLeft,
-  Mail,
-  Pencil,
-  Shield,
-  Trash2,
-  UserPlus,
-  Users,
-  X,
-} from 'lucide-react';
+import { ArrowLeft, Pencil } from 'lucide-react';
 
 import { useDependent } from '@/hooks/useDependents';
-import {
-  useCaregivers,
-  useInviteCaregiver,
-  useRevokeCaregiver,
-} from '@/hooks/useCaregivers';
+import { useProfile } from '@/hooks/useProfile';
 import { ROUTE_PATHS } from '@/routes/routePaths';
-import type { CaregiverPermission } from '@/types';
+
+import { Tabs, TabPanel, type TabItem } from '@/components/ui/Tabs';
+import { GeneralTab } from '@/components/caregiver/tabs/GeneralTab';
+import { CaregiversTab } from '@/components/caregiver/tabs/CaregiversTab';
+import { VaccinationsTab } from '@/components/caregiver/tabs/VaccinationsTab';
+import { ExamsTab } from '@/components/caregiver/tabs/ExamsTab';
+import { EmergencyTab } from '@/components/caregiver/tabs/EmergencyTab';
+
+type TabKey =
+  | 'general'
+  | 'vaccinations'
+  | 'exams'
+  | 'emergency'
+  | 'caregivers';
 
 const PROFILE_TYPE_LABEL: Record<string, string> = {
   DEPENDENTE_CRIANCA: 'Criança',
@@ -26,398 +26,184 @@ const PROFILE_TYPE_LABEL: Record<string, string> = {
   TITULAR: 'Titular',
 };
 
-const PERMISSION_LABEL: Record<CaregiverPermission, string> = {
-  VISUALIZACAO: 'Visualização',
-  GESTAO_COMPLETA: 'Gestão completa',
-  APENAS_EMERGENCIA: 'Apenas emergência',
-};
+function formatDisplayName(name?: string | null): string {
+  if (!name?.trim()) return '';
+  const lowerPrepositions = new Set(['da', 'de', 'do', 'das', 'dos', 'e']);
+  return name
+    .trim()
+    .split(/\s+/)
+    .map((word, index) => {
+      const lower = word.toLocaleLowerCase('pt-BR');
+      if (index > 0 && lowerPrepositions.has(lower)) return lower;
+      return lower.charAt(0).toLocaleUpperCase('pt-BR') + lower.slice(1);
+    })
+    .join(' ');
+}
 
-const STATUS_LABEL: Record<string, string> = {
-  PENDENTE: 'Pendente',
-  ATIVO: 'Ativo',
-  REVOGADO: 'Revogado',
-};
-
-const STATUS_TONE: Record<string, string> = {
-  PENDENTE: 'bg-amber-50 text-amber-700',
-  ATIVO: 'bg-emerald-50 text-emerald-700',
-  REVOGADO: 'bg-red-50 text-red-700',
-};
+function calcAge(dateOfBirth: string): number {
+  const dob = new Date(dateOfBirth);
+  const now = new Date();
+  let age = now.getFullYear() - dob.getFullYear();
+  const m = now.getMonth() - dob.getMonth();
+  if (m < 0 || (m === 0 && now.getDate() < dob.getDate())) age--;
+  return age;
+}
 
 export function DependentDetailPage() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const { data: dep, isLoading } = useDependent(id);
-  const { data: caregivers } = useCaregivers(id);
+  const { setActiveProfile } = useProfile();
 
-  const inviteMutation = useInviteCaregiver();
-  const revokeMutation = useRevokeCaregiver();
+  const [activeTab, setActiveTab] = useState<TabKey>('general');
 
-  const [inviteOpen, setInviteOpen] = useState(false);
-  const [inviteEmail, setInviteEmail] = useState('');
-  const [invitePermission, setInvitePermission] =
-    useState<CaregiverPermission>('VISUALIZACAO');
-  const [inviteError, setInviteError] = useState<string | null>(null);
+  useEffect(() => {
+    if (dep) {
+      setActiveProfile({
+        id: dep.id,
+        full_name: dep.full_name,
+        profile_type: dep.profile_type,
+        gender_biologic: dep.gender_biologic,
+        date_of_birth: dep.date_of_birth,
+        view_mode_preference: dep.view_mode_preference,
+      });
+    }
+  }, [dep, setActiveProfile]);
 
   if (isLoading || !dep) {
     return (
-      <div className="h-96 animate-pulse rounded-2xl bg-[var(--color-surface-card)]" />
+      <div className="space-y-4">
+        <div className="h-24 animate-pulse rounded-xl bg-surface-card" />
+        <div className="h-10 animate-pulse rounded-xl bg-surface-card" />
+        <div className="h-64 animate-pulse rounded-xl bg-surface-card" />
+      </div>
     );
   }
 
-  const handleInvite = async (e: FormEvent) => {
-    e.preventDefault();
-    setInviteError(null);
-    try {
-      await inviteMutation.mutateAsync({
-        dependent_profile_id: dep.id,
-        caregiver_email: inviteEmail,
-        permission_level: invitePermission,
-      });
-      setInviteOpen(false);
-      setInviteEmail('');
-      setInvitePermission('VISUALIZACAO');
-    } catch (err: unknown) {
-      const msg =
-        (err as { response?: { data?: { detail?: string } } })?.response?.data
-          ?.detail ?? 'Erro ao enviar convite. Verifique o email.';
-      setInviteError(msg);
-    }
-  };
+  const tabs: TabItem<TabKey>[] = [
+    { key: 'general', label: 'Geral' },
+    { key: 'vaccinations', label: 'Vacinas' },
+    { key: 'exams', label: 'Exames' },
+    { key: 'emergency', label: 'Emergência' },
+    { key: 'caregivers', label: 'Cuidadores' },
+  ];
 
-  const handleRevoke = (linkId: string, name: string) => {
-    if (!window.confirm(`Revogar acesso de ${name}?`)) return;
-    revokeMutation.mutate(linkId);
-  };
-
-  const activeCaregivers = caregivers?.filter((c) => c.status === 'ATIVO') ?? [];
-  const pendingCaregivers =
-    caregivers?.filter((c) => c.status === 'PENDENTE') ?? [];
+  const displayName = formatDisplayName(dep.full_name);
+  const initials =
+    dep.full_name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((n) => n[0])
+      .join('')
+      .toUpperCase() || '?';
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <button
-        type="button"
-        onClick={() => navigate(ROUTE_PATHS.DEPENDENTS)}
-        className="
-          mb-4 inline-flex items-center gap-1.5 text-xs font-semibold
-          text-[var(--color-vitaly-primary)] hover:underline
-        "
-      >
-        <ArrowLeft className="h-3.5 w-3.5" />
-        Voltar para dependentes
-      </button>
-
-      {/* Card do dependente */}
-      <div
-        className="
-          mb-5 overflow-hidden rounded-2xl
-          border border-[var(--color-border-subtle)]
-          bg-[var(--color-surface-card)]
-        "
-      >
-        <div
-          className="h-24 bg-gradient-to-br from-[var(--color-vitaly-primary)] to-[var(--color-vitaly-dark)]"
-          aria-hidden
-        />
-        <div className="px-6 pb-6">
-          <div className="-mt-12 flex flex-wrap items-end justify-between gap-4">
-            <div className="flex items-end gap-4">
-              <span
-                className="
-                  flex h-20 w-20 items-center justify-center rounded-2xl
-                  border-4 border-[var(--color-surface-card)]
-                  bg-[var(--color-vitaly-light)]
-                  text-3xl font-bold text-[var(--color-vitaly-dark)]
-                  shadow-sm
-                "
-              >
-                {dep.full_name[0]?.toUpperCase() ?? '?'}
-              </span>
-              <div className="pb-2">
-                <h1 className="text-xl font-bold text-[var(--color-text-main)]">
-                  {dep.full_name}
-                </h1>
-                <p className="text-sm text-[var(--color-text-muted)]">
-                  {PROFILE_TYPE_LABEL[dep.profile_type] ?? dep.profile_type} ·{' '}
-                  {new Date(dep.date_of_birth).toLocaleDateString('pt-BR')}
-                </p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() =>
-                navigate(ROUTE_PATHS.DEPENDENT_EDIT.replace(':id', dep.id))
-              }
-              className="
-                inline-flex items-center gap-2 rounded-xl border
-                border-[var(--color-border-subtle)] px-4 py-2
-                text-sm font-semibold text-[var(--color-text-main)]
-                transition hover:border-[var(--color-vitaly-border)]
-                hover:bg-[var(--color-vitaly-light)]/40
-              "
-            >
-              <Pencil className="h-4 w-4" />
-              Editar
-            </button>
-          </div>
-
-          <div className="mt-6 grid gap-4 border-t border-[var(--color-border-subtle)] pt-5 sm:grid-cols-2">
-            <InfoRow label="CPF" value={dep.cpf ?? 'Não informado'} />
-            <InfoRow
-              label="Gênero"
-              value={dep.gender_biologic === 'M' ? 'Masculino' : 'Feminino'}
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Cuidadores */}
-      <div
-        className="
-          rounded-2xl border border-[var(--color-border-subtle)]
-          bg-[var(--color-surface-card)]
-        "
-      >
-        <div className="flex items-center justify-between gap-3 border-b border-[var(--color-border-subtle)] p-5">
-          <div className="flex items-center gap-3">
-            <span
-              className="
-                flex h-10 w-10 items-center justify-center rounded-xl
-                bg-[var(--color-vitaly-light)] text-[var(--color-vitaly-primary)]
-              "
-            >
-              <Users className="h-5 w-5" />
-            </span>
-            <div>
-              <h2 className="text-base font-bold text-[var(--color-text-main)]">
-                Cuidadores
-              </h2>
-              <p className="text-xs text-[var(--color-text-muted)]">
-                Pessoas autorizadas a acessar este prontuário.
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setInviteOpen(true)}
-            className="
-              inline-flex items-center gap-2 rounded-xl
-              bg-[var(--color-vitaly-primary)] px-3 py-2
-              text-xs font-bold text-white transition
-              hover:bg-[var(--color-vitaly-dark)]
-            "
-          >
-            <UserPlus className="h-3.5 w-3.5" />
-            Convidar
-          </button>
-        </div>
-
-        {/* Conteúdo */}
-        <div className="p-5">
-          {!caregivers || caregivers.length === 0 ? (
-            <div className="py-6 text-center">
-              <Shield className="mx-auto mb-2 h-8 w-8 text-[var(--color-text-muted)]" />
-              <p className="text-sm font-medium text-[var(--color-text-main)]">
-                Nenhum cuidador vinculado
-              </p>
-              <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-                Convide familiares ou profissionais para acompanhar este
-                dependente.
-              </p>
-            </div>
-          ) : (
-            <ul className="divide-y divide-[var(--color-border-subtle)]">
-              {[...activeCaregivers, ...pendingCaregivers].map((c) => (
-                <li
-                  key={c.id}
-                  className="flex flex-wrap items-center justify-between gap-3 py-3"
-                >
-                  <div className="flex items-center gap-3">
-                    <span
-                      className="
-                        flex h-10 w-10 items-center justify-center
-                        rounded-full bg-[var(--color-surface-bg)]
-                        text-sm font-bold text-[var(--color-text-muted)]
-                      "
-                    >
-                      <Mail className="h-4 w-4" />
-                    </span>
-                    <div>
-                      <p className="text-sm font-semibold text-[var(--color-text-main)]">
-                        {c.caregiver_email ?? c.invited_email ?? '—'}
-                      </p>
-                      <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-[var(--color-text-muted)]">
-                        <span>{PERMISSION_LABEL[c.permission_level]}</span>
-                        <span
-                          className={`
-                            rounded-full px-2 py-0.5 text-[10px] font-bold
-                            ${STATUS_TONE[c.status]}
-                          `}
-                        >
-                          {STATUS_LABEL[c.status] ?? c.status}
-                        </span>
-                      </p>
-                    </div>
-                  </div>
-
-                  {c.status !== 'REVOGADO' && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleRevoke(
-                          c.id,
-                          c.caregiver_email ?? c.invited_email ?? 'este cuidador',
-                        )
-                      }
-                      disabled={revokeMutation.isPending}
-                      className="
-                        inline-flex items-center gap-1.5 rounded-lg
-                        border border-[var(--color-border-subtle)]
-                        px-3 py-1.5 text-xs font-semibold
-                        text-[var(--color-sos)] transition
-                        hover:border-red-200 hover:bg-red-50
-                        disabled:opacity-50
-                      "
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      Revogar
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </div>
-
-      {/* Modal de convite */}
-      {inviteOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-          onMouseDown={(e) => e.target === e.currentTarget && setInviteOpen(false)}
+    <div className="space-y-5 pb-6 text-text-main">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <button
+          type="button"
+          onClick={() => navigate(ROUTE_PATHS.DEPENDENTS)}
+          className="
+            inline-flex min-h-10 items-center gap-1.5 text-xs font-semibold
+            text-vitaly-primary hover:underline sm:text-sm
+          "
         >
-          <div className="w-full max-w-md rounded-2xl bg-[var(--color-surface-card)] p-6 shadow-xl">
-            <div className="mb-4 flex items-start justify-between gap-3">
-              <div>
-                <h3 className="text-lg font-bold text-[var(--color-text-main)]">
-                  Convidar cuidador
-                </h3>
-                <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-                  Envie um convite por email. A pessoa receberá um link para
-                  aceitar.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setInviteOpen(false)}
-                className="rounded-lg p-1 text-[var(--color-text-muted)] hover:bg-[var(--color-surface-bg)]"
-                aria-label="Fechar"
-              >
-                <X className="h-5 w-5" />
-              </button>
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          Voltar para dependentes
+        </button>
+
+        <button
+          type="button"
+          onClick={() =>
+            navigate(ROUTE_PATHS.DEPENDENT_EDIT.replace(':id', dep.id))
+          }
+          className="
+            inline-flex min-h-10 items-center gap-2 rounded-xl
+            border border-border-subtle bg-surface-card px-3.5 py-2
+            text-xs font-semibold text-text-main transition
+            hover:bg-vitaly-light
+          "
+        >
+          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+          Editar dependente
+        </button>
+      </div>
+
+      {/* Banner horizontal do dependente */}
+      <section
+        aria-label="Identificação do dependente"
+        className="clinical-panel flex flex-col justify-between gap-4 rounded-xl border border-border-subtle bg-surface-card px-5 py-4 lg:flex-row lg:items-center sm:px-6"
+      >
+        <div className="flex min-w-0 items-center gap-3.5">
+          <span
+            aria-hidden="true"
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-vitaly-light text-base font-bold text-vitaly-primary"
+          >
+            {initials}
+          </span>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="truncate text-lg font-bold tracking-tight capitalize text-text-main sm:text-xl">
+                {displayName}
+              </h1>
+              <span className="inline-flex items-center rounded-full bg-vitaly-light px-2.5 py-0.5 text-xs font-semibold text-vitaly-dark tabular-nums">
+                {PROFILE_TYPE_LABEL[dep.profile_type] ?? dep.profile_type} ·{' '}
+                {calcAge(dep.date_of_birth)} anos
+              </span>
             </div>
-
-            <form onSubmit={handleInvite} className="space-y-4">
-              <div>
-                <label
-                  htmlFor="invite_email"
-                  className="mb-1.5 block text-sm font-semibold text-[var(--color-text-main)]"
-                >
-                  Email do cuidador
-                </label>
-                <input
-                  id="invite_email"
-                  type="email"
-                  value={inviteEmail}
-                  onChange={(e) => setInviteEmail(e.target.value)}
-                  placeholder="exemplo@email.com"
-                  className="
-                    h-12 w-full rounded-xl border border-[var(--color-border-subtle)]
-                    bg-[var(--color-surface-bg)] px-4 text-sm
-                    text-[var(--color-text-main)] placeholder:text-[var(--color-text-muted)]
-                    focus:border-transparent focus:outline-none focus:ring-2
-                    focus:ring-[var(--color-vitaly-primary)]
-                  "
-                  required
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="permission"
-                  className="mb-1.5 block text-sm font-semibold text-[var(--color-text-main)]"
-                >
-                  Nível de permissão
-                </label>
-                <select
-                  id="permission"
-                  value={invitePermission}
-                  onChange={(e) =>
-                    setInvitePermission(e.target.value as CaregiverPermission)
-                  }
-                  className="
-                    h-12 w-full rounded-xl border border-[var(--color-border-subtle)]
-                    bg-[var(--color-surface-bg)] px-4 text-sm
-                    text-[var(--color-text-main)]
-                    focus:border-transparent focus:outline-none focus:ring-2
-                    focus:ring-[var(--color-vitaly-primary)]
-                  "
-                >
-                  <option value="VISUALIZACAO">Visualização</option>
-                  <option value="GESTAO_COMPLETA">Gestão completa</option>
-                  <option value="APENAS_EMERGENCIA">Apenas emergência</option>
-                </select>
-              </div>
-
-              {inviteError && (
-                <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-[var(--color-sos)]">
-                  {inviteError}
-                </div>
-              )}
-
-              <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row">
-                <button
-                  type="button"
-                  onClick={() => setInviteOpen(false)}
-                  className="
-                    flex-1 rounded-xl border border-[var(--color-border-subtle)]
-                    bg-[var(--color-surface-card)] px-4 py-3 text-sm font-semibold
-                    text-[var(--color-text-main)] transition
-                    hover:bg-[var(--color-vitaly-light)]/40
-                  "
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  disabled={inviteMutation.isPending}
-                  className="
-                    flex-1 rounded-xl bg-[var(--color-vitaly-primary)]
-                    px-4 py-3 text-sm font-bold text-white transition
-                    hover:bg-[var(--color-vitaly-dark)] disabled:opacity-60
-                  "
-                >
-                  {inviteMutation.isPending ? 'Enviando…' : 'Enviar convite'}
-                </button>
-              </div>
-            </form>
+            <p className="mt-0.5 text-xs text-text-muted">
+              Prontuário individual do dependente
+            </p>
           </div>
         </div>
-      )}
-    </div>
-  );
-}
 
-function InfoRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <p className="text-xs text-[var(--color-text-muted)]">{label}</p>
-      <p className="mt-1 text-sm font-medium text-[var(--color-text-main)]">
-        {value}
-      </p>
+        <dl className="grid grid-cols-1 gap-3 border-t border-border-subtle pt-3 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-border-subtle lg:border-t-0 lg:pt-0">
+          <div className="sm:px-4 lg:first:pl-0">
+            <dt className="text-xs font-medium text-text-muted">CPF</dt>
+            <dd className="mt-0.5 text-xs font-semibold text-text-main tabular-nums sm:text-sm">
+              {dep.cpf ?? 'Não informado'}
+            </dd>
+          </div>
+          <div className="sm:px-4">
+            <dt className="text-xs font-medium text-text-muted">Gênero</dt>
+            <dd className="mt-0.5 text-xs font-semibold text-text-main sm:text-sm">
+              {dep.gender_biologic === 'M' ? 'Masculino' : 'Feminino'}
+            </dd>
+          </div>
+          <div className="sm:pl-4">
+            <dt className="text-xs font-medium text-text-muted">Nascimento</dt>
+            <dd className="mt-0.5 text-xs font-semibold text-text-main tabular-nums sm:text-sm">
+              {dep.date_of_birth.split('-').reverse().join('/')}
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      {/* Abas */}
+      <Tabs
+        items={tabs}
+        value={activeTab}
+        onChange={setActiveTab}
+        ariaLabel="Seções do dependente"
+      />
+
+      {/* Conteúdo */}
+      <TabPanel tabKey="general" activeKey={activeTab}>
+        <GeneralTab profileId={dep.id} />
+      </TabPanel>
+      <TabPanel tabKey="vaccinations" activeKey={activeTab}>
+        <VaccinationsTab profileId={dep.id} />
+      </TabPanel>
+      <TabPanel tabKey="exams" activeKey={activeTab}>
+        <ExamsTab profileId={dep.id} />
+      </TabPanel>
+      <TabPanel tabKey="emergency" activeKey={activeTab}>
+        <EmergencyTab profileId={dep.id} />
+      </TabPanel>
+      <TabPanel tabKey="caregivers" activeKey={activeTab}>
+        <CaregiversTab profileId={dep.id} />
+      </TabPanel>
     </div>
   );
 }

@@ -29,7 +29,7 @@ export default function Header({ userName = "Ana", onToggleMobileSidebar }: Head
           <img 
             src={logoVitaly} 
             alt="Vitaly" 
-            className="h-14 w-auto object-contain" 
+            className="h-25 w-auto object-contain" 
           />
           <span className="hidden md:inline-block text-xs font-semibold text-slate-400 border-l border-slate-200 pl-3">
             Prontuário Digital

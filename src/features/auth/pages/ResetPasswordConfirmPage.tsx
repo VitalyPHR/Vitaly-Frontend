@@ -1,7 +1,5 @@
 import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import axios from 'axios';
 
 import { ROUTE_PATHS } from '@/routes/routePaths';
 import { useTheme } from '@/hooks/useTheme';
@@ -11,11 +9,12 @@ import { authService } from '@/services/authService';
 import { AuthPageShell } from '@/components/layout/AuthPageShell';
 import { AuthBrandPanel } from '@/components/layout/AuthBrandPanel';
 import { AuthPasswordInput, AuthButton } from '@/components/ui';
+import { authErrorMessage } from '../authError';
+import { AuthNotice, type AuthNoticeData } from '../AuthNotice';
 
 // ─────────────────────────────────────────────────────────────
 // Tipagens e utilitários
 // ─────────────────────────────────────────────────────────────
-type ToastType = 'success' | 'error';
 
 function getPasswordStrength(password: string) {
   let score = 0;
@@ -46,31 +45,6 @@ function getPasswordStrength(password: string) {
   };
 }
 
-function getErrorMessage(error: unknown) {
-  if (axios.isAxiosError(error)) {
-    const data = error.response?.data;
-
-    if (typeof data === 'string' && data.trim()) return data;
-
-    if (data && typeof data === 'object') {
-      const firstKey = Object.keys(data)[0];
-      if (firstKey) {
-        const value = (data as Record<string, unknown>)[firstKey];
-        if (Array.isArray(value) && value.length > 0) return String(value[0]);
-        if (typeof value === 'string') return value;
-      }
-    }
-
-    if (error.response?.status === 429) {
-      return 'Muitas tentativas. Tente novamente em alguns minutos.';
-    }
-
-    return error.message || 'Erro ao redefinir a senha.';
-  }
-
-  return error instanceof Error ? error.message : 'Erro ao redefinir a senha.';
-}
-
 // ─────────────────────────────────────────────────────────────
 // Componente principal
 // ─────────────────────────────────────────────────────────────
@@ -84,13 +58,10 @@ export function ResetPasswordConfirmPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
-  const [toast, setToast] = useState<{
-    message: string;
-    type: ToastType;
-  } | null>(null);
+  const [toast, setToast] = useState<AuthNoticeData | null>(null);
 
   useEffect(() => {
-    if (!toast) return;
+    if (toast?.type !== 'success') return;
     const timer = window.setTimeout(() => setToast(null), 4000);
     return () => window.clearTimeout(timer);
   }, [toast]);
@@ -107,6 +78,7 @@ export function ResetPasswordConfirmPage() {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (isLoading) return;
 
     if (!token) {
       setToast({
@@ -137,6 +109,7 @@ export function ResetPasswordConfirmPage() {
       return;
     }
 
+    setToast(null);
     setIsLoading(true);
 
     try {
@@ -152,7 +125,7 @@ export function ResetPasswordConfirmPage() {
         type: 'success',
       });
     } catch (error: unknown) {
-      setToast({ message: getErrorMessage(error), type: 'error' });
+      setToast({ message: authErrorMessage(error, 'Não foi possível redefinir a senha. Tente novamente.'), type: 'error' });
     } finally {
       setIsLoading(false);
     }
@@ -359,32 +332,7 @@ export function ResetPasswordConfirmPage() {
       </AuthPageShell>
 
       {/* ═══════════════════ TOAST ═══════════════════ */}
-      {toast && (
-        <motion.div
-          initial={{ opacity: 0, y: 50 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 50 }}
-          className={`
-            fixed bottom-6 right-6 z-50 flex items-center gap-3
-            rounded-2xl border px-5 py-3.5 text-sm font-medium text-white
-            shadow-2xl backdrop-blur-xl
-            ${
-              toast.type === 'success'
-                ? 'border-emerald-400/30 bg-emerald-600/90'
-                : 'border-red-400/30 bg-red-600/90'
-            }
-          `}
-        >
-          <span>{toast.message}</span>
-          <button
-            type="button"
-            onClick={() => setToast(null)}
-            className="ml-2 cursor-pointer font-bold text-white/70 hover:text-white"
-          >
-            ✕
-          </button>
-        </motion.div>
-      )}
+      <AuthNotice notice={toast} onDismiss={() => setToast(null)} />
     </>
   );
 }

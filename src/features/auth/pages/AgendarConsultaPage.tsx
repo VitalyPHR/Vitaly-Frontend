@@ -114,7 +114,7 @@ export function AgendarConsultaPage() {
   const [showConfirmation, setShowConfirmation] = useState(false);
 
   const filteredClinics = useMemo(() => {
-    let result = clinics.filter((clinic) => {
+    const result = clinics.filter((clinic) => {
       const matchesSearch =
         clinic.name.toLowerCase().includes(search.toLowerCase()) ||
         clinic.specialty.toLowerCase().includes(search.toLowerCase());

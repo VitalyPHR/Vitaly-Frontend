@@ -1,5 +1,4 @@
 import { useNavigate } from 'react-router-dom';
-import { ROUTE_PATHS } from '@/routes/routePaths';
 import { Button } from '@/components/ui/Button';
 
 export function PrivacyPage() {

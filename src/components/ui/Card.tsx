@@ -7,7 +7,7 @@ export const Card = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
     <div
       ref={ref}
       className={cn(
-        'bg-white rounded-2xl border border-slate-200/80 shadow-sm transition-all duration-200 hover:shadow-md',
+        'clinical-panel bg-surface-card rounded-2xl border border-border-subtle',
         className
       )}
       {...props}
@@ -20,7 +20,7 @@ export const CardHeader = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivEleme
   ({ className, ...props }, ref) => (
     <div
       ref={ref}
-      className={cn('p-6 border-b border-slate-100 flex flex-col space-y-1.5', className)}
+      className={cn('p-6 border-b border-border-subtle flex flex-col space-y-1.5', className)}
       {...props}
     />
   )
@@ -31,7 +31,7 @@ export const CardTitle = forwardRef<HTMLHeadingElement, HTMLAttributes<HTMLHeadi
   ({ className, ...props }, ref) => (
     <h3
       ref={ref}
-      className={cn('text-lg font-bold text-slate-900 tracking-tight', className)}
+      className={cn('text-lg font-semibold text-text-main tracking-tight', className)}
       {...props}
     />
   )

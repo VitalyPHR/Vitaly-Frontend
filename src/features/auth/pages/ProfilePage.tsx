@@ -1,518 +1,690 @@
+﻿import { useState, type FormEvent, type ReactNode } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
+import { Link, generatePath } from 'react-router-dom';
+import {
+  ArrowRight,
+  ChevronRight,
+  Pencil,
+  Plus,
+  Save,
+} from 'lucide-react';
+import { useAuth } from '@/hooks/useAuth';
+import { useProfile } from '@/hooks/useProfile';
+import { useDependents } from '@/hooks/useDependents';
+import { useTheme } from '@/hooks/useTheme';
+import { profileService } from '@/services/profileService';
+import { qk } from '@/lib/queryKeys';
+import { ROUTE_PATHS } from '@/routes/routePaths';
+import type { User as AuthUser } from '@/contexts/AuthContext';
+import { ChangePasswordModal } from '@/components/auth/ChangePasswordModal';
+import type { Profile, ProfileSummary, UpdateProfilePayload } from '@/types';
+import { PreferenceSwitch } from '@/components/ui/PreferenceSwitch';
 
-import Header from "@/components/Header";
-import { useState } from "react";
-
-type Dependent = {
-  id: number;
-  name: string;
-  relationship: string;
-  birthDate: string;
-  email: string;
-  status: "Ativo" | "Pendente";
+const panel =
+  'clinical-panel rounded-xl border border-border-subtle bg-surface-card';
+const focus =
+  'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-vitaly-primary';
+const input = `min-h-11 w-full rounded-xl border border-border-subtle bg-surface-bg px-4 py-2.5 text-sm text-text-main ${focus}`;
+const primary = `inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-vitaly-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-vitaly-dark disabled:cursor-wait disabled:opacity-60 ${focus}`;
+const secondary = `inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-border-subtle px-3.5 py-2 text-xs font-semibold transition hover:bg-vitaly-light disabled:opacity-60 sm:text-sm ${focus}`;
+const dependentLabels: Record<string, string> = {
+  DEPENDENTE_CRIANCA: 'Dependente · criança',
+  DEPENDENTE_IDOSO: 'Dependente · idoso',
 };
 
+function formatDisplayName(name?: string | null): string {
+  if (!name?.trim()) return '';
+  const lowerPrepositions = new Set(['da', 'de', 'do', 'das', 'dos', 'e']);
+  return name
+    .trim()
+    .split(/\s+/)
+    .map((word, index) => {
+      const lower = word.toLocaleLowerCase('pt-BR');
+      if (index > 0 && lowerPrepositions.has(lower)) return lower;
+      return lower.charAt(0).toLocaleUpperCase('pt-BR') + lower.slice(1);
+    })
+    .join(' ');
+}
+
+function initials(name: string) {
+  return (
+    name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join('')
+      .toUpperCase() || '?'
+  );
+}
+function formatDate(value: string | null | undefined) {
+  if (!value) return 'Não informado';
+  const date = new Date(value.length === 10 ? `${value}T12:00:00` : value);
+  return Number.isNaN(date.getTime())
+    ? 'Não informado'
+    : date.toLocaleDateString('pt-BR');
+}
+function maskCpf(value: string | null) {
+  const digits = value?.replace(/\D/g, '') ?? '';
+  return digits.length === 11
+    ? `${digits.slice(0, 3)}.***.***-${digits.slice(-2)}`
+    : 'Não informado';
+}
+
 export function ProfilePage() {
-  const [showModal, setShowModal] = useState(false);
-  const [selectedDependent, setSelectedDependent] =
-    useState<Dependent | null>(null);
-
-  const [dependents, setDependents] = useState<Dependent[]>([
-    {
-      id: 1,
-      name: "Maria Silva",
-      relationship: "Mãe",
-      birthDate: "12/05/1958",
-      email: "maria@email.com",
-      status: "Ativo",
-    },
-    {
-      id: 2,
-      name: "Pedro Augusto",
-      relationship: "Filho",
-      birthDate: "18/08/2015",
-      email: "pedro@email.com",
-      status: "Ativo",
-    },
-  ]);
-
-  const [form, setForm] = useState({
-    name: "",
-    relationship: "",
-    birthDate: "",
-    email: "",
+  const { user } = useAuth();
+  const { setActiveProfile } = useProfile();
+  const { isDark, isElderly, toggleDarkMode, toggleElderlyMode } = useTheme();
+  const [passwordModalOpen, setPasswordModalOpen] = useState(false);
+  const queryClient = useQueryClient();
+  const profileKey = ['profiles', 'me', user?.id] as const;
+  const profileQuery = useQuery({
+    queryKey: profileKey,
+    queryFn: profileService.getMyProfile,
+    enabled: !!user,
   });
-
-  function handleAddDependent(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-
-    const dependent: Dependent = {
-      id: Date.now(),
-      name: form.name,
-      relationship: form.relationship,
-      birthDate: form.birthDate
-        ? new Date(`${form.birthDate}T12:00:00`).toLocaleDateString("pt-BR")
-        : "",
-      email: form.email,
-      status: "Ativo",
-    };
-
-    setDependents((current) => [...current, dependent]);
-    setForm({
-      name: "",
-      relationship: "",
-      birthDate: "",
-      email: "",
-    });
-    setShowModal(false);
-  }
+  const dependents = useDependents();
+  const [editing, setEditing] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const update = useMutation({
+    mutationFn: (payload: UpdateProfilePayload) =>
+      profileService.updateMyProfile(payload),
+    onSuccess: (profile) => {
+      queryClient.setQueryData(profileKey, profile);
+      queryClient.setQueryData<AuthUser & { profile?: ProfileSummary | null }>(
+        qk.authProfile,
+        (current) =>
+          current
+            ? {
+                ...current,
+                profile: {
+                  id: profile.id,
+                  full_name: profile.full_name,
+                  profile_type: profile.profile_type,
+                  gender_biologic: profile.gender_biologic,
+                  date_of_birth: profile.date_of_birth,
+                  view_mode_preference: profile.view_mode_preference,
+                },
+              }
+            : current
+      );
+      setEditing(false);
+      setSaved(true);
+    },
+  });
+  const profile = profileQuery.data;
 
   return (
-    <div className="min-h-screen bg-[#f5f7fa] text-slate-700">
-
-      {/* Cabeçalho */}
-     <Header />
-
-      <main className="mx-auto max-w-[1500px] p-4 md:p-7">
-
-        {/* Título */}
-        <div className="mb-6">
-          <h1 className="text-2xl font-semibold text-slate-800">
-            Meu Perfil
-          </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Gerencie seus dados pessoais e os prontuários dos seus dependentes.
-          </p>
-        </div>
-
-        {/* Informações do titular */}
-        <section className="mb-6 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-
-          <div className="h-24 bg-gradient-to-r from-teal-700 to-teal-500" />
-
-          <div className="px-5 pb-6 md:px-8">
-
-            <div className="-mt-12 flex flex-wrap items-end justify-between gap-4">
-
-              <div className="flex items-end gap-4">
-                <div className="flex h-24 w-24 items-center justify-center rounded-full border-4 border-white bg-teal-100 text-3xl font-semibold text-teal-800 shadow-sm">
-                  O
-                </div>
-
-                <div className="pb-2">
-                  <h2 className="text-xl font-semibold text-slate-800">
-                    Otávio Augusto Soares Toniolo
-                  </h2>
-                  <p className="text-sm text-slate-500">
-                    Titular da conta
-                  </p>
-                </div>
-              </div>
-
-              <button className="mb-2 rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50">
-                ✎ Editar perfil
-              </button>
-            </div>
-
-            <div className="mt-7 grid gap-5 border-t border-slate-100 pt-6 sm:grid-cols-2 lg:grid-cols-3">
-
-              <Info label="Nome completo" value="Otávio Augusto Soares Toniolo" />
-              <Info label="E-mail" value="otavio@email.com" />
-              <Info label="Telefone" value="(11) 99999-9999" />
-              <Info label="Data de nascimento" value="15/04/2005" />
-              <Info label="CPF" value="000.000.000-00" />
-              <Info label="Tipo de conta" value="Conta principal" />
-
-            </div>
-          </div>
-        </section>
-
-        {/* Resumo */}
-        <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-
-          <Summary
-            title="Titular"
-            value="Otávio Augusto"
-            description="Conta principal"
-            icon="♙"
-          />
-
-          <Summary
-            title="Dependentes"
-            value={dependents.length}
-            description="Pessoas vinculadas à conta"
-            icon="♧"
-          />
-
-          <Summary
-            title="Prontuários"
-            value={dependents.length + 1}
-            description="Registros vinculados"
-            icon="▤"
-          />
-
-        </div>
-
-        {/* Dependentes */}
-        <section className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 p-5 md:px-6">
-
-            <div>
-              <h2 className="text-lg font-semibold text-slate-800">
-                Meus Dependentes
-              </h2>
-              <p className="mt-1 text-sm text-slate-500">
-                Gerencie as pessoas cujos prontuários você está autorizado a acompanhar.
-              </p>
-            </div>
-
-            <button
-              onClick={() => setShowModal(true)}
-              className="rounded-md bg-[#087fce] px-4 py-3 text-sm font-medium text-white transition hover:bg-blue-700"
-            >
-              + Adicionar dependente
-            </button>
-
-          </div>
-
-          <div className="grid gap-4 p-5 md:grid-cols-2 xl:grid-cols-3">
-
-            {dependents.map((dependent) => (
-              <article
-                key={dependent.id}
-                className="rounded-lg border border-slate-200 p-5 transition hover:border-teal-300 hover:shadow-sm"
-              >
-
-                <div className="flex items-start justify-between">
-
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-teal-50 text-lg font-semibold text-teal-700">
-                      {dependent.name.charAt(0).toUpperCase()}
-                    </div>
-
-                    <div>
-                      <h3 className="font-semibold text-slate-800">
-                        {dependent.name}
-                      </h3>
-                      <p className="text-xs text-slate-500">
-                        {dependent.relationship}
-                      </p>
-                    </div>
-                  </div>
-
-                  <span className="rounded-full bg-green-50 px-3 py-1 text-xs font-medium text-green-700">
-                    {dependent.status}
-                  </span>
-
-                </div>
-
-                <div className="mt-5 space-y-3 border-t border-slate-100 pt-4">
-
-                  <Info
-                    label="Nascimento"
-                    value={dependent.birthDate}
-                  />
-
-                  <Info
-                    label="E-mail"
-                    value={dependent.email || "Não informado"}
-                  />
-
-                </div>
-
-                <div className="mt-5 flex gap-2">
-
-                  <button
-                    onClick={() => setSelectedDependent(dependent)}
-                    className="flex-1 rounded-md bg-teal-700 px-3 py-2 text-sm font-medium text-white transition hover:bg-teal-800"
-                  >
-                    Ver prontuário
-                  </button>
-
-                  <button
-                    className="rounded-md border border-slate-200 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50"
-                    title="Editar dependente"
-                  >
-                    ✎
-                  </button>
-
-                </div>
-
-              </article>
-            ))}
-
-            {/* Adicionar novo dependente */}
-            <button
-              onClick={() => setShowModal(true)}
-              className="flex min-h-52 flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 p-5 text-slate-500 transition hover:border-teal-500 hover:bg-teal-50/40"
-            >
-              <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-teal-50 text-2xl text-teal-700">
-                +
-              </span>
-              <span className="text-sm font-medium">
-                Adicionar novo dependente
-              </span>
-              <span className="mt-1 text-xs">
-                Vincule outra pessoa à sua conta
-              </span>
-            </button>
-
-          </div>
-        </section>
-
-        {/* Segurança */}
-        <section className="mt-6 rounded-lg border border-slate-200 bg-white p-5 md:p-6">
-
-          <h2 className="font-semibold text-slate-800">
-            Segurança e permissões
-          </h2>
-
-          <p className="mt-1 text-sm text-slate-500">
-            Controle o acesso aos prontuários vinculados à sua conta.
-          </p>
-
-          <div className="mt-5 divide-y divide-slate-100">
-
-            <div className="flex flex-wrap items-center justify-between gap-3 py-4">
-              <div>
-                <p className="text-sm font-medium">Privacidade dos dados</p>
-                <p className="mt-1 text-xs text-slate-500">
-                  Gerencie as informações compartilhadas.
-                </p>
-              </div>
-              <button className="text-sm font-medium text-teal-700 hover:underline">
-                Gerenciar
-              </button>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-3 py-4">
-              <div>
-                <p className="text-sm font-medium">Acessos de responsáveis</p>
-                <p className="mt-1 text-xs text-slate-500">
-                  Consulte e revogue permissões concedidas.
-                </p>
-              </div>
-              <button className="text-sm font-medium text-teal-700 hover:underline">
-                Gerenciar acessos
-              </button>
-            </div>
-
-          </div>
-        </section>
-      </main>
-
-      {/* Modal de dependente */}
-      {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4">
-
-          <form
-            onSubmit={handleAddDependent}
-            className="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl"
-          >
-
-            <div className="mb-5 flex items-center justify-between">
-              <div>
-                <h2 className="text-lg font-semibold text-slate-800">
-                  Adicionar dependente
-                </h2>
-                <p className="mt-1 text-xs text-slate-500">
-                  Preencha os dados da pessoa vinculada.
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setShowModal(false)}
-                className="text-xl text-slate-400 hover:text-slate-700"
-              >
-                ×
-              </button>
-            </div>
-
-            <div className="space-y-4">
-
-              <Field label="Nome completo">
-                <input
-                  required
-                  value={form.name}
-                  onChange={(e) =>
-                    setForm({ ...form, name: e.target.value })
-                  }
-                  placeholder="Nome do dependente"
-                  className="input-profile"
-                />
-              </Field>
-
-              <Field label="Grau de parentesco">
-                <select
-                  required
-                  value={form.relationship}
-                  onChange={(e) =>
-                    setForm({ ...form, relationship: e.target.value })
-                  }
-                  className="input-profile"
-                >
-                  <option value="">Selecione</option>
-                  <option value="Mãe">Mãe</option>
-                  <option value="Pai">Pai</option>
-                  <option value="Filho">Filho(a)</option>
-                  <option value="Cônjuge">Cônjuge</option>
-                  <option value="Avô/Avó">Avô/Avó</option>
-                  <option value="Outro">Outro</option>
-                </select>
-              </Field>
-
-              <Field label="Data de nascimento">
-                <input
-                  required
-                  type="date"
-                  value={form.birthDate}
-                  onChange={(e) =>
-                    setForm({ ...form, birthDate: e.target.value })
-                  }
-                  className="input-profile"
-                />
-              </Field>
-
-              <Field label="E-mail">
-                <input
-                  type="email"
-                  value={form.email}
-                  onChange={(e) =>
-                    setForm({ ...form, email: e.target.value })
-                  }
-                  placeholder="email@exemplo.com"
-                  className="input-profile"
-                />
-              </Field>
-
-            </div>
-
-            <div className="mt-6 flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setShowModal(false)}
-                className="rounded-md border border-slate-300 px-4 py-2 text-sm"
-              >
-                Cancelar
-              </button>
-
-              <button
-                type="submit"
-                className="rounded-md bg-teal-700 px-5 py-2 text-sm font-medium text-white hover:bg-teal-800"
-              >
-                Salvar dependente
-              </button>
-            </div>
-
-          </form>
+    <div className="space-y-6 pb-6 text-text-main">
+      <header className="page-heading">
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+          Meu perfil
+        </h1>
+        <p className="mt-1 text-sm text-text-muted">
+          Gerencie seus dados pessoais, seus dependentes e suas preferências.
+        </p>
+      </header>
+      {saved && (
+        <div
+          role="status"
+          className="rounded-xl border border-vitaly-border bg-vitaly-light px-4 py-3 text-sm font-medium text-vitaly-dark"
+        >
+          Seu perfil foi atualizado com sucesso.
         </div>
       )}
-
-      {/* Visualização do dependente */}
-      {selectedDependent && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4">
-          <section className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
-
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold">
-                Dados do dependente
-              </h2>
-              <button
-                onClick={() => setSelectedDependent(null)}
-                className="text-xl text-slate-400"
+      <div className="grid items-start gap-6 xl:grid-cols-[280px_minmax(0,1fr)]">
+        <aside className="space-y-4" aria-label="Resumo da conta">
+          <section className={`${panel} p-5`}>
+            <div className="flex items-center gap-3.5">
+              <span
+                aria-hidden="true"
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-vitaly-light text-base font-bold text-vitaly-primary"
               >
-                ×
-              </button>
+                {profile ? initials(profile.full_name) : '?'}
+              </span>
+              <div className="min-w-0">
+                <h2 className="truncate text-base font-bold tracking-tight capitalize text-text-main">
+                  {profile ? formatDisplayName(profile.full_name) : 'Seu perfil'}
+                </h2>
+                <p className="truncate text-xs text-text-muted">{user?.email}</p>
+              </div>
             </div>
 
-            <div className="mt-5 space-y-4">
-              <Info label="Nome" value={selectedDependent.name} />
-              <Info label="Parentesco" value={selectedDependent.relationship} />
-              <Info label="Nascimento" value={selectedDependent.birthDate} />
-              <Info label="E-mail" value={selectedDependent.email || "Não informado"} />
+            <div className="mt-4 flex items-center justify-between border-t border-border-subtle pt-4">
+              <span className="text-xs font-medium text-text-muted">
+                Dependentes vinculados
+              </span>
+              <span className="text-lg font-bold tabular-nums text-text-main">
+                {dependents.isSuccess ? dependents.data.length : '—'}
+              </span>
             </div>
+          </section>
 
-            <button
-              onClick={() => setSelectedDependent(null)}
-              className="mt-6 w-full rounded-md bg-teal-700 py-3 text-sm font-medium text-white"
-            >
-              Fechar
-            </button>
+          <Link
+            to={ROUTE_PATHS.PRONTUARIOS}
+            onClick={() => {
+              if (profile) setActiveProfile(profile);
+            }}
+            aria-disabled={!profile}
+            className={`${panel} flex items-center justify-between gap-3 px-5 py-4 text-sm font-semibold transition hover:border-vitaly-border ${focus} ${!profile ? 'pointer-events-none opacity-50' : ''}`}
+          >
+            <span>Acessar meu prontuário</span>
+            <ArrowRight
+              className="h-4 w-4 text-text-muted"
+              aria-hidden="true"
+            />
+          </Link>
+        </aside>
 
+        <div className="min-w-0 space-y-6">
+          <section
+            aria-labelledby="personal-title"
+            className={`${panel} p-5 sm:p-6`}
+          >
+            <div className="mb-5 flex flex-wrap items-start justify-between gap-3 border-b border-border-subtle pb-4">
+              <Heading
+                title="Dados pessoais"
+                description="Informações do titular da conta"
+                id="personal-title"
+              />
+              {profile && !editing && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    update.reset();
+                    setSaved(false);
+                    setEditing(true);
+                  }}
+                  className={secondary}
+                >
+                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                  Editar dados
+                </button>
+              )}
+            </div>
+            {profileQuery.isPending ? (
+              <Loading />
+            ) : profileQuery.isError ? (
+              <LoadError retry={() => void profileQuery.refetch()} />
+            ) : (
+              profile &&
+              (editing ? (
+                <ProfileForm
+                  key={profile.id}
+                  profile={profile}
+                  email={user?.email ?? ''}
+                  pending={update.isPending}
+                  error={update.error}
+                  onCancel={() => {
+                    setEditing(false);
+                    update.reset();
+                  }}
+                  onSave={(payload) => update.mutate(payload)}
+                />
+              ) : (
+                <>
+                  <dl className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
+                    <Info
+                      label="Nome completo"
+                      value={formatDisplayName(profile.full_name)}
+                    />
+                    <Info
+                      label="E-mail da conta"
+                      value={user?.email ?? 'Não informado'}
+                    />
+                    <Info
+                      label="Data de nascimento"
+                      value={formatDate(profile.date_of_birth)}
+                    />
+                    <Info label="CPF" value={maskCpf(profile.cpf)} />
+                    <Info
+                      label="Sexo biológico"
+                      value={
+                        profile.gender_biologic === 'M'
+                          ? 'Masculino'
+                          : profile.gender_biologic === 'F'
+                            ? 'Feminino'
+                            : 'Não informado'
+                      }
+                    />
+                    <Info
+                      label="Cadastro criado em"
+                      value={formatDate(profile.created_at)}
+                    />
+                  </dl>
+                  <p className="mt-5 border-t border-border-subtle pt-3 text-xs text-text-muted tabular-nums">
+                    Última atualização em {formatDate(profile.updated_at)}.
+                  </p>
+                </>
+              ))
+            )}
+          </section>
+
+          <section
+            aria-labelledby="dependents-title"
+            className={`${panel} p-5 sm:p-6`}
+          >
+            <div className="mb-5 flex flex-wrap items-start justify-between gap-3 border-b border-border-subtle pb-4">
+              <Heading
+                title="Meus dependentes"
+                description="Pessoas vinculadas à sua conta"
+                id="dependents-title"
+              />
+              <Link to={ROUTE_PATHS.DEPENDENT_NEW} className={secondary}>
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                Adicionar dependente
+              </Link>
+            </div>
+            {dependents.isPending ? (
+              <Loading />
+            ) : dependents.isError ? (
+              <LoadError retry={() => void dependents.refetch()} />
+            ) : dependents.data.length ? (
+              <div className="grid gap-3.5 sm:grid-cols-2">
+                {dependents.data.map((dependent) => (
+                  <article
+                    key={dependent.id}
+                    className="rounded-xl border border-border-subtle p-4"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span
+                        aria-hidden="true"
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-vitaly-light text-xs font-bold text-vitaly-primary"
+                      >
+                        {initials(dependent.full_name)}
+                      </span>
+                      <div className="min-w-0">
+                        <h3 className="truncate text-sm font-semibold capitalize text-text-main">
+                          {formatDisplayName(dependent.full_name)}
+                        </h3>
+                        <p className="mt-0.5 text-xs text-text-muted">
+                          {dependentLabels[dependent.profile_type] ??
+                            'Dependente'}
+                        </p>
+                      </div>
+                    </div>
+                    <p className="mt-3 text-xs text-text-muted tabular-nums">
+                      Nascimento: {formatDate(dependent.date_of_birth)}
+                    </p>
+                    <div className="mt-3 flex items-center justify-between gap-2 border-t border-border-subtle pt-3">
+                      <Link
+                        to={generatePath(ROUTE_PATHS.DEPENDENT_DETAIL, {
+                          id: dependent.id,
+                        })}
+                        className={`flex min-h-9 items-center gap-1 text-xs font-semibold text-vitaly-primary hover:underline sm:text-sm ${focus}`}
+                      >
+                        Ver perfil{' '}
+                        <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                      </Link>
+                      <Link
+                        to={generatePath(ROUTE_PATHS.DEPENDENT_EDIT, {
+                          id: dependent.id,
+                        })}
+                        aria-label={`Editar perfil de ${dependent.full_name}`}
+                        className={`flex h-9 w-9 items-center justify-center rounded-lg text-text-muted transition hover:bg-vitaly-light ${focus}`}
+                      >
+                        <Pencil className="h-4 w-4" aria-hidden="true" />
+                      </Link>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <div className="rounded-xl border border-border-subtle bg-surface-bg/40 px-5 py-8 text-center">
+                <h3 className="text-sm font-semibold text-text-main">
+                  Nenhum dependente vinculado
+                </h3>
+                <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-text-muted sm:text-sm">
+                  Adicione um dependente para organizar seus dados e acompanhar
+                  os registros de saúde.
+                </p>
+              </div>
+            )}
+          </section>
+
+          <section
+            aria-labelledby="preferences-title"
+            className={`${panel} p-5 sm:p-6`}
+          >
+            <div className="mb-4 border-b border-border-subtle pb-4">
+              <Heading
+                title="Preferências de visualização"
+                description="Ajustes salvos neste navegador"
+                id="preferences-title"
+              />
+            </div>
+            <div className="divide-y divide-border-subtle">
+              <PreferenceSwitch
+                id='settings-dard'
+                label="Modo escuro"
+                description="Use uma aparência com fundo escuro."
+                checked={isDark}
+                onChange={toggleDarkMode}
+              />
+              <PreferenceSwitch
+                id="settings-reading"
+                label="Leitura ampliada"
+                description="Aumente o tamanho dos textos para facilitar a leitura."
+                checked={isElderly}
+                onChange={toggleElderlyMode}
+              />
+            </div>
+          </section>
+
+          <section
+            aria-labelledby="security-title"
+            className={`${panel} p-5 sm:p-6`}
+          >
+            <div className="mb-4 border-b border-border-subtle pb-4">
+              <Heading
+                title="Acesso e privacidade"
+                description="Cuide do acesso à sua conta"
+                id="security-title"
+              />
+            </div>
+            <div className="divide-y divide-border-subtle">
+              <ActionButton
+                title="Alterar senha"
+                description="Troque a senha da sua conta agora mesmo."
+                onClick={() => setPasswordModalOpen(true)}
+              />
+              <ActionLink
+                title="Política de privacidade"
+                description="Saiba como suas informações são tratadas."
+                to={ROUTE_PATHS.PRIVACY}
+              />
+            </div>
           </section>
         </div>
-      )}
-
-      <style>{`
-        .input-profile {
-          width: 100%;
-          border: 1px solid #cbd5e1;
-          border-radius: 6px;
-          padding: 11px 12px;
-          font-size: 14px;
-          outline: none;
-          background: white;
-        }
-
-        .input-profile:focus {
-          border-color: #147f73;
-          box-shadow: 0 0 0 2px rgb(20 127 115 / 10%);
-        }
-      `}</style>
-
+      </div>
+      <ChangePasswordModal
+        isOpen={passwordModalOpen}
+        onClose={() => setPasswordModalOpen(false)}
+      />
     </div>
   );
 }
 
-function Info({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <p className="text-xs text-slate-500">{label}</p>
-      <p className="mt-1 text-sm font-medium text-slate-800">{value}</p>
-    </div>
-  );
-}
-
-function Summary({
-  title,
-  value,
-  description,
-  icon,
+function ProfileForm({
+  profile,
+  email,
+  pending,
+  error,
+  onCancel,
+  onSave,
 }: {
-  title: string;
-  value: string | number;
-  description: string;
-  icon: string;
+  profile: Profile;
+  email: string;
+  pending: boolean;
+  error: unknown;
+  onCancel: () => void;
+  onSave: (payload: UpdateProfilePayload) => void;
 }) {
+  const [name, setName] = useState(profile.full_name);
+  const [cpf, setCpf] = useState(profile.cpf?.replace(/\D/g, '') ?? '');
+  const [birth, setBirth] = useState(profile.date_of_birth);
+  const [gender, setGender] = useState(profile.gender_biologic);
+  const [validation, setValidation] = useState('');
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!name.trim()) {
+      setValidation('Informe seu nome completo.');
+      return;
+    }
+    if (!birth || birth > today) {
+      setValidation('Informe uma data de nascimento válida.');
+      return;
+    }
+    if (cpf && cpf.length !== 11) {
+      setValidation('O CPF deve conter 11 dígitos.');
+      return;
+    }
+    setValidation('');
+    onSave({
+      full_name: name.trim(),
+      date_of_birth: birth,
+      gender_biologic: gender,
+      ...(cpf !== (profile.cpf?.replace(/\D/g, '') ?? '') ? { cpf } : {}),
+    });
+  }
+  let serverError = '';
+  if (error) {
+    serverError =
+      'Não foi possível salvar. Confira os dados e tente novamente.';
+    if (isAxiosError<Record<string, unknown>>(error) && error.response?.data) {
+      const messages = Object.values(error.response.data).flatMap((value) =>
+        typeof value === 'string'
+          ? [value]
+          : Array.isArray(value)
+            ? value.filter((item): item is string => typeof item === 'string')
+            : []
+      );
+      if (messages.length) serverError = messages.join(' ');
+    }
+  }
   return (
-    <section className="flex items-center gap-4 rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-      <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-teal-50 text-2xl text-teal-700">
-        {icon}
+    <form
+      onSubmit={submit}
+      aria-label="Editar dados pessoais"
+      aria-busy={pending}
+    >
+      <fieldset disabled={pending} className="space-y-5">
+        <legend className="sr-only">Informações pessoais</legend>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field label="Nome completo" id="profile-full-name">
+            <input
+              id="profile-full-name"
+              autoComplete="name"
+              required
+              maxLength={255}
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              className={input}
+            />
+          </Field>
+          <Field label="Data de nascimento" id="profile-birth">
+            <input
+              id="profile-birth"
+              type="date"
+              autoComplete="bday"
+              required
+              max={today}
+              value={birth}
+              onChange={(event) => setBirth(event.target.value)}
+              className={input}
+            />
+          </Field>
+          <Field label="CPF" id="profile-cpf">
+            <input
+              id="profile-cpf"
+              inputMode="numeric"
+              maxLength={14}
+              value={cpf}
+              onChange={(event) =>
+                setCpf(event.target.value.replace(/\D/g, '').slice(0, 11))
+              }
+              placeholder="Somente números"
+              className={input}
+            />
+          </Field>
+          <Field label="Sexo biológico" id="profile-gender">
+            <select
+              id="profile-gender"
+              value={gender}
+              onChange={(event) => setGender(event.target.value as 'M' | 'F')}
+              className={input}
+            >
+              <option value="M">Masculino</option>
+              <option value="F">Feminino</option>
+            </select>
+          </Field>
+        </div>
+        <div className="rounded-xl bg-surface-bg p-4">
+          <p className="text-xs font-medium text-text-muted">E-mail da conta</p>
+          <p className="mt-1 break-all text-sm font-medium">{email}</p>
+        </div>
+      </fieldset>
+      {(validation || serverError) && (
+        <p
+          role="alert"
+          className="clinical-error mt-4 rounded-xl border p-3 text-sm"
+        >
+          {validation || serverError}
+        </p>
+      )}
+      <div className="mt-6 flex flex-wrap justify-end gap-3 border-t border-border-subtle pt-5">
+        <button
+          type="button"
+          disabled={pending}
+          onClick={onCancel}
+          className={secondary}
+        >
+          Cancelar
+        </button>
+        <button type="submit" disabled={pending} className={primary}>
+          <Save className="h-4 w-4" aria-hidden="true" />
+          {pending ? 'Salvando…' : 'Salvar alterações'}
+        </button>
       </div>
-
-      <div>
-        <p className="text-sm text-slate-500">{title}</p>
-        <p className="text-2xl font-semibold text-slate-800">{value}</p>
-        <p className="text-xs text-slate-400">{description}</p>
-      </div>
-    </section>
+    </form>
   );
 }
-
 function Field({
   label,
+  id,
   children,
 }: {
   label: string;
-  children: React.ReactNode;
+  id: string;
+  children: ReactNode;
 }) {
   return (
     <div>
-      <label className="mb-1 block text-sm font-medium text-slate-700">
+      <label htmlFor={id} className="mb-1.5 block text-xs font-semibold text-text-muted">
         {label}
       </label>
       {children}
     </div>
+  );
+}
+function Info({
+  label,
+  value,
+}: {
+  label: string;
+  value: string;
+}) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs font-medium text-text-muted">{label}</dt>
+      <dd className="mt-1 break-words text-sm font-semibold text-text-main tabular-nums">
+        {value}
+      </dd>
+    </div>
+  );
+}
+function Heading({
+  title,
+  description,
+  id,
+}: {
+  title: string;
+  description: string;
+  id: string;
+}) {
+  return (
+    <div>
+      <h2 id={id} className="text-base font-semibold tracking-tight text-text-main">
+        {title}
+      </h2>
+      <p className="mt-0.5 text-xs text-text-muted sm:text-sm">{description}</p>
+    </div>
+  );
+}
+function Loading() {
+  return (
+    <div role="status">
+      <p className="text-sm text-text-muted">Carregando dados…</p>
+      <div
+        aria-hidden="true"
+        className="mt-3 h-28 rounded-xl bg-surface-bg motion-safe:animate-pulse"
+      />
+    </div>
+  );
+}
+function LoadError({ retry }: { retry: () => void }) {
+  return (
+    <div role="alert">
+      <p className="text-sm text-text-muted">
+        Não foi possível carregar os dados.
+      </p>
+      <button
+        type="button"
+        onClick={retry}
+        className={`mt-3 min-h-10 text-sm font-semibold text-vitaly-primary hover:underline ${focus}`}
+      >
+        Tentar novamente
+      </button>
+    </div>
+  );
+}
+
+function ActionButton({
+  title,
+  description,
+  onClick,
+}: {
+  title: string;
+  description: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex w-full items-center justify-between gap-3 rounded-lg py-3.5 text-left transition hover:bg-surface-bg/70 ${focus}`}
+    >
+      <div className="min-w-0 flex-1">
+        <h3 className="text-sm font-semibold text-text-main">{title}</h3>
+        <p className="mt-0.5 text-xs leading-relaxed text-text-muted">
+          {description}
+        </p>
+      </div>
+      <ChevronRight
+        className="h-4 w-4 shrink-0 text-text-muted"
+        aria-hidden="true"
+      />
+    </button>
+  );
+}
+
+function ActionLink({
+  title,
+  description,
+  to,
+}: {
+  title: string;
+  description: string;
+  to: string;
+}) {
+  return (
+    <Link
+      to={to}
+      className={`flex items-center justify-between gap-3 rounded-lg py-3.5 transition hover:bg-surface-bg/70 ${focus}`}
+    >
+      <div className="min-w-0 flex-1">
+        <h3 className="text-sm font-semibold text-text-main">{title}</h3>
+        <p className="mt-0.5 text-xs leading-relaxed text-text-muted">
+          {description}
+        </p>
+      </div>
+      <ChevronRight
+        className="h-4 w-4 shrink-0 text-text-muted"
+        aria-hidden="true"
+      />
+    </Link>
   );
 }

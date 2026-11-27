@@ -74,9 +74,7 @@ export function LogoutPage() {
           {phase === 'error' && (
             <ErrorContent
               onRetry={handleConfirm}
-              onGoToLogin={() =>
-                navigate(ROUTE_PATHS.LOGIN, { replace: true })
-              }
+              onCancel={handleCancel}
             />
           )}
         </div>
@@ -239,10 +237,10 @@ function SuccessContent() {
 
 function ErrorContent({
   onRetry,
-  onGoToLogin,
+  onCancel,
 }: {
   onRetry: () => void;
-  onGoToLogin: () => void;
+  onCancel: () => void;
 }) {
   return (
     <>
@@ -258,18 +256,17 @@ function ErrorContent({
         </span>
       </div>
 
-      <h1 className="text-center text-xl font-bold text-[var(--color-text-main)] sm:text-2xl">
+      <h1 role="alert" className="text-center text-xl font-bold text-[var(--color-text-main)] sm:text-2xl">
         Não foi possível sair
       </h1>
       <p className="mt-2 text-center text-sm text-[var(--color-text-muted)]">
-        Verifique sua conexão e tente novamente. Você pode ir para o login
-        manualmente.
+        Sua sessão pode continuar ativa. Verifique sua conexão e tente novamente.
       </p>
 
       <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row">
         <button
           type="button"
-          onClick={onGoToLogin}
+          onClick={onCancel}
           className="
             flex-1 rounded-xl border border-[var(--color-border-subtle)]
             bg-[var(--color-surface-card)] px-4 py-3 text-sm font-semibold
@@ -277,7 +274,7 @@ function ErrorContent({
             hover:bg-[var(--color-vitaly-light)]/40
           "
         >
-          Ir para o login
+          Voltar ao painel
         </button>
 
         <button

@@ -1,7 +1,6 @@
 import { type ReactNode } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import {
-  Activity,
   AlertTriangle,
   Brain,
   CalendarDays,
@@ -10,10 +9,9 @@ import {
   Home,
   LogOut,
   Pill,
-  QrCode,
+  ClipboardList,
   Settings,
   ShieldCheck,
-  Stethoscope,
   UserCircle,
   Users,
   type LucideIcon,
@@ -22,6 +20,7 @@ import {
 import { ROUTE_PATHS } from '@/routes/routePaths';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
+import { useLogoutModal } from '@/hooks/useLogoutModal';
 
 type DrawerItem = { to: string; label: string; icon: LucideIcon };
 type DrawerSection = { title: string; items: DrawerItem[] };
@@ -39,10 +38,9 @@ const SECTIONS: DrawerSection[] = [
   {
     title: 'Saúde',
     items: [
-      { to: ROUTE_PATHS.VITAL_SIGNS, label: 'Sinais vitais', icon: Activity },
-      { to: ROUTE_PATHS.AI_DIAGNOSIS, label: 'IA Diagnóstico', icon: Brain },
+      { to: ROUTE_PATHS.AI_DIAGNOSIS, label: 'Assistente Vitaly', icon: Brain },
       { to: ROUTE_PATHS.DOCUMENTS, label: 'Documentos', icon: FileText },
-      { to: ROUTE_PATHS.AGENDAR_CONSULTA, label: 'Agendar consulta', icon: Stethoscope },
+      { to: ROUTE_PATHS.ALLERGIES, label: 'Alergias', icon: ClipboardList },
     ],
   },
   {
@@ -55,7 +53,6 @@ const SECTIONS: DrawerSection[] = [
 ];
 
 const EMERGENCY_ITEMS: DrawerItem[] = [
-  { to: ROUTE_PATHS.EMERGENCY_QRCODE, label: 'QR Code médico', icon: QrCode },
   { to: ROUTE_PATHS.EMERGENCY_PROFILE, label: 'Perfil crítico', icon: ShieldCheck },
 ];
 
@@ -65,19 +62,33 @@ const PROFILE_TYPE_LABEL: Record<string, string> = {
   DEPENDENTE_IDOSO: 'Dependente',
 };
 
+function formatDisplayName(name?: string | null): string {
+  if (!name?.trim()) return '';
+  const lowerPrepositions = new Set(['da', 'de', 'do', 'das', 'dos', 'e']);
+  return name
+    .trim()
+    .split(/\s+/)
+    .map((word, index) => {
+      const lower = word.toLocaleLowerCase('pt-BR');
+      if (index > 0 && lowerPrepositions.has(lower)) return lower;
+      return lower.charAt(0).toLocaleUpperCase('pt-BR') + lower.slice(1);
+    })
+    .join(' ');
+}
+
 interface DrawerContentProps {
   variant: 'mobile' | 'desktop';
   onNavigate?: () => void;
 }
 
 export function DrawerContent({ variant, onNavigate }: DrawerContentProps) {
-  const navigate = useNavigate();
   const { user } = useAuth();
   const { activeProfile } = useProfile();
+  const { openLogout } = useLogoutModal();
 
   const handleLogout = () => {
     onNavigate?.();
-    navigate(ROUTE_PATHS.LOGOUT);
+    openLogout();
   };
 
   const initials =
@@ -93,39 +104,29 @@ export function DrawerContent({ variant, onNavigate }: DrawerContentProps) {
     <>
       {/* Cabeçalho verde — só no mobile */}
       {variant === 'mobile' && (
-        <div
-          className="
-            relative overflow-hidden
-            bg-gradient-to-br
-            from-[var(--color-vitaly-primary)]
-            to-[var(--color-vitaly-dark)]
-            px-5 pb-6 pt-5 text-white
-          "
-        >
-          <div className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full bg-white/10" />
-          <div className="pointer-events-none absolute -bottom-12 -left-8 h-40 w-40 rounded-full bg-white/5" />
-
-          <div className="relative z-10 mt-2 flex items-center gap-3">
+        <div className="bg-vitaly-dark px-5 py-6 text-white">
+          <div className="flex items-center gap-3.5">
             <span
               className="
-                flex h-14 w-14 shrink-0 items-center justify-center
-                rounded-2xl bg-white/20 text-lg font-bold text-white
-                ring-2 ring-white/30
+                flex h-12 w-12 shrink-0 items-center justify-center
+                rounded-xl border border-white/25 bg-white/15 text-base font-bold text-white
               "
-              aria-hidden
+              aria-hidden="true"
             >
               {initials}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-base font-bold">
-                {activeProfile?.full_name ?? 'Carregando…'}
+              <p className="truncate text-base font-bold capitalize text-white">
+                {activeProfile?.full_name
+                  ? formatDisplayName(activeProfile.full_name)
+                  : 'Carregando…'}
               </p>
-              <p className="truncate text-xs text-white/75">{user?.email ?? ''}</p>
+              <p className="truncate text-xs text-white/80">{user?.email ?? ''}</p>
               {activeProfile && (
                 <span
                   className="
-                    mt-1 inline-block rounded-full bg-white/20
-                    px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide
+                    mt-1.5 inline-block rounded-full bg-white/15
+                    px-2.5 py-0.5 text-xs font-semibold text-white/95
                   "
                 >
                   {PROFILE_TYPE_LABEL[activeProfile.profile_type] ??
@@ -138,7 +139,7 @@ export function DrawerContent({ variant, onNavigate }: DrawerContentProps) {
       )}
 
       {/* Nav */}
-      <nav className="flex-1 overflow-y-auto pb-4">
+      <nav className="flex-1 space-y-5 overflow-y-auto p-4">
         {SECTIONS.map((section) => (
           <Section key={section.title} title={section.title}>
             {section.items.map((item) => (
@@ -153,23 +154,14 @@ export function DrawerContent({ variant, onNavigate }: DrawerContentProps) {
             onClick={onNavigate}
             className={({ isActive }) =>
               `
-                mb-2 flex items-center gap-3 rounded-xl
-                bg-gradient-to-r from-red-500 to-red-600
-                px-4 py-3.5 text-white shadow-md
-                transition hover:from-red-600 hover:to-red-700
+                app-nav-link app-nav-sos flex min-h-11 items-center gap-3 rounded-[10px]
+                px-3 py-2.5 text-sm font-semibold transition
                 ${isActive ? 'ring-2 ring-red-300' : ''}
               `
             }
           >
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/20">
-              <AlertTriangle className="h-5 w-5" />
-            </span>
-            <span className="flex-1">
-              <span className="block text-sm font-bold">SOS Emergência</span>
-              <span className="block text-[11px] text-white/85">
-                Acionar ajuda agora
-              </span>
-            </span>
+            <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="flex-1">SOS Emergência</span>
           </NavLink>
 
           {EMERGENCY_ITEMS.map((item) => (
@@ -179,17 +171,17 @@ export function DrawerContent({ variant, onNavigate }: DrawerContentProps) {
       </nav>
 
       {/* Rodapé */}
-      <div className="border-t border-[var(--color-border-subtle)] bg-[var(--color-surface-bg)] px-3 py-3">
+      <div className="border-t border-border-subtle bg-surface-card px-4 py-3">
         <Link
           to={ROUTE_PATHS.SETTINGS}
           onClick={onNavigate}
           className="
-            flex items-center gap-3 rounded-xl px-3 py-2.5
-            text-sm font-medium text-[var(--color-text-main)]
-            transition hover:bg-[var(--color-vitaly-light)]
+            flex min-h-11 items-center gap-3 rounded-[10px] px-3 py-2.5
+            text-sm font-medium text-text-main
+            transition hover:bg-surface-bg
           "
         >
-          <Settings className="h-4 w-4 text-[var(--color-text-muted)]" />
+          <Settings className="h-4 w-4 shrink-0 text-text-muted" aria-hidden="true" />
           Configurações
         </Link>
 
@@ -197,12 +189,12 @@ export function DrawerContent({ variant, onNavigate }: DrawerContentProps) {
           to={ROUTE_PATHS.PROFILE}
           onClick={onNavigate}
           className="
-            flex items-center gap-3 rounded-xl px-3 py-2.5
-            text-sm font-medium text-[var(--color-text-main)]
-            transition hover:bg-[var(--color-vitaly-light)]
+            flex min-h-11 items-center gap-3 rounded-[10px] px-3 py-2.5
+            text-sm font-medium text-text-main
+            transition hover:bg-surface-bg
           "
         >
-          <UserCircle className="h-4 w-4 text-[var(--color-text-muted)]" />
+          <UserCircle className="h-4 w-4 shrink-0 text-text-muted" aria-hidden="true" />
           Meu perfil
         </Link>
 
@@ -210,12 +202,12 @@ export function DrawerContent({ variant, onNavigate }: DrawerContentProps) {
           type="button"
           onClick={handleLogout}
           className="
-            mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2.5
-            text-sm font-medium text-[var(--color-sos)]
-            transition hover:bg-red-50
+            mt-1 flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 py-2.5
+            text-sm font-medium text-critical
+            transition hover:bg-critical-bg
           "
         >
-          <LogOut className="h-4 w-4" />
+          <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
           Sair da conta
         </button>
       </div>
@@ -225,16 +217,11 @@ export function DrawerContent({ variant, onNavigate }: DrawerContentProps) {
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="mt-5 px-3 first:mt-3">
-      <h3
-        className="
-          mb-1.5 px-2 text-[11px] font-bold uppercase tracking-wider
-          text-[var(--color-vitaly-primary)]
-        "
-      >
+    <div>
+      <p className="app-nav-section-title mb-1.5 px-3 text-xs font-semibold uppercase tracking-wider text-text-muted">
         {title}
-      </h3>
-      <div>{children}</div>
+      </p>
+      <div className="space-y-0.5">{children}</div>
     </div>
   );
 }
@@ -253,30 +240,24 @@ function NavItem({
       onClick={onNavigate}
       className={({ isActive }) =>
         `
-          flex items-center gap-3 rounded-xl px-3 py-2.5
-          text-sm font-medium transition
+          app-nav-link flex min-h-11 items-center gap-3 rounded-[10px] px-3 py-2.5
+          text-sm transition
           ${
             isActive
-              ? 'bg-[var(--color-vitaly-light)] text-[var(--color-vitaly-dark)]'
-              : 'text-[var(--color-text-main)] hover:bg-[var(--color-surface-bg)]'
+              ? 'bg-vitaly-light font-semibold text-vitaly-dark'
+              : 'font-medium text-text-main hover:bg-surface-bg'
           }
         `
       }
     >
       {({ isActive }) => (
         <>
-          <span
-            className={`
-              flex h-8 w-8 items-center justify-center rounded-lg transition
-              ${
-                isActive
-                  ? 'bg-[var(--color-vitaly-primary)] text-white'
-                  : 'bg-[var(--color-surface-bg)] text-[var(--color-text-muted)]'
-              }
-            `}
-          >
-            <Icon className="h-4 w-4" />
-          </span>
+          <Icon
+            className={`h-4 w-4 shrink-0 transition ${
+              isActive ? 'text-vitaly-primary' : 'text-text-muted'
+            }`}
+            aria-hidden="true"
+          />
           <span className="flex-1">{item.label}</span>
         </>
       )}

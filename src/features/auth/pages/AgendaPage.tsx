@@ -1,20 +1,16 @@
 import { useMemo, useState } from "react";
 import {
-  Activity,
-  Bell,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
   Clock3,
   FileText,
   HeartPulse,
-  Menu,
   Pill,
   Plus,
   Search,
   User,
   X,
-  Check,
   Trash2,
   Pencil,
 } from "lucide-react";
@@ -738,11 +734,17 @@ export function AgendaPage() {
                           .map((appointment) => (
                             <div
                               key={appointment.id}
-                              className="rounded-md bg-[#e5f5f2] border-l-2 border-[#087f73] px-2 py-1"
+                              className="rounded-md border border-[#087f73]/25 bg-[#e5f5f2] px-2 py-1"
                             >
-                              <p className="text-[9px] font-semibold text-[#087f73]">
-                                {appointment.time}
-                              </p>
+                              <div className="flex items-center gap-1">
+                                <span
+                                  aria-hidden="true"
+                                  className="h-1.5 w-1.5 rounded-full bg-[#087f73]"
+                                />
+                                <p className="text-[9px] font-semibold text-[#087f73]">
+                                  {appointment.time}
+                                </p>
+                              </div>
 
                               <p className="text-[10px] font-medium text-slate-700 truncate">
                                 {appointment.patient}
@@ -757,7 +759,7 @@ export function AgendaPage() {
                           .map((medicine) => (
                             <div
                               key={medicine.id}
-                              className="rounded-md bg-[#fff5df] border-l-2 border-[#e6a23c] px-2 py-1"
+                              className="rounded-md border border-[#e6a23c]/35 bg-[#fff5df] px-2 py-1"
                             >
                               <div className="flex items-center gap-1">
 
@@ -1822,52 +1824,6 @@ function MedicineForm({
 /* =============================================================
    COMPONENTES
 ============================================================= */
-
-function NavItem({
-  label,
-  active = false,
-}: {
-  label: string;
-  active?: boolean;
-}) {
-  return (
-    <button
-      className={`
-        h-full px-4 text-sm transition
-        ${
-          active
-            ? "bg-white/10 text-white font-semibold border-b-2 border-white"
-            : "text-teal-100 hover:text-white hover:bg-white/5"
-        }
-      `}
-    >
-      {label}
-    </button>
-  );
-}
-
-function MobileNavItem({
-  label,
-  active = false,
-}: {
-  label: string;
-  active?: boolean;
-}) {
-  return (
-    <button
-      className={`
-        text-left px-3 py-2.5 rounded-lg text-sm
-        ${
-          active
-            ? "bg-[#e5f5f2] text-[#087f73] font-semibold"
-            : "text-slate-600 hover:bg-slate-50"
-        }
-      `}
-    >
-      {label}
-    </button>
-  );
-}
 
 function SummaryCard({
   icon,

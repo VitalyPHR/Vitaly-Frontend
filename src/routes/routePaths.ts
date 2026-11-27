@@ -8,19 +8,20 @@ export const ROUTE_PATHS = {
   TERMS: '/termos-de-uso',                    // ⬅️ NOVO
   PRIVACY: '/politica-de-privacidade',         // ⬅️ NOVO
   RESET_PASSWORD_CONFIRM: '/reset-password',
+  CAREGIVER_ACCEPT: '/caregiver/accept',
 
   // Privadas
   DASHBOARD: '/dashboard',
   PRONTUARIOS: '/prontuarios',
   PROFILE: '/profile',
   SETTINGS: '/settings',
+  AUDIT_LOGS: '/audit-logs',
   AI_DIAGNOSIS: '/ia-diagnostico',
-  VITAL_SIGNS: '/sinais-vitais',
-  AGENDAR_CONSULTA: '/consulta',
   AGENDA: '/agenda',
 
   // Health Record
   DOCUMENTS: '/documents',
+  ALLERGIES: '/alergias',
   DOCUMENT_UPLOAD: '/documents/upload',
   DOCUMENT_DETAIL: '/documents/:id',
   OCR_REVIEW: '/documents/:id/review',
@@ -30,11 +31,13 @@ export const ROUTE_PATHS = {
   TREATMENT_NEW: '/treatments/new',
   TREATMENT_DETAIL: '/treatments/:id',
   TIMELINE: '/timeline',
+  CONSULTATION_REPORT: '/timeline/relatorio',
 
   // Emergency
   EMERGENCY_PROFILE: '/emergency/profile',
   EMERGENCY_QRCODE: '/emergency/qrcode',
   EMERGENCY_SOS: '/emergency/sos',
+  EMERGENCY_PUBLIC: '/emergency/public/:token',
 
   // Care
   DEPENDENTS: '/dependents',
@@ -59,7 +62,7 @@ export const PUBLIC_ROUTE_PATHS: readonly string[] = [
   ROUTE_PATHS.REGISTER,
   ROUTE_PATHS.FORGOT_PASSWORD,
   ROUTE_PATHS.RESET_PASSWORD_CONFIRM,
-  ROUTE_PATHS.AGENDAR_CONSULTA,
+  ROUTE_PATHS.EMERGENCY_PUBLIC.replace(':token', ''), // '/emergency/public/'
   // Rotas de teste
   '/test',
   '/test/theme-toggle',

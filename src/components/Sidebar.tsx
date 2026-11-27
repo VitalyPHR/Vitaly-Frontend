@@ -1,9 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 import {
-  CalendarDays,
   Clock3,
   FileText,
-  HeartPulse,
   LayoutDashboard,
   Pill,
   Settings,
@@ -17,11 +15,9 @@ export default function Sidebar() {
   const navItems = [
     { label: "Dashboard", path: ROUTE_PATHS.DASHBOARD, icon: LayoutDashboard },
     { label: "Prontuários", path: ROUTE_PATHS.PRONTUARIOS, icon: FileText },
-    { label: "IA Diagnóstico", path: ROUTE_PATHS.AI_DIAGNOSIS, icon: Sparkles, isPro: true },
+    { label: "Assistente Vitaly", path: ROUTE_PATHS.AI_DIAGNOSIS, icon: Sparkles, isPro: true },
     { label: "Prescrições", path: ROUTE_PATHS.TREATMENTS, icon: Pill },
-    { label: "Sinais Vitais", path: ROUTE_PATHS.VITAL_SIGNS, icon: HeartPulse },
     { label: "Linha do Tempo", path: ROUTE_PATHS.TIMELINE, icon: Clock3 },
-    { label: "Consultas", path: ROUTE_PATHS.AGENDAR_CONSULTA, icon: CalendarDays },
   ];
 
   return (

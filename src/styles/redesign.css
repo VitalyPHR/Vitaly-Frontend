@@ -1,0 +1,527 @@
+/* Vitaly: shared presentation tokens and clinical layout utilities. */
+@layer base {
+  :root {
+    --shadow-panel: 0 1px 3px 0 rgb(15 23 42 / 3%), 0 1px 2px -1px rgb(15 23 42 / 2%);
+    --color-brand-solid: #0f766e;
+    --color-brand-solid-hover: #0b5d57;
+    font-family: var(--font-sans);
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    margin: 0;
+    color: var(--color-text-main);
+    background: var(--color-surface-bg);
+    caret-color: var(--color-vitaly-primary);
+  }
+
+  button:not(:disabled),
+  summary,
+  select {
+    cursor: pointer;
+  }
+
+  input,
+  textarea,
+  select {
+    accent-color: var(--color-brand-solid);
+  }
+
+  :where(
+    a,
+    button,
+    input,
+    select,
+    textarea,
+    summary,
+    [tabindex]
+  ):focus-visible {
+    outline: 2px solid var(--color-vitaly-primary);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: #c7e7e2;
+    color: #0e3e3a;
+  }
+
+  .modo-escuro {
+    --shadow-panel: 0 2px 8px rgb(0 0 0 / 18%);
+  }
+
+  .modo-escuro ::selection {
+    background: #28524d;
+    color: #f1f5f9;
+  }
+}
+
+/* Shell & Navigation */
+.app-shell {
+  line-height: 1.5;
+}
+.app-shell .app-main {
+  padding-top: 24px;
+}
+.app-shell .app-header {
+  box-shadow: 0 1px 3px rgb(15 23 42 / 3%);
+}
+.app-header-inner {
+  max-width: none;
+  padding-left: 12px;
+}
+.app-logo-frame {
+  position: relative;
+  display: block;
+  flex-shrink: 0;
+  width: 100px;
+  height: 36px;
+  overflow: hidden;
+}
+.app-logo-image {
+  position: absolute;
+  width: 215px;
+  height: 143px;
+  max-width: none;
+  left: -56px;
+  top: -55px;
+}
+@media (min-width: 640px) {
+  .app-logo-frame {
+    width: 124px;
+    height: 43px;
+  }
+  .app-logo-image {
+    width: 267px;
+    height: 178px;
+    left: -70px;
+    top: -68px;
+  }
+}
+.app-profile-switcher {
+  max-width: 280px;
+  margin-left: auto;
+  margin-right: 8px;
+}
+.app-profile-switcher > button {
+  border-color: var(--color-border-subtle);
+  background: var(--color-surface-bg);
+}
+.app-sidebar {
+  width: 240px;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.app-sidebar:hover,
+.app-sidebar nav:hover {
+  scrollbar-color: var(--color-border-subtle) transparent;
+}
+.app-sidebar nav {
+  padding-top: 8px;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.app-sidebar::-webkit-scrollbar,
+.app-sidebar nav::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+.app-sidebar::-webkit-scrollbar-track,
+.app-sidebar nav::-webkit-scrollbar-track {
+  background: transparent;
+}
+.app-sidebar::-webkit-scrollbar-thumb,
+.app-sidebar nav::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 9999px;
+}
+.app-sidebar:hover::-webkit-scrollbar-thumb,
+.app-sidebar nav:hover::-webkit-scrollbar-thumb {
+  background: var(--color-border-subtle);
+}
+.app-nav-section-title {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--color-text-muted);
+  margin-bottom: 8px;
+}
+.app-nav-link {
+  min-height: 44px;
+  margin-block: 2px;
+  border: 1px solid transparent;
+}
+.app-nav-link[aria-current='page'] {
+  border-color: var(--color-vitaly-border);
+  font-weight: 600;
+}
+.app-nav-sos {
+  background: var(--color-critical-bg);
+  color: var(--color-critical);
+  border: 1px solid color-mix(in srgb, var(--color-critical) 22%, transparent);
+}
+.app-nav-sos:hover {
+  background: color-mix(in srgb, var(--color-critical) 12%, var(--color-critical-bg));
+}
+.btn-sos-solid {
+  background: #dc2626;
+  color: #ffffff;
+  border: 1px solid #dc2626;
+  box-shadow: 0 1px 2px 0 rgb(15 23 42 / 6%);
+}
+.btn-sos-solid:hover {
+  background: #dc2626;
+  filter: brightness(0.92);
+}
+.btn-sos-solid span {
+  color: #ffffff;
+}
+
+/* Headings & Panels */
+.page-heading {
+  padding: 2px 0 20px;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+.page-heading h1 {
+  font-size: clamp(1.5rem, 2.2vw, 1.875rem);
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.page-heading p {
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+.clinical-panel {
+  box-shadow: var(--shadow-panel);
+}
+.clinical-card-interactive {
+  box-shadow: var(--shadow-panel);
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease;
+}
+.clinical-card-interactive:hover {
+  box-shadow: 0 8px 20px -4px rgb(15 23 42 / 6%);
+}
+
+/* Dose & Status Badges */
+.dose-pending {
+  background: var(--color-surface-elevated);
+  color: var(--color-text-muted);
+}
+.dose-late {
+  background: var(--color-attention-bg);
+  color: var(--color-attention);
+}
+.dose-missed {
+  background: var(--color-critical-bg);
+  color: var(--color-critical);
+}
+.badge-success {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+.badge-warning {
+  background: var(--color-attention-bg);
+  color: var(--color-attention);
+}
+.badge-critical {
+  background: var(--color-critical-bg);
+  color: var(--color-critical);
+}
+.badge-info {
+  background: var(--color-info-bg);
+  color: var(--color-info);
+}
+
+/* Dependents & Family */
+.family-page {
+  padding-bottom: 16px;
+}
+.family-page .family-grid {
+  gap: 20px;
+}
+.dependent-card {
+  padding: 24px;
+  box-shadow: var(--shadow-panel);
+}
+.dependent-card:hover {
+  box-shadow: 0 8px 20px -4px rgb(15 23 42 / 6%);
+}
+.dependent-card h3 {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.dependent-actions {
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border-subtle);
+}
+.dependent-actions button {
+  min-height: 44px;
+}
+.dependent-actions button[aria-label] {
+  width: 44px;
+  flex-shrink: 0;
+}
+.dependent-detail {
+  max-width: 1024px;
+}
+.dependent-identity {
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-subtle);
+  box-shadow: var(--shadow-panel);
+}
+.dependent-identity h1 {
+  color: var(--color-text-main);
+  overflow-wrap: anywhere;
+}
+.dependent-identity p {
+  color: var(--color-text-muted);
+}
+.dependent-identity p:last-child {
+  color: var(--color-text-main);
+}
+.dependent-identity > div > div:first-child > div {
+  min-width: 0;
+}
+.dependent-identity .dependent-avatar {
+  color: var(--color-vitaly-primary);
+  background: var(--color-vitaly-light);
+  border-color: var(--color-vitaly-border);
+}
+.dependent-identity .dependent-edit {
+  color: var(--color-vitaly-primary);
+  background: var(--color-vitaly-light);
+  border-color: var(--color-vitaly-border);
+  min-height: 44px;
+}
+.dependent-identity .dependent-edit:hover {
+  background: var(--color-surface-bg);
+}
+.dependent-identity .dependent-info {
+  border-color: var(--color-border-subtle);
+}
+
+/* Clinical Tabs */
+.clinical-tabs {
+  gap: 6px;
+  padding: 6px;
+  margin-inline: 0;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 14px;
+  background: var(--color-surface-card);
+}
+.clinical-tabs [role='tab'] {
+  min-height: 44px;
+  border-radius: 10px;
+}
+.clinical-tabs [aria-selected='true'] {
+  background: var(--color-brand-solid);
+  color: white;
+}
+
+/* Emergency Layout & Forms */
+.emergency-layout {
+  display: grid;
+  gap: 24px;
+  align-items: start;
+}
+.emergency-main {
+  min-width: 0;
+}
+.emergency-aside {
+  display: grid;
+  min-width: 0;
+  gap: 24px;
+}
+.emergency-aside .emergency-qr-body {
+  flex-direction: column;
+  align-items: stretch;
+}
+.emergency-qr-body > div:first-child {
+  align-self: center;
+}
+.emergency-contacts li {
+  flex-wrap: wrap;
+}
+.emergency-contacts li > div:first-child {
+  min-width: 0;
+}
+.emergency-contacts :is(button, a),
+.emergency-qr :is(button, a) {
+  min-height: 44px;
+}
+.emergency-contacts button[aria-label] {
+  min-width: 44px;
+}
+.emergency-form-panel {
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-subtle);
+  box-shadow: var(--shadow-panel);
+}
+.emergency-form-header {
+  border-color: var(--color-border-subtle);
+}
+.emergency-form-header > span {
+  background: var(--color-attention-bg);
+  color: var(--color-attention);
+}
+.emergency-form-panel form {
+  padding: 24px;
+}
+.emergency-form-panel textarea {
+  min-height: 96px;
+  resize: vertical;
+  line-height: 1.65;
+}
+.emergency-form-panel label {
+  margin-bottom: 6px;
+}
+.emergency-form-panel form > div:has(> #allergies_list) {
+  padding: 16px;
+  border: 1px solid var(--color-attention);
+  border-radius: 12px;
+  background: var(--color-attention-bg);
+}
+.emergency-info-note {
+  background: var(--color-info-bg);
+  border-color: var(--color-info);
+  color: var(--color-info);
+}
+.emergency-guidance {
+  background: var(--color-attention-bg);
+  border-color: var(--color-attention);
+  color: var(--color-attention);
+}
+.clinical-field {
+  border-color: var(--color-field-border);
+  background: var(--color-surface-card);
+  min-height: var(--spacing-touch-default);
+  font-size: 1rem;
+}
+.clinical-field:focus {
+  box-shadow: 0 0 0 3px
+    color-mix(in srgb, var(--color-vitaly-primary) 18%, transparent);
+}
+.clinical-field-error {
+  border-color: var(--color-critical);
+}
+.clinical-error {
+  border-color: var(--color-critical);
+  color: var(--color-critical);
+  background: var(--color-critical-bg);
+}
+.critical-summary {
+  border-color: var(--color-border-subtle);
+  background: var(--color-surface-card);
+}
+.critical-summary-item {
+  background: var(--color-surface-bg);
+  border-color: var(--color-border-subtle);
+}
+.critical-summary > div:first-child > span {
+  color: var(--color-attention);
+  background: var(--color-attention-bg);
+}
+.critical-summary-item > div {
+  color: var(--color-text-muted);
+}
+.emergency-form-panel .text-emerald-700 {
+  color: var(--color-vitaly-primary);
+}
+.clinical-primary {
+  background: var(--color-brand-solid);
+  color: white;
+  min-height: var(--spacing-touch-default);
+}
+.clinical-primary:hover {
+  background: var(--color-brand-solid-hover);
+}
+
+/* Dark & Elderly Mode Refinements */
+.modo-escuro .app-shell :is(.text-vitaly-primary, .text-vitaly-dark) {
+  color: #83dfcf;
+}
+.modo-escuro .app-shell [class*='text-[var(--color-vitaly-primary)]'],
+.modo-escuro .app-shell [class*='text-[var(--color-vitaly-dark)]'] {
+  color: #83dfcf;
+}
+.modo-escuro .app-shell .clinical-primary {
+  color: white;
+}
+.modo-escuro
+  .app-shell
+  [class*='bg-[var(--color-vitaly-primary)]'][class*='text-white'] {
+  color: white;
+}
+.modo-escuro .app-shell .clinical-tabs [aria-selected='true'] {
+  color: white;
+}
+.modo-escuro .app-shell .emergency-qr .text-red-600 {
+  color: var(--color-critical);
+}
+.modo-escuro .app-shell .emergency-form-panel .text-emerald-700 {
+  color: #83dfcf;
+}
+.modo-escuro .app-shell [class*='hover:bg-red-50']:hover {
+  background: var(--color-critical-bg);
+}
+
+.modo-idoso .app-shell :is(.text-xs, .text-sm) {
+  font-size: 1rem;
+  line-height: 1.6;
+}
+.modo-idoso
+  .app-shell
+  :is(button, input:not([type='checkbox']):not([type='radio']), select) {
+  min-height: 64px;
+}
+.modo-idoso .app-shell .app-header-inner {
+  min-height: 88px;
+  height: auto;
+  padding-block: 8px;
+}
+.modo-idoso .app-sidebar {
+  top: 90px;
+  height: calc(100dvh - 90px);
+}
+.modo-idoso.modo-escuro {
+  --color-text-muted: #e2e8f0;
+}
+
+@media (min-width: 1280px) {
+  .emergency-layout {
+    grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr);
+  }
+}
+@media (max-width: 639px) {
+  .app-shell .app-main {
+    padding-top: 16px;
+  }
+  .app-profile-switcher {
+    margin-right: 0;
+  }
+  .app-header-inner {
+    gap: 2px;
+  }
+  .dependent-card,
+  .emergency-form-panel form {
+    padding: 20px;
+  }
+  .dependent-identity > div > div:first-child > div {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 120ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 120ms !important;
+    scroll-behavior: auto !important;
+  }
+}

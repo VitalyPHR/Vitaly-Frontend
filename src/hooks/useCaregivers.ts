@@ -30,11 +30,3 @@ export function useRevokeCaregiver() {
     },
   });
 }
-
-export function useMyDependentsAsCaregiver() {
-  return useQuery({
-    queryKey: ['caregivers', 'my-dependents'],
-    queryFn: caregiverService.listMyDependentsAsCaregiver,
-    staleTime: 1000 * 60 * 5,
-  });
-}

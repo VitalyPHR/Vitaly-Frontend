@@ -1,11 +1,17 @@
 import { useState } from 'react';
+import { isAxiosError } from 'axios';
 import { authService } from '../../../services/authService';
+
+function diagnosticError(error: unknown) {
+  if (isAxiosError<unknown>(error)) return error.response?.data ?? error.message;
+  return error instanceof Error ? error.message : 'Erro inesperado';
+}
 
 export function TestAuthPage() {
   const [email, setEmail] = useState('teste@email.com');
   const [password, setPassword] = useState('senha12345678');
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<any>(null);
+  const [result, setResult] = useState<unknown>(null);
 
   const handleLogin = async () => {
     setLoading(true);
@@ -13,9 +19,8 @@ export function TestAuthPage() {
       const data = await authService.login(email, password);
       setResult(data);
       console.log('✅ Login OK:', data);
-    } catch (error: any) {
-      console.error('❌ Login error:', error.response?.data || error.message);
-      setResult({ error: error.response?.data || error.message });
+    } catch (error) {
+      setResult({ error: diagnosticError(error) });
     } finally {
       setLoading(false);
     }
@@ -36,9 +41,8 @@ export function TestAuthPage() {
       });
       setResult(data);
       console.log('✅ Registro OK:', data);
-    } catch (error: any) {
-      console.error('❌ Registro error:', error.response?.data || error.message);
-      setResult({ error: error.response?.data || error.message });
+    } catch (error) {
+      setResult({ error: diagnosticError(error) });
     } finally {
       setLoading(false);
     }
@@ -50,9 +54,8 @@ export function TestAuthPage() {
       const data = await authService.getProfile();
       setResult(data);
       console.log('✅ Profile OK:', data);
-    } catch (error: any) {
-      console.error('❌ Profile error:', error.response?.data || error.message);
-      setResult({ error: error.response?.data || error.message });
+    } catch (error) {
+      setResult({ error: diagnosticError(error) });
     } finally {
       setLoading(false);
     }
@@ -64,9 +67,8 @@ export function TestAuthPage() {
       await authService.logout();
       setResult({ message: 'Logout realizado' });
       console.log('✅ Logout OK');
-    } catch (error: any) {
-      console.error('❌ Logout error:', error.response?.data || error.message);
-      setResult({ error: error.response?.data || error.message });
+    } catch (error) {
+      setResult({ error: diagnosticError(error) });
     } finally {
       setLoading(false);
     }
@@ -125,7 +127,7 @@ export function TestAuthPage() {
 
         {loading && <p>Carregando...</p>}
 
-        {result && (
+        {result !== null && (
           <div className="mt-4 p-4 bg-gray-100 rounded overflow-auto max-h-60">
             <pre className="text-sm">{JSON.stringify(result, null, 2)}</pre>
           </div>

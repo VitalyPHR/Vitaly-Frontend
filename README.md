@@ -16,20 +16,15 @@ Antes de começar, certifique-se de possuir o **Node.js** instalado em sua máqu
 git clone <url-do-repositorio>
 ```
 
-## 2.  Liberar execução de scripts 
-Abra o powershell como **admnistrador** e mude a política de execução para evitar bloqueios do sistema:
-
-```
-Set-ExecutionPolicy Unrestricted -Force
-```
-
-## 3. Instale as dependências
+## 2. Instale as dependências
 
 ```bash
-npm install
+npm ci
 ```
 
-## 4. Configure as variáveis de ambiente
+No Windows, se o PowerShell bloquear o script `npm.ps1`, execute `npm.cmd ci` e `npm.cmd run dev`.
+
+## 3. Configure as variáveis de ambiente
 
 Copie o arquivo `.env.example` e renomeie para:
 
@@ -38,8 +33,10 @@ Copie o arquivo `.env.example` e renomeie para:
 ```
 
 Configure a URL do backend, caso seja necessário.
+* **VITE_API_BASE_URL**:
+    * **http://localhost:8000/api**
 
-## 5. Execute o projeto
+## 4. Execute o projeto
 
 ```bash
 npm run dev

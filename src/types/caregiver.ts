@@ -1,3 +1,5 @@
+import type { DateTimeString, UUID } from './common';
+
 export type CaregiverStatus = 'PENDENTE' | 'ATIVO' | 'REVOGADO';
 export type CaregiverPermission =
   | 'VISUALIZACAO'
@@ -23,4 +25,21 @@ export interface InviteCaregiverPayload {
   dependent_profile_id: string;
   caregiver_email: string;
   permission_level: CaregiverPermission;
+}
+
+export interface CaregiverInviteInfo {
+  dependent_profile_name: string;
+  invited_by_email: string;
+  expires_at: DateTimeString;
+  status: CaregiverStatus;
+}
+
+export interface MyPendingInvite {
+  id: UUID;
+  invite_token: string;
+  dependent_profile: UUID;
+  dependent_profile_name: string;
+  invited_by_email: string;
+  permission_level: CaregiverPermission;
+  invite_expires_at: DateTimeString;
 }

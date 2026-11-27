@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { isAxiosError } from 'axios';
 import { authService } from '../../../services/authService';
 
 export function LoginPage() {
@@ -20,8 +21,9 @@ export function LoginPage() {
 
       // depois do login, redireciona para dashboard
       navigate('/');
-    } catch (err: any) {
-      setError(err.response?.data?.detail || 'Erro ao fazer login');
+    } catch (err) {
+      const detail = isAxiosError<{ detail?: unknown }>(err) ? err.response?.data?.detail : undefined;
+      setError(typeof detail === 'string' ? detail : 'Erro ao fazer login');
     } finally {
       setLoading(false);
     }

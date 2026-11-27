@@ -56,7 +56,7 @@ export function AuthPageShell({ brandPanel, children }: AuthPageShellProps) {
             transition={{ duration: 0.5 }}
             className="
               w-full max-w-md p-8 rounded-3xl
-              bg-white/10 backdrop-blur-xl
+              bg-slate-950/35 backdrop-blur-xl
               border border-white/20 shadow-2xl text-white
             "
           >
